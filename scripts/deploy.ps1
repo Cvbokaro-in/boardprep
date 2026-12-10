@@ -82,6 +82,7 @@ function Start-Live([string]$Tag) {
 }
 
 $started = Get-Date
+$legacy = @()   # containers from the old way of running the site, replaced after the new image passes
 try {
   Say 'Checking Docker'
   if (-not $DryRun) {
@@ -115,8 +116,9 @@ try {
   # Another stack already using the live port would clash with the new one.
   if (-not $DryRun) {
     $others = & docker ps --filter "publish=$LivePort" --format '{{.Names}}' | Where-Object { $_ -and $_ -notlike "$LiveProject-*" }
-    if ($others) {
-      throw "Port $LivePort is used by an older container ($($others -join ', ')). Stop it once with 'docker compose down' in its folder, then run this again."
+    $legacy = @($others)
+    if ($legacy.Count) {
+      Write-Host "Port $LivePort is used by the old container ($($legacy -join ', ')). It keeps running until the new image passes its test, then it is replaced."
     }
   }
 
@@ -153,12 +155,18 @@ try {
   # ---------------------------------------------------------------- 5. swap
   Say 'Swapping in the new version'
   Run docker @('tag', "${Image}:candidate", "${Image}:latest") | Out-Null
+  if ($legacy.Count) { Run docker (@('stop') + $legacy) | Out-Null }
   Start-Live "${Image}:latest"
 
   # ---------------------------------------------------------------- 6. check live, roll back if bad
   Say 'Checking the live site'
   if (-not (Test-SiteUp $LivePort $WaitSeconds)) {
     Write-Host 'The live site is not answering. Going back to the previous version.' -ForegroundColor Yellow
+    if ($legacy.Count) {
+      Run docker @('compose', '-p', $LiveProject, 'down') -AllowFail | Out-Null
+      Run docker (@('start') + $legacy) -AllowFail | Out-Null
+      throw 'SWAP FAILED. The old container was started again.'
+    }
     if (Test-ImageExists "${Image}:previous") {
       Run docker @('tag', "${Image}:previous", "${Image}:latest") | Out-Null
       Start-Live "${Image}:latest"
@@ -169,7 +177,8 @@ try {
   }
 
   # ---------------------------------------------------------------- 7. clean up
-  Say 'Cleaning up old images'
+  Say 'Cleaning up'
+  if ($legacy.Count) { Run docker (@('rm') + $legacy) -AllowFail | Out-Null }   # so it cannot restart later and grab the port
   Run docker @('image', 'prune', '-f') -AllowFail | Out-Null
 
   $secs = [int]((Get-Date) - $started).TotalSeconds

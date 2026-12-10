@@ -24,22 +24,18 @@ Files: `.github/workflows/deploy.yml` (the trigger), `scripts/deploy.ps1` (the s
 
 ## One-time setup on the school PC
 
-Do this once, on the school PC.
+The site is already running there, and it stays up. Setup only adds the runner.
 
-1. **Docker Desktop** installed, with "Start Docker Desktop when you sign in" turned on and the WSL 2 backend. Turn off sleep, and set Windows Update "active hours" so it does not restart in school time.
-2. **Git** installed (`git --version` works in PowerShell).
-3. **Put your secret settings in one place:** create `C:\boardprep\.env` and copy your real `.env` into it. This file stays on the school PC only and is never uploaded to GitHub. (To use another place, set the `BOARDPREP_ENV_FILE` environment variable.)
-4. **Stop the old way of running the site, once.** In the old project folder run `docker compose down`. The new setup needs port 3000 free. The script stops with a clear message if the port is still taken.
-5. **Install the runner.**
-   - On GitHub open the repo, then Settings, Actions, Runners, New self-hosted runner, and choose Windows x64.
-   - GitHub shows a few commands with a one-time token. Run them in PowerShell in a folder such as `C:\actions-runner`.
-   - When it asks for labels, add `boardprep`. The labels the workflow needs are `self-hosted`, `windows` and `boardprep`. The `config.cmd` line looks like this (use the url and token GitHub shows you):
+1. Install **Docker Desktop** (start it at sign-in, WSL 2 backend) and **Git**.
+2. Copy `scripts/setup-school-pc.ps1` to the school PC (for example onto a USB stick) and run it in PowerShell:
 
-     ```powershell
-     .\config.cmd --url https://github.com/bhargow-x9/school-practice-platform --token <TOKEN> --labels boardprep
-     ```
-   - Start it with `.\run.cmd`. To have it start by itself, either install it as a Windows service when `config.cmd` asks, or add a shortcut to `run.cmd` in the Startup folder. Docker Desktop must be running for deploys to work, so choose the way that matches how your PC signs in.
-6. **Try it.** On GitHub open Actions, then "Deploy to school PC", then Run workflow. Watch it go green. The first run is slow because nothing is cached yet. Later runs are much faster.
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\setup-school-pc.ps1
+   ```
+
+   It checks Docker and Git, copies the running site's `.env` to `C:oardprep\.env`, downloads and verifies the GitHub runner, registers it with the label `boardprep`, makes it start when you sign in, and turns off sleep. It asks for a runner token: on GitHub open Settings, Actions, Runners, New self-hosted runner, and copy the token from the Configure step (valid about an hour). It can be run again safely.
+3. On GitHub, Settings, Actions, Runners: the runner should show **Idle**.
+4. Run the first deploy: merge the pull request, or Actions, "Deploy to school PC", Run workflow. The first build is slow. The old site keeps running until the new version passes its test, then the script stops and removes the old container and starts the new one. If the swap fails, the old container is started again.
 
 ## Everyday use
 
