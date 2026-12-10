@@ -9,6 +9,10 @@
 # https://github.com/docker/awesome-compose
 services:
   server:
+    # The image name is a variable so scripts/deploy.ps1 can build and test a "candidate" image
+    # before it replaces the live one.
+    image: ${BOARDPREP_IMAGE:-boardprep:latest}
+    restart: unless-stopped
     build:
       context: .
       args:
@@ -25,7 +29,13 @@ services:
     environment:
       NODE_ENV: production
     ports:
-      - 3000:3000
+      - "${BOARDPREP_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
 # The commented out section below is an example of how to define a PostgreSQL
 # database that your application can use. `depends_on` tells Docker Compose to
 # start the database before your application. The `db-data` volume persists the
