@@ -1274,3 +1274,6 @@ html {
 .tr-pal-n.is-answered { background: color-mix(in srgb, var(--copper) 16%, transparent); border-color: var(--copper); }
 .tr-pal-n.is-current { background: var(--copper); border-color: var(--copper); color: var(--on-copper); }
 .tr-pal-n:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+
+/* No rubber-band stretch at the top or bottom of any page (trackpad, touch), so the page background never shows through. */
+html, body { overscroll-behavior: none; }

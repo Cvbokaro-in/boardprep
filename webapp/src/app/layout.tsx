@@ -3,6 +3,8 @@ import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import OfflineGate from "@/components/OfflineGate";
 import RegisterSW from "@/components/RegisterSW";
 import FxLoader, { LazyBgDoodles } from "@/components/FxLoader";
+import InspectLock from "@/components/InspectLock";
+import ThemeGate from "@/components/ThemeGate";
 import "@/styles/tokens.css";
 import "@/styles/globals.css";
 import "@/styles/lite.css";
@@ -31,7 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="boardprep-theme"
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(localStorage.getItem('boardprep.theme')!=='dark')document.documentElement.dataset.theme='light';var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
+              "try{var P=location.pathname,pub=P==='/'||/^\\/(login|verify-otp|team|terms|privacy)(\\/|$)/.test(P);if(pub||localStorage.getItem('boardprep.theme')!=='dark')document.documentElement.dataset.theme='light';var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
           }}
         />
       </head>
@@ -41,6 +43,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <OfflineGate />
         <RegisterSW />
         <FxLoader />
+        <InspectLock />
+        <ThemeGate />
       </body>
     </html>
   );

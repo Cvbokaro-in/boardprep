@@ -5,11 +5,14 @@ import { useEffect, useState } from "react";
 /*
  * The team section: one group photo with a small label pill beside each person's head, and a row of cards under it
  * (number, icon, name, role). Pill positions are percentages of the photo (x from the left, y from the top).
- * To place them on a real photo, open the home page with ?place=1 and click beside each head: the numbers appear
+ * To place them on a real photo, open the team page (/team) with ?place=1 and click beside each head: the numbers appear
  * at the bottom. ?demo=1 shows the layout on public/team/example-team.jpg.
  */
 type Icon = "code" | "db" | "server" | "shield" | "star";
-type Person = { n: number; name: string; role: string; label: string; icon: Icon; x: number; y: number };
+type Person = {
+  n: number; name: string; role: string; label: string; icon: Icon; x: number; y: number;
+  bio?: string; // add each person's bio here
+};
 
 // Mentor in front, two students behind on each side. x, y = where the pill sits on the photo.
 const PEOPLE: Person[] = [
@@ -111,6 +114,10 @@ export default function TeamMap() {
             </div>
             <b>{p.name}</b>
             <span>{p.role}</span>
+            <div className="tm-bio">
+              <small>Bio</small>
+              <p className={p.bio ? undefined : "todo"}>{p.bio ?? ""}</p>
+            </div>
           </li>
         ))}
       </ol>

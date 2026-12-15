@@ -14,8 +14,9 @@ import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from 
  *   streak bonus = 2 points for every day in a row, up to 20
  *
  * A "streak" is days in a row (ending today or yesterday, India time) with at least one
- * submitted mock test or Question of the Day answer. Students with no attempt in the last
- * 30 days are not ranked. The same points always give the same rank.
+ * submitted mock test or Question of the Day answer. Students with no mock test and no
+ * Question of the Day answer in the last 30 days are not ranked. A student with no mock test
+ * yet has an average of 0, so only the streak bonus counts. The same points always give the same rank.
  */
 
 export const STREAK_BONUS_PER_DAY = 2;
@@ -128,12 +129,15 @@ export function buildLeaderboard(
   for (const s of level) {
     const mine = attemptsBy.get(s.id) ?? [];
     const recent = mine.filter((a) => Date.parse(a.submitted_at) >= avgSince);
-    if (recent.length === 0) continue;
+    const sinceDay = istDay(avgSince);
+    const dailyRecent = (dailyBy.get(s.id) ?? []).filter((d) => d.submitted_date.slice(0, 10) >= sinceDay);
+    // Someone who only answers the Question of the Day each day is still showing up, so they are ranked too.
+    if (recent.length === 0 && dailyRecent.length === 0) continue;
     const days = new Set<string>();
     mine.forEach((a) => days.add(istDay(Date.parse(a.submitted_at))));
     (dailyBy.get(s.id) ?? []).forEach((d) => days.add(d.submitted_date.slice(0, 10)));
     const streak = streakFromDays(days, now);
-    const avg = recent.reduce((t, a) => t + (Number(a.percentage) || 0), 0) / recent.length;
+    const avg = recent.length ? recent.reduce((t, a) => t + (Number(a.percentage) || 0), 0) / recent.length : 0;
     const isMe = s.id === opts.meId;
     rows.push({
       id: s.id,
@@ -169,6 +173,21 @@ export function buildLeaderboard(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 
+/** The database sends at most 1000 rows per request, so read page after page until a page comes back short. */
+async function fetchAll<T>(
+  page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
+): Promise<T[]> {
+  const size = 1000;
+  const out: T[] = [];
+  for (let from = 0; from < 100_000; from += size) {
+    const { data, error } = await page(from, from + size - 1);
+    if (error) throw new HttpError(500, `Could not load rankings: ${error.message}`);
+    out.push(...(data ?? []));
+    if (!data || data.length < size) break;
+  }
+  return out;
+}
+
 export async function handleLeaderboard(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method.toUpperCase() !== "GET") return fail(405, "Method not allowed.");
@@ -194,39 +213,37 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
     }
 
     const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
-    const [studentsRes, attemptsRes, dailyRes] = await Promise.all([
-      db
-        .from("profiles")
-        .select("id, full_name, class_level, section")
-        .eq("role", "student")
-        .eq("is_suspended", false)
-        .eq("class_level", classLevel)
-        .limit(5000),
-      db
-        .from("test_attempts")
-        .select("student_id, percentage, submitted_at")
-        .gte("submitted_at", sinceDays.toISOString())
-        .limit(30000),
-      db
-        .from("daily_attempts")
-        .select("student_id, submitted_date")
-        .gte("submitted_date", sinceDays.toISOString().slice(0, 10))
-        .limit(30000),
+    const [students, attempts, daily] = await Promise.all([
+      fetchAll<StudentRow>((from, to) =>
+        db
+          .from("profiles")
+          .select("id, full_name, class_level, section")
+          .eq("role", "student")
+          .eq("is_suspended", false)
+          .eq("class_level", classLevel)
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<AttemptRow & { id: string }>((from, to) =>
+        db
+          .from("test_attempts")
+          .select("id, student_id, percentage, submitted_at")
+          .gte("submitted_at", sinceDays.toISOString())
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<DailyRow & { id: string }>((from, to) =>
+        db
+          .from("daily_attempts")
+          .select("id, student_id, submitted_date")
+          .gte("submitted_date", sinceDays.toISOString().slice(0, 10))
+          .order("id")
+          .range(from, to)
+      ),
     ]);
-    for (const r of [studentsRes, attemptsRes, dailyRes]) {
-      if (r.error) throw new HttpError(500, `Could not load rankings: ${r.error.message}`);
-    }
-    const students = (studentsRes.data ?? []) as StudentRow[];
     if (!section) section = (students[0]?.section ?? "A").trim().toUpperCase() || "A";
 
-    return ok(
-      buildLeaderboard(
-        students,
-        (attemptsRes.data ?? []) as AttemptRow[],
-        (dailyRes.data ?? []) as DailyRow[],
-        { classLevel, section, meId, fullNames: staff }
-      )
-    );
+    return ok(buildLeaderboard(students, attempts, daily, { classLevel, section, meId, fullNames: staff }));
   } catch (err) {
     return toResponse(err);
   }

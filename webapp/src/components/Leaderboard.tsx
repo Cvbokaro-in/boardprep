@@ -21,7 +21,7 @@ function useLeaderboard(classLevel?: 10 | 12, section?: string) {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    apiCall<LeaderboardData>(path, undefined, { forceNetwork: tick > 0 })
+    apiCall<LeaderboardData>(path, undefined, { forceNetwork: true })
       .then((d) => {
         if (cancelled) return;
         if (d) {
@@ -48,7 +48,7 @@ function Row({ e }: { e: LeaderEntry }) {
         {e.name}
         {e.isMe && <em>You</em>}
         <small>
-          {e.attempts} {e.attempts === 1 ? "test" : "tests"} · {e.avg}% average
+          {e.attempts === 0 ? "Daily question only" : `${e.attempts} ${e.attempts === 1 ? "test" : "tests"} · ${e.avg}% average`}
         </small>
       </span>
       <span className={`lb-streak${e.streak > 0 ? " on" : ""}`} title={`${e.streak} ${e.streak === 1 ? "day" : "days"} in a row`}>
@@ -121,7 +121,7 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
             <span className="lb-me-ico"><Icon name="trophy" size={20} /></span>
             <b>{data.sectionRank ? `#${data.sectionRank}` : "–"}</b>
             <span>in section {data.classLevel}-{data.section}</span>
-            <small>{data.sectionRank ? `of ${data.sectionSize} students` : "Take a mock test to get ranked"}</small>
+            <small>{data.sectionRank ? `of ${data.sectionSize} students` : "Take a mock test or answer the daily question"}</small>
           </div>
           <div className="lb-me-card">
             <span className="lb-me-ico"><Icon name="results" size={20} /></span>
@@ -149,13 +149,13 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
           title={`Section ${data.classLevel}-${data.section}`}
           sub={`${data.sectionSize} ranked`}
           rows={data.sectionBoard}
-          empty="Nobody in this section has taken a test in the last 30 days."
+          empty="Nobody in this section has taken a test or answered the daily question in the last 30 days."
         />
         <Board
           title={`All of Class ${data.classLevel}`}
           sub={`${data.classSize} ranked, every section`}
           rows={data.classBoard}
-          empty="Nobody in this class has taken a test in the last 30 days."
+          empty="Nobody in this class has taken a test or answered the daily question in the last 30 days."
         />
       </div>
 

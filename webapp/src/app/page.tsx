@@ -2,216 +2,351 @@ import Link from "next/link";
 import "@/styles/landing.css";
 import AnimatedContent from "@/components/reactbits/AnimatedContent/AnimatedContent";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
-import Logo from "@/components/Logo";
+import Icon from "@/components/Icon";
+import CountUp from "@/components/reactbits/CountUp/CountUp";
 import LandingFx from "@/components/landing/LandingFx";
-import TeamMap from "@/components/landing/TeamMap";
+import LandingHeader from "@/components/landing/LandingHeader";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
 
-const studentTools = [
-  { name: "Question of the day", note: "One question from your teacher, every school day" },
-  { name: "Previous-year papers", note: "Original CBSE PDFs" },
-  { name: "Mock tests", note: "Full timed papers" },
-  { name: "Revision", note: "Cheat sheets and short videos" },
-  { name: "My results", note: "Every test you took" },
-  { name: "Doubts", note: "Write what you could not understand" },
-  { name: "Digital books", note: "Read your books on screen" },
+const glance = [
+  { k: "Classes", v: "10 and 12, CBSE" },
+  { k: "Roles", v: "Student, teacher, admin" },
+  { k: "Works on", v: "Phone, tablet, laptop" },
+  { k: "Status", v: "In use at our school" },
 ];
-const teacherTools = [
-  { name: "Question of the day", note: "Set it for a class" },
-  { name: "Mock tests", note: "Publish timed papers" },
-  { name: "Doubts", note: "Answer what students ask" },
-  { name: "Announcements", note: "Post school updates and notices" },
-  { name: "Reports", note: "See how each class is doing" },
+
+const people = [
+  {
+    cls: "teal",
+    icon: "study",
+    role: "Students",
+    line: "Practise like it counts.",
+    points: [
+      "Real CBSE past papers and timed mock tests",
+      "A new question every school day, with streaks and class rankings",
+      "Ask a doubt and get the teacher's answer",
+    ],
+  },
+  {
+    cls: "gold",
+    icon: "upload",
+    role: "Teachers",
+    line: "Set it up once.",
+    points: [
+      "Publish a test or revision sheet and the whole class gets it",
+      "Answer doubts from one queue",
+      "See who is active and which chapters need another look",
+    ],
+  },
+  {
+    cls: "navy",
+    icon: "results",
+    role: "School leaders",
+    line: "See the whole picture.",
+    points: [
+      "One view of every class: activity, averages, weak chapters",
+      "Add students and teachers and assign classes and sections",
+      "Separate student, teacher and admin areas, so each person sees only their own",
+    ],
+  },
+] as const;
+
+const steps = [
+  { n: "1", h: "Teachers publish", p: "A mock test, a revision sheet or the question of the day, for a class." },
+  { n: "2", h: "Students practise", p: "On any phone or laptop, with timed tests, streaks and rankings." },
+  { n: "3", h: "The school sees progress", p: "Class averages, active students and weak chapters, as they happen." },
 ];
-const strip = ["Previous-year papers", "Mock tests", "Revision", "Doubts", "My results", "Digital books", "Question of the day", "Announcements"];
+
+// An illustration of the class view, not real data.
+const bars = [
+  { name: "Electricity", v: 82 },
+  { name: "Life processes", v: 71 },
+  { name: "Chemical reactions", v: 64 },
+  { name: "Light", v: 48 },
+];
+
+const qualities = [
+  { h: "Simple", p: "One menu and nothing to work out. A student opens it and knows where to start." },
+  { h: "Always open", p: "Papers and tests wait for the student, on any evening or holiday before the exam." },
+  { h: "Within everyone\u2019s reach", p: "It runs on the phone or laptop a student already has. Nothing to install." },
+];
+
+const beats = [
+  {
+    h: "The problem",
+    p: "Past papers, mock tests and answers to doubts sit in different places, and one teacher cannot answer forty students at once.",
+    tea: "Like a street where every shop sells one thing and none has everything.",
+  },
+  {
+    h: "Our answer",
+    p: "One simple place: real CBSE papers, timed mock tests, revision and a doubts desk, with the teacher one tap away.",
+    tea: "Like one stall that serves the whole street.",
+  },
+  {
+    h: "The proof",
+    p: `It is already running at ${SCHOOL}, with Class 10 and Class 12 students and their teachers.`,
+    tea: "Like the stall that already has its regulars.",
+  },
+  {
+    h: "Why it will last",
+    p: "No clutter and no fuss. Students open it, practise, and get on with their day, like a quick cup of chai.",
+    tea: "Like a good stall: easy to use, so people keep coming back.",
+  },
+];
+
+function Cup() {
+  return (
+    <svg className="land-cup" viewBox="0 0 140 130" aria-hidden="true">
+      <path className="steam st1" d="M50 38c-8-9 8-14 0-26" />
+      <path className="steam st2" d="M70 38c-8-9 8-14 0-26" />
+      <path className="steam st3" d="M90 38c-8-9 8-14 0-26" />
+      <path className="cup-body" d="M28 54h76v22a38 38 0 0 1-38 38 38 38 0 0 1-38-38z" />
+      <path className="cup-handle" d="M104 62h6a14 14 0 0 1 0 28h-10" />
+      <ellipse className="cup-saucer" cx="66" cy="118" rx="52" ry="7" />
+    </svg>
+  );
+}
+
+function Spark({ up }: { up?: boolean }) {
+  return (
+    <svg className="spark" viewBox="0 0 80 24" aria-hidden="true">
+      <polyline points={up ? "0,20 14,17 26,18 40,12 54,13 66,6 80,4" : "0,16 14,12 26,15 40,8 54,10 66,5 80,3"} pathLength={1} />
+    </svg>
+  );
+}
+
 export default function HomePage() {
-  const stripItems = [...strip, ...strip];
   return (
     <main className="land">
       <LandingFx />
 
-      {/* brown band: the ribbon, with Login at the top, and the hero panel */}
-      <div className="land-band brown">
-        <div className="land-wrap">
-          <header className="land-top">
-            <Link href="/" className="land-tab" aria-label="BoardPrep home">
-              <Logo />
-              <b>BoardPrep</b>
-            </Link>
-            <nav className="land-nav" aria-label="Main">
-              <a href="#home" className="is-now" aria-current="page">Home</a>
-              <a href="#what-you-get">What you get</a>
-              <a href="#pitch">Our pitch</a>
-              <a href="#school">Our school</a>
-              <a href="#team">Team</a>
-              <Link href="/login" className="land-login-pill keep">Login</Link>
-            </nav>
-          </header>
+      <LandingHeader active="idea" />
 
-          <section id="home" className="land-panel land-hero" aria-label="BoardPrep">
-            <span className="land-orb o1" data-float aria-hidden="true" />
-            <span className="land-orb o2" data-float aria-hidden="true" />
-            <div>
-              <SplitText
-                tag="h1"
-                text="Practise the board paper before the board paper."
-                splitType="words"
-                effect="rise"
-                trigger="load"
-                textAlign="left"
-                mask={false}
-                delay={60}
-              />
-              <AnimatedContent distance={30} delay={0.5} duration={0.8}>
-                <p className="land-lead">
-                  BoardPrep is a practice platform for Class 10 and Class 12 CBSE board exams. Work through original
-                  previous-year papers, sit full timed mock tests and revise from short cheat sheets and videos.
-                </p>
-                <p className="land-lead">Stuck on something? Write your doubt and your teacher answers it.</p>
-                <div className="land-cta">
-                  <a className="land-btn" href="#what-you-get">See what you get</a>
-                  <a className="land-btn ghost" href="#pitch">Read our pitch</a>
-                </div>
-              </AnimatedContent>
-            </div>
-            <figure>
-              <AnimatedContent distance={60} direction="horizontal" reverse delay={0.3} duration={1} scale={0.92}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img data-float src="/mascot-study-clean.webp" alt="A student in an orange hoodie studying on a laptop, surrounded by books" width={640} height={542} />
-              </AnimatedContent>
-            </figure>
-          </section>
-        </div>
-      </div>
-
-      {/* a sliding strip of what is inside */}
-      <div className="land-marquee" aria-hidden="true">
-        <div className="land-marquee-track">
-          {stripItems.map((s, i) => (
-            <span key={i}>{s}<i /></span>
-          ))}
-        </div>
-      </div>
-
-      {/* white band: what you get */}
-      <div id="what-you-get" className="land-band white">
-        <span className="land-block b1" data-parallax="120" aria-hidden="true" />
-        <div className="land-wrap land-sec" role="region" aria-labelledby="get-h">
-          <div className="land-with-pic">
-            <AnimatedContent distance={50}>
-              <h2 id="get-h">Everything a board student practises with</h2>
-              <p className="land-intro">One place for papers, tests, revision and questions, with teachers close by.</p>
+      {/* hero: the one idea, and what the school gets to see */}
+      <section id="home" className="land-hero" aria-label="BoardPrep">
+        <span className="land-glow g1" data-float aria-hidden="true" />
+        <span className="land-glow g2" data-float aria-hidden="true" />
+        <div className="land-wrap land-hero-in">
+          <div className="land-hero-copy">
+            <SplitText
+              tag="h1"
+              text="Know how ready your board class is."
+              splitType="words"
+              effect="rise"
+              trigger="load"
+              textAlign="left"
+              mask={false}
+              delay={60}
+            />
+            <AnimatedContent distance={30} delay={0.45} duration={0.8}>
+              <p className="land-lead">
+                BoardPrep is one platform where Class 10 and 12 students practise real CBSE papers every day, teachers
+                publish tests in minutes, and school leaders see where every class stands.
+              </p>
+              <div className="land-cta">
+                <a className="land-btn" href="#idea">See the idea</a>
+                <Link className="land-btn ghost" href="/login">Log in</Link>
+              </div>
             </AnimatedContent>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img data-float src="/mascot-idea-head-clean.webp" alt="" width={263} height={244} />
           </div>
-          <div className="land-two">
-            <div>
-              <h3>For students</h3>
-              <AnimatedContent distance={40} stagger={0.08} duration={0.7}>
-                <ul className="land-list big">
-                  {studentTools.map((t) => (
-                    <li key={t.name}><b>{t.name}</b><span>{t.note}</span></li>
-                  ))}
-                </ul>
-              </AnimatedContent>
-            </div>
-            <div>
-              <h3>For teachers</h3>
-              <AnimatedContent distance={40} stagger={0.08} duration={0.7} delay={0.15}>
-                <ul className="land-list">
-                  {teacherTools.map((t) => (
-                    <li key={t.name}><b>{t.name}</b><span>{t.note}</span></li>
-                  ))}
-                </ul>
-              </AnimatedContent>
-            </div>
-          </div>
-        </div>
-      </div>
 
-      {/* brown band: the school */}
-      <div id="school" className="land-band brown">
-        <div className="land-wrap land-sec" role="region" aria-labelledby="school-h">
-          <AnimatedContent distance={60} scale={0.97} duration={0.9}>
-            <div className="land-panel land-school">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img data-float src="/mascot-idea-clean.webp" alt="" width={263} height={520} />
-              <div>
-                <span className="land-chip">Now in use</span>
-                <h2 id="school-h">{SCHOOL}</h2>
-                <p className="land-lead">
-                  BoardPrep is running at {SCHOOL} for its Class 10 and Class 12 students and teachers. Everyone signs in
-                  with their school email and school registration number.
-                </p>
+          <AnimatedContent distance={50} direction="horizontal" reverse delay={0.25} duration={0.9}>
+            <figure className="land-view" data-tilt aria-label="Illustration of the class view">
+              <figcaption>
+                <span>Class view</span>
+                <em>Example, not real data</em>
+              </figcaption>
+              <div className="land-view-stats">
+                <div>
+                  <b><CountUp to={86} suffix="%" duration={1.8} delay={0.7} /></b>
+                  <small>students active this week</small>
+                  <Spark />
+                </div>
+                <div>
+                  <b><CountUp to={71} suffix="%" duration={1.8} delay={0.8} /></b>
+                  <small>class average</small>
+                  <Spark up />
+                </div>
+              </div>
+              <p className="land-view-h">Readiness by chapter</p>
+              <ul>
+                {bars.map((b) => (
+                  <li key={b.name} className={b.v >= 70 ? "ok" : b.v >= 55 ? "mid" : "low"}>
+                    <span>{b.name}</span>
+                    <i style={{ ["--w" as string]: `${b.v}%` }} />
+                    <b>{b.v}%</b>
+                  </li>
+                ))}
+              </ul>
+              <p className="land-view-note">Light needs another look before the exam.</p>
+            </figure>
+          </AnimatedContent>
+        </div>
+
+        <div className="land-wrap">
+          <ul className="land-glance" data-reveal>
+            {glance.map((g) => (
+              <li key={g.k}>
+                <small>{g.k}</small>
+                <b>{g.v}</b>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* the idea */}
+      <section id="idea" className="land-idea" aria-labelledby="idea-h">
+        <div className="land-wrap">
+          <AnimatedContent distance={40}>
+            <h2 id="idea-h">Board practice, in one place, with everyone able to see it.</h2>
+          </AnimatedContent>
+          <AnimatedContent distance={40} stagger={0.12} duration={0.8}>
+            <div className="land-vs" data-reveal>
+              <div className="before">
+                <h3>Without it</h3>
+                <ul>
+                  <li>Past papers in one folder, tests on paper</li>
+                  <li>Doubts lost in chat groups</li>
+                  <li>No clear picture of who is ready</li>
+                </ul>
+              </div>
+              <div className="after">
+                <h3>With BoardPrep</h3>
+                <ul>
+                  <li>Papers, tests, revision and doubts in one place</li>
+                  <li>Tests marked the moment they are submitted</li>
+                  <li>Every class&rsquo;s progress visible to teachers and school leaders</li>
+                </ul>
               </div>
             </div>
           </AnimatedContent>
         </div>
-      </div>
+      </section>
 
-      {/* white band: the pitch, told like a tea stall on the street */}
-      <div id="pitch" className="land-band white">
-        <span className="land-block b2" data-parallax="140" aria-hidden="true" />
-        <div className="land-wrap land-sec" role="region" aria-labelledby="pitch-h">
-          <AnimatedContent distance={50}>
-            <h2 id="pitch-h">Our pitch: the tea stall of board-exam practice</h2>
-            <p className="land-intro">
-              The best tea stall is simple, always open and within everyone&rsquo;s reach. That is the standard we hold
-              BoardPrep to.
-            </p>
+      {/* the three people it serves */}
+      <section id="people" className="land-sec" aria-labelledby="people-h">
+        <div className="land-wrap">
+          <AnimatedContent distance={40}>
+            <h2 id="people-h">Three people, one platform.</h2>
+            <p className="land-intro">Each one gets exactly what they need, and nothing they do not.</p>
           </AnimatedContent>
-          <AnimatedContent distance={50} stagger={0.12} duration={0.8} staggerFrom="start">
-            <ol className="land-pitch">
-              <li>
-                <h3>The problem</h3>
-                <p>
-                  Past papers, mock tests and answers to doubts sit in different places, and one teacher cannot answer
-                  forty students at once.
+          <AnimatedContent distance={40} stagger={0.12} duration={0.8}>
+            <ul className="land-people3" data-reveal>
+              {people.map((p) => (
+                <li key={p.role} className={p.cls}>
+                  <span className="land-ico"><Icon name={p.icon} size={26} /></span>
+                  <small>{p.role}</small>
+                  <h3>{p.line}</h3>
+                  <ul>
+                    {p.points.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                </li>
+              ))}
+            </ul>
+          </AnimatedContent>
+        </div>
+      </section>
+
+      {/* the tea-stall pitch */}
+      <section id="pitch" className="land-pitch" aria-labelledby="pitch-h">
+        <div className="land-wrap">
+          <div className="land-pitch-head">
+            <AnimatedContent distance={40}>
+              <div>
+                <h2 id="pitch-h">Our pitch: the tea stall of board-exam practice</h2>
+                <p className="land-intro">
+                  The best tea stall is simple, always open and within everyone&rsquo;s reach. That is the standard we
+                  hold BoardPrep to.
                 </p>
-              </li>
-              <li>
-                <h3>Our answer</h3>
-                <p>
-                  One simple place: real CBSE papers, timed mock tests, revision and a doubts desk, with the teacher
-                  one tap away.
+                <p className="land-intro">
+                  Think of the tea stall at the corner of your street. You need no appointment, no membership and no
+                  manual. You walk up, get what you came for, and carry on with your day. Board-exam practice should feel
+                  the same.
                 </p>
+              </div>
+            </AnimatedContent>
+            <Cup />
+          </div>
+          <ul className="land-quals" data-reveal>
+            {qualities.map((q) => (
+              <li key={q.h}>
+                <h3>{q.h}</h3>
+                <p>{q.p}</p>
               </li>
-              <li>
-                <h3>The proof</h3>
-                <p>It is already running at {SCHOOL}, with Class 10 and Class 12 students and their teachers.</p>
+            ))}
+          </ul>
+          <ol className="land-beats" data-reveal>
+            {beats.map((b, i) => (
+              <li key={b.h}>
+                <span className="n">{i + 1}</span>
+                <h3>{b.h}</h3>
+                <p>{b.p}</p>
+                <p className="tea">{b.tea}</p>
               </li>
-              <li>
-                <h3>Why it will last</h3>
-                <p>No clutter and no fuss. Students open it, practise, and get on with their day, like a quick cup of chai.</p>
-              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* how it works */}
+      <section id="how" className="land-how" aria-labelledby="how-h">
+        <div className="land-wrap">
+          <AnimatedContent distance={40}>
+            <h2 id="how-h">How it works</h2>
+          </AnimatedContent>
+          <AnimatedContent distance={40} stagger={0.12} duration={0.8}>
+            <ol className="land-steps" data-reveal>
+              {steps.map((s) => (
+                <li key={s.n}>
+                  <span>{s.n}</span>
+                  <h3>{s.h}</h3>
+                  <p>{s.p}</p>
+                </li>
+              ))}
             </ol>
           </AnimatedContent>
         </div>
-      </div>
+      </section>
 
-      {/* brown band: people and footer */}
-      <div id="team" className="land-band brown">
-        <div className="land-wrap land-sec" role="region" aria-labelledby="team-h">
-          <AnimatedContent distance={50}>
-            <h2 id="team-h">The people behind BoardPrep</h2>
-            <p className="land-intro">Made for the students and teachers of our school.</p>
+      {/* proof: it is running */}
+      <section id="school" className="land-school" aria-labelledby="school-h">
+        <div className="land-wrap land-school-in">
+          <AnimatedContent distance={40}>
+            <div>
+              <h2 id="school-h">Already in use at {SCHOOL}.</h2>
+              <p className="land-intro">
+                Class 10 and Class 12 students and teachers sign in with their school email and registration number. It
+                was built by students of the school with a mentor, in a steel town, for the students who will build
+                what comes next.
+              </p>
+            </div>
           </AnimatedContent>
-          <AnimatedContent distance={50} scale={0.98}>
-            <TeamMap />
-          </AnimatedContent>
+          <div className="land-heat" data-reveal aria-hidden="true" />
+        </div>
+      </section>
+
+      {/* closing call to action and footer */}
+      <section className="land-end" aria-label="Get started">
+        <div className="land-wrap">
+          <div className="land-close">
+            <h2>Want to see it working?</h2>
+            <div className="land-cta">
+              <Link className="land-btn on-dark" href="/login">Log in</Link>
+              <Link className="land-btn ghost on-dark" href="/team">Meet the team</Link>
+            </div>
+          </div>
           <footer className="land-foot">
             <span>BoardPrep, for Class 10 and Class 12</span>
-            <span>
-              Already have an account? <Link href="/login">Login</Link>
-            </span>
             <span>
               <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
             </span>
           </footer>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

@@ -133,6 +133,8 @@ const nextConfig: NextConfig = {
   },
   ...(Object.keys(publicEnvFromRoot).length > 0 ? { env: publicEnvFromRoot } : {}),
   devIndicators: false,
+  // Dev only: lets a phone or laptop on the same home or school Wi-Fi open http://<this PC>:3001. Has no effect in production.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*"],
   compress: true,
   poweredByHeader: false,
   images: {
