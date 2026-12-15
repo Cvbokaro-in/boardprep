@@ -12,8 +12,9 @@ export type TutorUserRole = "student" | "teacher" | "admin";
 export type SyllabusEntry = { text: string; answer: string; classLevel: 10 | 12 };
 export type SyllabusMatch = { entry: SyllabusEntry; score: number };
 
+/** Shown only when the AI cannot be reached, so just the built-in study answers are available. */
 export const STUDENT_STUDY_ONLY_REPLY =
-  "You can only ask questions related to studies.";
+  "The AI is not reachable right now, so I can only answer study questions from my built-in notes. Please try again in a moment.";
 
 const pool: SyllabusEntry[] = [
   ...questions.flatMap((q) => {

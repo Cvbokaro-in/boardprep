@@ -16,16 +16,19 @@ import {
   loadTutorHistory,
   starterQuestions,
   teacherStarterQuestions,
+  type TutorFlag,
   type TutorReply,
   type TutorUserRole,
 } from "@/lib/tutor";
 import PromptBar from "@/components/reactbits/PromptBar/PromptBar";
+import AnswerFlag from "@/components/AnswerFlag";
 
 type Msg = {
   id: string;
   from: "me" | "tutor";
   text: string;
   matched?: boolean;
+  flag?: TutorFlag;
 };
 
 const MAX_KEPT = 60;
@@ -82,6 +85,7 @@ export default function TutorChat() {
           from: m.from,
           text: m.text,
           matched: m.matched,
+          flag: m.flag,
         }))
       );
       if (h.starters?.length) setServerStarters(h.starters);
@@ -141,7 +145,7 @@ export default function TutorChat() {
         if (run.current !== currentRun) return;
         setMsgs((m) => [
           ...m,
-          { id: makeId(), from: "tutor", text: reply.text, matched: reply.matched },
+          { id: makeId(), from: "tutor", text: reply.text, matched: reply.matched, flag: reply.flag },
         ]);
       })
       .catch((e: unknown) => {
@@ -188,7 +192,7 @@ export default function TutorChat() {
             </>
           ) : (
             <>
-              Ask any study-related doubt, request step-by-step solutions with <code>/steps</code>, or intuitive explanations with <code>/explain</code>.
+              Ask anything. Study doubts get full answers (use <code>/steps</code> for step-by-step, <code>/explain</code> for a simple walkthrough). Questions far from your studies get a short answer with a flag.
             </>
           )}
         </p>
@@ -215,7 +219,7 @@ export default function TutorChat() {
                   ? isAdminAssistant
                     ? `Hello ${session.displayName}! I can help with academic topics, teacher tools, and admin-panel navigation.`
                     : `Hello ${session.displayName}! You can ask me anything — from subject questions and lesson ideas to help with website features like where to upload revision PDFs, how to create mock tests, or how to schedule Question of the Day.`
-                  : `Hello ${session.displayName}! I am your AI Tutor. Ask me any study-related question, academic doubt, or problem you want help with, or try one of the suggestions below.`}
+                  : `Hello ${session.displayName}! I am your AI Tutor. Ask me anything. Study questions get full answers; questions far from your studies get a short answer with a flag.`}
               </p>
             </div>
           )}
@@ -226,6 +230,7 @@ export default function TutorChat() {
             return (
               <div key={m.id} className={`bubble ${isUser ? "me" : "tutor"}`}>
                 <span className="sr-only">{isUser ? "You: " : "AI Tutor: "}</span>
+                {!isUser && <AnswerFlag flag={m.flag} />}
                 <div>{isUser ? m.text : formatAnswer(m.text)}</div>
                 {!isUser &&
                   !isTeacher &&
@@ -286,7 +291,7 @@ export default function TutorChat() {
                 ? isAdminAssistant
                   ? "Ask about teacher tools or admin-panel guidance..."
                   : "Ask anything, or ask for help with the website (e.g. where to upload revision PDFs)..."
-                : "Ask any study-related question (e.g. /steps derive quadratic formula)..."
+                : "Ask anything (e.g. /steps derive quadratic formula)..."
             }
             sources={
               isTeacher

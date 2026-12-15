@@ -10,15 +10,17 @@ import {
   adminStarterQuestions,
   starterQuestions,
   teacherStarterQuestions,
+  type TutorFlag,
   type TutorUserRole,
 } from "@/lib/tutor";
+import AnswerFlag from "@/components/AnswerFlag";
 import { formatAnswer } from "@/lib/formatAnswer";
 import { useClassLevel } from "@/lib/useClassLevel";
 
 const MIN = 10;
 const MAX = 600;
 
-type Msg = { id: number; from: "me" | "tutor"; text: string; error?: boolean };
+type Msg = { id: number; from: "me" | "tutor"; text: string; error?: boolean; flag?: TutorFlag };
 let counter = 0;
 
 /*
@@ -76,7 +78,7 @@ export default function AskAiDock() {
     setThinking(true);
     const mine = ++run.current;
     askTutor(q, classLevel, effectiveRole)
-      .then((r) => run.current === mine && setMsgs((m) => [...m, { id: ++counter, from: "tutor", text: r.text }]))
+      .then((r) => run.current === mine && setMsgs((m) => [...m, { id: ++counter, from: "tutor", text: r.text, flag: r.flag }]))
       .catch((e: unknown) => run.current === mine && setMsgs((m) => [...m, { id: ++counter, from: "tutor", text: e instanceof Error ? e.message : "The AI tutor could not answer. Please try again.", error: true }]))
       .finally(() => run.current === mine && setThinking(false));
   }
@@ -235,7 +237,7 @@ export default function AskAiDock() {
                     ? isAdminAssistant
                       ? "Ask about subject concepts, teacher tools, or admin tasks like managing users, curriculum, announcements, and storage."
                       : "Ask anything — subject concepts, question ideas, or help with the website (like where to upload revision PDFs, publish mock tests, or schedule Question of the Day)."
-                    : "Ask any study-related question, or copy a question from a paper or book and paste it below. You stay on this page."}
+                    : "Ask anything, or copy a question from a paper or book and paste it below. Questions far from your studies get a short answer with a flag. You stay on this page."}
                 </p>
                 {starters.length > 0 && (
                   <div className="chips" style={{ justifyContent: "center" }}>
@@ -257,6 +259,7 @@ export default function AskAiDock() {
             {msgs.map((m) => (
               <div key={m.id} className={`bubble ${m.from}${m.error ? " error" : ""}`}>
                 <span className="sr-only">{m.from === "me" ? "You: " : "AI tutor: "}</span>
+                {m.from === "tutor" && <AnswerFlag flag={m.flag} />}
                 {m.from === "tutor" && !m.error ? formatAnswer(m.text) : m.text}
               </div>
             ))}
