@@ -78,6 +78,8 @@ export async function getAccessToken(): Promise<string | null> {
           ? "admin"
           : session?.role === "teacher"
           ? "teacher"
+          : session?.role === "student"
+          ? "student"
           : null;
 
       cachedToken = {
@@ -109,6 +111,8 @@ export type ApiCallOptions<T = unknown> = {
   forceNetwork?: boolean;
   /** Custom client cache TTL in ms (default: 150_000 = 2.5 minutes) */
   ttlMs?: number;
+  /** How long to wait for the server before giving up, in ms (default 8000). AI answers need longer. */
+  timeoutMs?: number;
 };
 
 async function rawNetworkFetch<T>(
@@ -116,12 +120,13 @@ async function rawNetworkFetch<T>(
   effectiveToken: string | null,
   method: string,
   body?: unknown,
-  forceNetwork?: boolean
+  forceNetwork?: boolean,
+  timeoutMs = 8000
 ): Promise<T | null> {
   let res: Response;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     res = await fetch(path, {
       method,
       credentials: "same-origin",
@@ -189,7 +194,7 @@ export async function apiCall<T>(
   }
 
   // For mutations (POST, PUT, PATCH, DELETE), execute immediately and invalidate related caches
-  const result = await rawNetworkFetch<T>(path, effectiveToken, method, init.body, true);
+  const result = await rawNetworkFetch<T>(path, effectiveToken, method, init.body, true, init.timeoutMs);
   const baseResource = path.split("?")[0];
   invalidateClientCache(`api:${baseResource}`);
   return result;

@@ -7,15 +7,7 @@ import Icon, { type IconName } from "@/components/Icon";
 import type { DoodleName } from "@/components/CardDoodle";
 import OfferFrame from "@/components/OfferFrame";
 import GlareHover from "@/components/reactbits/GlareHover/GlareHover";
-import {
-  ACTIVITIES,
-  CLASSES,
-  WEAK,
-  className,
-  inSel,
-  scopeText,
-  useClassChoice,
-} from "@/components/teacher/teacher";
+import { inSel, useClassChoice, useOverview } from "@/components/teacher/teacher";
 import { loadAllAnnouncements } from "@/lib/announcements";
 import { loadAllDoubts, loadCachedAllDoubts, type Doubt } from "@/lib/doubts";
 import { fetchMocks } from "@/lib/mocks";
@@ -28,6 +20,13 @@ type Tone = "emerald" | "blue" | "sand" | "copper" | "highlight";
 
 export default function TeacherHomePage() {
   const { sel } = useClassChoice();
+  const { data: live, error, reload } = useOverview();
+  // Real numbers from the database (see /api/teacher/overview)
+  const CLASSES = live?.classes ?? [];
+  const ACTIVITIES = live?.activities ?? [];
+  const WEAK = live?.weak ?? [];
+  const className = (id: string) => CLASSES.find((c) => c.id === id)?.name ?? "";
+  const scopeText = (x: string) => (x === "all" ? "all your classes" : `Class ${className(x)}`);
   const basePrefix = "/teacher";
 
   const [doubts, setDoubts] = useState<Doubt[]>(() => loadCachedAllDoubts() ?? []);
@@ -195,6 +194,11 @@ export default function TeacherHomePage() {
 
   return (
     <div className="tch-content">
+      {error && (
+        <p className="notice" role="alert">
+          {error} <button type="button" className="tch-mini-link" onClick={reload}>Try again</button>
+        </p>
+      )}
       {/* Quick Stats: 4 across on desktop, 2x2 grid on tablet & mobile */}
       <section className="tch-sec" aria-label="Class summary">
         <div className="tch-stats">
