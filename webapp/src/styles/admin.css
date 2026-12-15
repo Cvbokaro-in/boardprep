@@ -57,6 +57,11 @@
   transition: background 0.18s, color 0.18s, border-color 0.18s;
 }
 
+.adm-shell .adm-quick-switch:focus-visible,
+.adm-shell .adm-module-nav .tch-chip:focus-visible {
+  border-radius: 999px;
+}
+
 .adm-quick-switch--teacher {
   color: var(--yellow);
   border-color: color-mix(in srgb, var(--yellow) 45%, transparent);
