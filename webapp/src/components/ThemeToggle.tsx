@@ -14,10 +14,13 @@ export default function ThemeToggle() {
   }, []);
 
   function change(next: boolean) {
+    const nextTheme = next ? "light" : "dark";
+    const changed = document.documentElement.dataset.theme !== nextTheme;
     setLight(next);
-    document.documentElement.dataset.theme = next ? "light" : "dark";
+    document.documentElement.dataset.theme = nextTheme;
+    if (changed) document.dispatchEvent(new Event("boardprep:theme-change"));
     try {
-      localStorage.setItem(KEY, next ? "light" : "dark");
+      localStorage.setItem(KEY, nextTheme);
     } catch {
       /* the choice just is not remembered */
     }

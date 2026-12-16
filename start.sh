@@ -146,7 +146,7 @@ else
   export PORT="$TARGET_PORT"
 fi
 
-HOST="${HOSTNAME:-0.0.0.0}"
+HOST="0.0.0.0"
 
 # 7. Open the browser once the server answers (only on local desktop environments)
 if [ -z "${RAILWAY_ENVIRONMENT:-}" ] && [ -z "${RAILWAY_PROJECT_ID:-}" ] && [ ! -f /.dockerenv ]; then

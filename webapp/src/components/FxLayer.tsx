@@ -194,7 +194,7 @@ export default function FxLayer() {
       });
 
       // #12 changing the theme wipes the new colour across the screen from the switch
-      const theme = new MutationObserver(() => {
+      const onThemeChange = () => {
         if (lite) return;
         const wipe = document.createElement("div");
         wipe.style.cssText = "position:fixed;inset:0;z-index:500;pointer-events:none;background:var(--bg)";
@@ -207,8 +207,8 @@ export default function FxLayer() {
             { clipPath: "circle(150% at 92% 4%)", duration: 0.55, ease: "power2.inOut" }
           )
           .to(wipe, { opacity: 0, duration: 0.3 });
-      });
-      theme.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      };
+      document.addEventListener("boardprep:theme-change", onThemeChange);
 
       // #3 cards tilt toward the pointer (devices that can hover only)
       let tilted: HTMLElement | null = null;
@@ -259,7 +259,7 @@ export default function FxLayer() {
       cleanupFn = () => {
         stops.forEach((s) => s());
         st.kill();
-        theme.disconnect();
+        document.removeEventListener("boardprep:theme-change", onThemeChange);
         document.removeEventListener("pointermove", onMove);
         document.removeEventListener("pointerdown", onDown);
       };
