@@ -22,6 +22,9 @@ body { font-size: 1rem; }
 /* Nothing may push the page sideways; media never overflows its box. */
 html, body { overflow-x: clip; }
 img, svg, video, canvas, iframe { max-width: 100%; }
+/* Effect canvases are deliberately wider than the card they sit on (the glow bleeds past the edge) and are drawn pixel for pixel,
+   so squeezing them to the card width shifts the sparkle and the running light. Leave their size alone. */
+.star-border__light, .prompt-bar__sparks { max-width: none; }
 table { max-width: 100%; }
 .main > * { min-width: 0; }
 

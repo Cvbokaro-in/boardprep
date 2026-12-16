@@ -127,14 +127,15 @@ export function askTutorLocal(
 export async function askTutor(
   question: string,
   classLevel: 10 | 12,
-  role?: TutorUserRole
+  role?: TutorUserRole,
+  attachment?: { mimeType: string; data: string }
 ): Promise<TutorReply> {
   const effectiveRole = detectClientTutorRole(role);
   const token = await getAccessToken();
   try {
     const res = await apiCall<TutorReply>("/api/tutor", token, {
       method: "POST",
-      body: { question, classLevel, role: effectiveRole },
+      body: { question, classLevel, role: effectiveRole, ...(attachment ? { attachment } : {}) },
       // The AI can take 10 to 20 seconds on a long answer; the default 8 seconds would drop to the built-in notes.
       timeoutMs: 40_000,
     });
@@ -145,6 +146,7 @@ export async function askTutor(
   } catch (err) {
     if (err instanceof ApiError) throw err;
   }
+  if (attachment) throw new Error("Could not reach the AI to read your file. Check your connection and try again.");
   return askTutorLocal(question, classLevel, effectiveRole);
 }
 
@@ -189,4 +191,22 @@ export async function clearTutorHistory(): Promise<void> {
   const token = await getAccessToken();
   invalidateClientCache("tutor:history:");
   if (token) await apiCall("/api/tutor", token, { method: "DELETE" });
+}
+
+export const ATTACH_MAX_BYTES = 4 * 1024 * 1024;
+export const ATTACH_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+
+/** Reads a chosen file into the shape the server expects. Throws a plain message if it is the wrong type or too big. */
+export function readAttachment(file: File): Promise<{ mimeType: string; data: string; name: string }> {
+  return new Promise((resolve, reject) => {
+    if (!ATTACH_TYPES.includes(file.type)) return reject(new Error("Choose a PNG, JPG or WEBP photo, or a PDF."));
+    if (file.size > ATTACH_MAX_BYTES) return reject(new Error("That file is too big. Keep it under 4 MB."));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read that file."));
+    reader.onload = () => {
+      const url = String(reader.result ?? "");
+      resolve({ mimeType: file.type, data: url.slice(url.indexOf(",") + 1), name: file.name });
+    };
+    reader.readAsDataURL(file);
+  });
 }

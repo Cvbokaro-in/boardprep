@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
 import { useSession } from "@/components/session";
+import { apiCall, getAccessToken } from "@/lib/apiAuth";
+import { readAttachment } from "@/lib/tutor";
 import { useClassChoice, useTeacherSubject } from "@/components/teacher/teacher";
 import { subjects as allSubjects } from "@/data/contentMeta";
 import {
@@ -147,6 +149,75 @@ export default function MockUploadPage() {
   useEffect(() => {
     void loadMocks();
   }, []);
+
+  // AI drafting: the teacher uploads photos or a PDF, the AI writes DRAFT questions, the teacher edits and publishes as usual.
+  const aiInput = useRef<HTMLInputElement>(null);
+  const [aiFiles, setAiFiles] = useState<{ mimeType: string; data: string; name: string }[]>([]);
+  const [aiKind, setAiKind] = useState<"mixed" | "mcq" | "subjective">("mixed");
+  const [aiCount, setAiCount] = useState(10);
+  const [aiNotes, setAiNotes] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiMsg, setAiMsg] = useState<string | null>(null);
+
+  async function pickAiFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []).slice(0, 3);
+    e.target.value = "";
+    if (picked.length === 0) return;
+    try {
+      setAiFiles(await Promise.all(picked.map(readAttachment)));
+      setAiMsg(null);
+    } catch (err) {
+      setAiMsg(err instanceof Error ? err.message : "Could not use that file.");
+    }
+  }
+
+  async function draftWithAi() {
+    if (aiBusy || aiFiles.length === 0) return;
+    setAiBusy(true);
+    setAiMsg(null);
+    try {
+      const token = await getAccessToken();
+      const res = await apiCall<{ questions: Omit<DraftQuestion, "uid" | "chapterId">[] }>("/api/ai/draft-questions", token, {
+        method: "POST",
+        body: {
+          classLevel,
+          subject: currentSubject?.name ?? teacherSubject,
+          kind: aiKind,
+          count: aiCount,
+          notes: aiNotes,
+          files: aiFiles.map(({ mimeType, data }) => ({ mimeType, data })),
+        },
+        timeoutMs: 90_000,
+      });
+      const drafted = (res?.questions ?? []).map((q) => {
+        const base = makeDraftQuestion(q.type, chapterId);
+        const options = q.type === "mcq" ? q.options.slice(0, MAX_MCQ_OPTIONS) : base.options;
+        return {
+          ...base,
+          text: q.text,
+          marks: q.marks,
+          options,
+          correctOptionIndex: Math.min(q.correctOptionIndex, options.length - 1),
+          sampleAnswer: q.sampleAnswer,
+          explanation: q.explanation,
+        };
+      });
+      if (drafted.length === 0) {
+        setAiMsg("The AI did not return any questions. Try a clearer photo.");
+        return;
+      }
+      setQuestions((prev) => {
+        const blank = prev.length === 1 && !prev[0].text.trim();
+        return [...(blank ? [] : prev), ...drafted].slice(0, MAX_MOCK_QUESTIONS);
+      });
+      setAiFiles([]);
+      setAiMsg(`Added ${drafted.length} draft question${drafted.length === 1 ? "" : "s"} below. Read each one and fix anything wrong before you publish.`);
+    } catch (err) {
+      setAiMsg(err instanceof Error ? err.message : "The AI could not draft questions right now.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 1), 0);
   const mcqCount = questions.filter((q) => q.type === "mcq").length;
@@ -798,6 +869,56 @@ export default function MockUploadPage() {
               );
             })}
 
+            {/* AI drafting from a photo or PDF */}
+            <section className="tch-item" aria-label="Create questions with AI" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.7rem" }}>
+              <div>
+                <strong>Create questions with AI from a photo or PDF</strong>
+                <small>
+                  Upload up to 3 photos or PDFs (4 MB each). The AI writes draft questions into the list below. Nothing is published
+                  until you check them and press Publish.
+                </small>
+              </div>
+              <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", alignItems: "center" }}>
+                <input ref={aiInput} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={pickAiFiles} />
+                <button type="button" className="btn btn-ghost" disabled={aiBusy} onClick={() => aiInput.current?.click()}>
+                  Choose photos or PDF
+                </button>
+                {aiFiles.map((f) => (
+                  <span className="chip" key={f.name}>{f.name}</span>
+                ))}
+              </div>
+              <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
+                <select className="tch-input" aria-label="Question type" value={aiKind} onChange={(e) => setAiKind(e.target.value as typeof aiKind)}>
+                  <option value="mixed">MCQ and subjective</option>
+                  <option value="mcq">MCQ only</option>
+                  <option value="subjective">Subjective only</option>
+                </select>
+                <input
+                  className="tch-input"
+                  type="number"
+                  min={1}
+                  max={20}
+                  aria-label="How many questions"
+                  value={aiCount}
+                  onChange={(e) => setAiCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+                  style={{ maxWidth: "6rem" }}
+                />
+                <input
+                  className="tch-input"
+                  aria-label="Notes for the AI"
+                  placeholder="Optional notes, e.g. only chapter 3"
+                  maxLength={500}
+                  value={aiNotes}
+                  onChange={(e) => setAiNotes(e.target.value)}
+                  style={{ flex: "1 1 14rem" }}
+                />
+                <button type="button" className="btn" disabled={aiBusy || aiFiles.length === 0} onClick={draftWithAi}>
+                  {aiBusy ? "Reading the file..." : "Draft with AI"}
+                </button>
+              </div>
+              {aiMsg && <p role="status" className="muted" style={{ margin: 0 }}>{aiMsg}</p>}
+            </section>
+
             {/* Add Question Bar (Max 15) */}
             <div
               className="tch-item"
@@ -856,7 +977,8 @@ export default function MockUploadPage() {
 
           {successMsg && (
             <div className="tch-answer" role="status">
-              <strong>{successMsg}</strong>
+              <strong>{successMsg}</strong>
+
             </div>
           )}
 
