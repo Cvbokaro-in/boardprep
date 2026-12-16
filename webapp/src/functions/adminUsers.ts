@@ -240,10 +240,11 @@ function normalizeClassLevel(raw: unknown): 10 | 12 | null {
 
 function applyUserFilters(
   users: AdminUserRecord[],
-  filters: { search?: string; role?: string; classLevel?: string | number }
+  filters: { search?: string; role?: string; status?: string; classLevel?: string | number }
 ): AdminUserRecord[] {
   const q = (filters.search ?? "").trim().toLowerCase();
   const roleFilter = (filters.role ?? "").trim().toLowerCase();
+  const statusFilter = (filters.status ?? "").trim().toLowerCase();
   const classFilter =
     filters.classLevel !== undefined &&
     filters.classLevel !== null &&
@@ -268,6 +269,9 @@ function applyUserFilters(
     } else if (roleFilter === "admins") {
       if (u.role !== "admin") return false;
     }
+
+    if (statusFilter === "active" && u.is_suspended) return false;
+    if (statusFilter === "suspended" && !u.is_suspended) return false;
 
     if (classFilter === 10 || classFilter === 12) {
       if (u.class_level !== classFilter) return false;
@@ -306,6 +310,7 @@ function computeSummary(allUsers: AdminUserRecord[]) {
 export async function listAdminUsers(filters: {
   search?: string;
   role?: string;
+  status?: string;
   classLevel?: string | number;
 } = {}): Promise<{
   users: AdminUserRecord[];
@@ -1233,10 +1238,11 @@ export async function handleAdminUsers(
     if (method === "GET") {
       const search = req.query?.search ?? req.query?.q ?? "";
       const role = req.query?.role ?? "all";
+      const status = req.query?.status ?? "all";
       const classLevel =
         req.query?.class_level ?? req.query?.classLevel ?? req.query?.class ?? "";
 
-      const result = await listAdminUsers({ search, role, classLevel });
+      const result = await listAdminUsers({ search, role, status, classLevel });
       return ok(result);
     }
 

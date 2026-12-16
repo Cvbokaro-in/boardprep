@@ -46,6 +46,12 @@ const ROLE_FILTERS = [
   { id: "admin", label: "Admins" },
 ] as const;
 
+const STATUS_FILTERS = [
+  { id: "all", label: "All Statuses" },
+  { id: "active", label: "Active" },
+  { id: "suspended", label: "Suspended" },
+] as const;
+
 const SECTIONS = ["A", "B", "C", "D"];
 const TEACHER_SUBJECTS = ALL_SUBJECT_NAMES;
 
@@ -72,6 +78,7 @@ export default function AdminUsersPage() {
   );
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
   const [busyId, setBusyId] = useState<string>("");
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -98,7 +105,7 @@ export default function AdminUsersPage() {
   const [bulkText, setBulkText] = useState("");
 
   const fetchUsers = useCallback(async (forceNetwork = false) => {
-    const cacheKey = `admin:users:${search.trim()}:${roleFilter}:${classFilter}`;
+    const cacheKey = `admin:users:${search.trim()}:${roleFilter}:${statusFilter}:${classFilter}`;
     const cached = getCached<{ users?: AdminUser[]; summary?: UserSummary }>(cacheKey);
     if (cached && !forceNetwork) {
       if (cached.users) setUsers(cached.users);
@@ -124,6 +131,7 @@ export default function AdminUsersPage() {
           const params = new URLSearchParams();
           if (search.trim()) params.set("search", search.trim());
           if (roleFilter !== "all") params.set("role", roleFilter);
+          if (statusFilter !== "all") params.set("status", statusFilter);
           if (classFilter !== "all") params.set("class_level", classFilter);
 
           const res = await fetch(`/api/admin/users?${params.toString()}`, {
@@ -155,7 +163,7 @@ export default function AdminUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, roleFilter, classFilter]);
+  }, [search, roleFilter, statusFilter, classFilter]);
 
   useEffect(() => {
     void fetchUsers();
@@ -188,6 +196,7 @@ export default function AdminUsersPage() {
     setError("");
     setNotice("");
     const previousUsers = [...users];
+    const previousSummary = summary;
 
     // Optimistic UI update
     setUsers((prev) =>
@@ -210,6 +219,15 @@ export default function AdminUsersPage() {
         };
       })
     );
+    if (patch.is_suspended !== undefined && patch.is_suspended !== user.is_suspended) {
+      setSummary((prev) => ({
+        ...prev,
+        suspended: Math.max(
+          0,
+          prev.suspended + (patch.is_suspended ? 1 : -1)
+        ),
+      }));
+    }
 
     setBusyId(user.id);
     try {
@@ -243,6 +261,7 @@ export default function AdminUsersPage() {
       return true;
     } catch (e) {
       setUsers(previousUsers);
+      setSummary(previousSummary);
       setError(e instanceof Error ? e.message : "Failed to update user.");
       return false;
     } finally {
@@ -517,6 +536,8 @@ export default function AdminUsersPage() {
   const displayedUsers = useMemo(() => {
     return users.filter((u) => {
       if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (statusFilter === "active" && u.is_suspended) return false;
+      if (statusFilter === "suspended" && !u.is_suspended) return false;
       if (classFilter === "10" && u.class_level !== 10) return false;
       if (classFilter === "12" && u.class_level !== 12) return false;
       if (search.trim()) {
@@ -526,7 +547,7 @@ export default function AdminUsersPage() {
       }
       return true;
     });
-  }, [users, roleFilter, classFilter, search]);
+  }, [users, roleFilter, statusFilter, classFilter, search]);
 
   return (
     <div className="tch-content">
@@ -653,6 +674,22 @@ export default function AdminUsersPage() {
                   style={{ minHeight: "38px", padding: "0 0.9rem", fontSize: "0.85rem" }}
                 >
                   <span>{rf.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Status Filter Pills */}
+            <div className="tch-chips adm-filter-group">
+              {STATUS_FILTERS.map((sf) => (
+                <button
+                  key={sf.id}
+                  type="button"
+                  className="tch-chip"
+                  aria-pressed={statusFilter === sf.id}
+                  onClick={() => setStatusFilter(sf.id)}
+                  style={{ minHeight: "38px", padding: "0 0.9rem", fontSize: "0.85rem" }}
+                >
+                  <span>{sf.label}</span>
                 </button>
               ))}
             </div>
