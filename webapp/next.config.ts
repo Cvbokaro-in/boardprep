@@ -144,6 +144,7 @@ const nextConfig: NextConfig = {
     imageSizes: [32, 48, 64, 96, 128, 256, 384],
   },
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ["gsap", "@gsap/react", "motion", "@supabase/supabase-js"],
   },
   async headers() {
