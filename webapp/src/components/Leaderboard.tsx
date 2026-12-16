@@ -55,7 +55,7 @@ function Row({ e }: { e: LeaderEntry }) {
         <Icon name="bolt" size={14} />
         {e.streak}
       </span>
-      <span className={`lb-points${hot ? " hot" : ""}`} title="Points: average score plus streak bonus">
+      <span className={`lb-points${hot ? " hot" : ""}`} title="Points: marks plus consistency (streak, active days, practice)">
         <Icon name="flame" size={16} />
         {e.points}
       </span>
@@ -121,7 +121,7 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
             <span className="lb-me-ico"><Icon name="trophy" size={20} /></span>
             <b>{data.sectionRank ? `#${data.sectionRank}` : "–"}</b>
             <span>in section {data.classLevel}-{data.section}</span>
-            <small>{data.sectionRank ? `of ${data.sectionSize} students` : "Take a mock test or answer the daily question"}</small>
+            <small>{data.sectionRank ? `of ${data.sectionSize} students` : "Study today: answer the daily question, open a revision sheet or take a test"}</small>
           </div>
           <div className="lb-me-card">
             <span className="lb-me-ico"><Icon name="results" size={20} /></span>
@@ -139,7 +139,7 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
             <span className="lb-me-ico"><Icon name="flame" size={20} /></span>
             <b>{me?.points ?? 0}</b>
             <span>points</span>
-            <small>{me ? `${me.avg}% average + streak` : "Score + streak bonus"}</small>
+            <small>{me ? `${me.activeDays} active days · ${me.avg}% average` : "Marks + consistency"}</small>
           </div>
         </div>
       )}
@@ -160,8 +160,9 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
       </div>
 
       <p className="lb-note">
-        Points = average mock score (last {data.formula.windowDays} days) + {data.formula.perDay} for every day in a row, up to {data.formula.cap}.
-        Take a test or answer the Question of the Day each day to keep your streak and climb the board.
+        Rank rewards consistency, not just marks. Points come from your average mock score, your streak, how many days you
+        studied in the last {data.formula.windowDays} days, mock tests taken, Question of the Day answers, revision sheets opened and
+        papers opened. Show up every day to climb the board.
       </p>
     </div>
   );

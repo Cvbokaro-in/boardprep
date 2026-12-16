@@ -5,7 +5,7 @@ import { shouldSkipMotion } from "@/lib/lite";
 import { loadGsap } from "@/lib/fx";
 
 /*
- * Basic GSAP entrance for the Study screen, played on every load or reload:
+ * A very short slide for the Study screen (no fading, so the page never blanks and then reappears):
  * Dynamically imports GSAP inside useEffect so initial hydration is never blocked.
  * Skipped when Lite Mode or reduced motion is enabled.
  */
@@ -24,20 +24,17 @@ export function useDashboardIntro(root: RefObject<HTMLElement | null>) {
         const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
         tl.from(
           ".sd > :not(.sd-head):not(.sd-grid):not(.rb-scroll)",
-          { opacity: 0, y: 22, duration: 0.65, stagger: 0.12, clearProps: "all" },
-          0.1
+          { y: 10, duration: 0.3, stagger: 0.04, clearProps: "all" },
+          0
         ).from(
           ".sd-offers > *",
           {
-            opacity: 0,
-            y: 16,
-            scale: 0.92,
-            duration: 0.5,
-            stagger: 0.09,
-            ease: "back.out(1.6)",
+            y: 8,
+            duration: 0.25,
+            stagger: 0.03,
             clearProps: "all",
           },
-          "-=0.6"
+          "-=0.25"
         );
       }, root.current);
     });

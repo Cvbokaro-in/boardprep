@@ -1,5 +1,6 @@
 "use client";
 
+import { ALL_SUBJECT_NAMES } from "@/lib/subjects";
 import TeacherClasses from "@/components/admin/TeacherClasses";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getAccessToken } from "@/lib/apiAuth";
@@ -46,16 +47,7 @@ const ROLE_FILTERS = [
 ] as const;
 
 const SECTIONS = ["A", "B", "C", "D"];
-const TEACHER_SUBJECTS = [
-  "Mathematics",
-  "Science",
-  "Social Science",
-  "English",
-  "Hindi",
-  "Artificial Intelligence",
-  "Physics",
-  "Chemistry",
-];
+const TEACHER_SUBJECTS = ALL_SUBJECT_NAMES;
 
 export default function AdminUsersPage() {
   const { classFilter, setClassFilter } = useAdminClass();
@@ -567,7 +559,7 @@ export default function AdminUsersPage() {
             </span>
             <span className="tch-stat-num">{summary.teachers}</span>
             <span className="tch-stat-label">Teachers</span>
-            <span className="tch-stat-sub">Recognized by public.is_teacher()</span>
+            <span className="tch-stat-sub">Teaching staff on the platform</span>
           </div>
 
           <div className="card tch-stat" style={{ ["--accent" as string]: "var(--yellow)" }}>
@@ -639,7 +631,7 @@ export default function AdminUsersPage() {
           <input
             type="search"
             className="tch-input adm-search"
-            placeholder="Search by student/teacher name, email, or registration number (e.g. CBSE10-001)..."
+            placeholder="Search by student/teacher name, email, registration number or Employee ID..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search users by name or email"
@@ -799,7 +791,7 @@ export default function AdminUsersPage() {
                             </div>
                             <small style={{ display: "block" }}>
                               {u.email || "No email"}
-                              {u.reg_no ? ` · Reg: ${u.reg_no}` : ""}
+                              {u.reg_no ? ` · Reg / Emp ID: ${u.reg_no}` : ""}
                             </small>
                           </>
                         )}

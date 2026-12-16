@@ -281,3 +281,8 @@
 
 /* If the page ever overscrolls, the ground behind it is the page colour, never white. */
 html:has(.land), html:has(.land) body { background: #f7f5f0; overscroll-behavior: none; }
+
+/* School crest beside the "Already in use" text */
+.land-school-row { display: flex; align-items: center; gap: clamp(20px, 4vw, 44px); }
+.land-school-logo { width: clamp(84px, 12vw, 150px); height: auto; flex: none; border-radius: 12px; background: #fff; padding: 8px; }
+@media (max-width: 560px) { .land-school-row { flex-direction: column; align-items: flex-start; } }

@@ -1,3 +1,4 @@
+import { SUBJECTS_BY_CLASS } from "../lib/subjects";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -61,6 +62,12 @@ export type RevisionPdfResult = {
 };
 
 const SUBJECT_ALIASES: Record<string, string[]> = {
+  ...Object.fromEntries(
+    [...SUBJECTS_BY_CLASS[10], ...SUBJECTS_BY_CLASS[12]].map((s) => [
+      s.slug,
+      [s.slug, s.name, s.name.replace(/ /g, "_"), s.name.replace(/ /g, "-")],
+    ])
+  ),
   maths: ["maths", "Maths", "mathematics", "Mathematics"],
   mathematics: ["mathematics", "Mathematics", "maths", "Maths"],
   science: ["science", "Science"],

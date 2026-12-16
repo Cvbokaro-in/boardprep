@@ -3,22 +3,9 @@
 import { useState } from "react";
 import FolderRail, { type RailFolder } from "@/components/FolderRail";
 import type { Paper } from "@/lib/papers";
+import { SUBJECTS_BY_CLASS } from "@/lib/subjects";
 
-const SUBJECTS_BY_CLASS: Record<10 | 12, { slug: string; name: string }[]> = {
-  10: [
-    { slug: "maths", name: "Mathematics" },
-    { slug: "science", name: "Science" },
-    { slug: "social-science", name: "Social Science" },
-    { slug: "english", name: "English" },
-    { slug: "hindi", name: "Hindi" },
-    { slug: "ai", name: "Artificial Intelligence" },
-  ],
-  12: [
-    { slug: "mathematics", name: "Mathematics" },
-    { slug: "physics", name: "Physics" },
-    { slug: "chemistry", name: "Chemistry" },
-  ],
-};
+
 
 const YEARS_SHOWN = 5;
 

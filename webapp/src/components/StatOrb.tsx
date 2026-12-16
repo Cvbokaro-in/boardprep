@@ -12,11 +12,13 @@ export default function StatOrb({
   value,
   tip,
   children,
+  onActivate,
 }: {
   tone: "streak" | "xp";
   value: number;
   tip: string;
   children: React.ReactNode;
+  onActivate?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -32,6 +34,10 @@ export default function StatOrb({
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
       onClick={() => {
+        if (onActivate) {
+          onActivate();
+          return;
+        }
         setOpen(true);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setOpen(false), 2600);

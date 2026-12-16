@@ -33,6 +33,17 @@ const SUBJECT_TABS = [
   { id: "hindi", label: "Hindi" },
   { id: "english", label: "English" },
   { id: "ai", label: "AI" },
+  { id: "history", label: "History" },
+  { id: "geography", label: "Geography" },
+  { id: "political-science", label: "Political Science" },
+  { id: "economics", label: "Economics" },
+  { id: "sanskrit", label: "Sanskrit" },
+  { id: "computer-science", label: "Computer Science" },
+  { id: "accountancy", label: "Accountancy" },
+  { id: "business-studies", label: "Business Studies" },
+  { id: "psychology", label: "Psychology" },
+  { id: "sociology", label: "Sociology" },
+  { id: "physical-education", label: "Physical Education" },
 ] as const;
 
 type SubjectTabId = (typeof SUBJECT_TABS)[number]["id"];
@@ -66,7 +77,8 @@ function matchesSubjectTab(group: SubjectGroup, tab: SubjectTabId): boolean {
   if (tab === "ai") {
     return code === "ai" || name.includes("artificial intelligence") || name === "ai";
   }
-  return false;
+  const label = SUBJECT_TABS.find((t) => t.id === tab)?.label.toLowerCase() ?? tab;
+  return code === tab || name.includes(label);
 }
 
 export default function AdminCurriculumPage() {
