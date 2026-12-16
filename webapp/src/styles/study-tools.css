@@ -138,3 +138,11 @@
 .df-post { flex: 1 1 200px; min-height: 52px; font-size: 1.05rem; }
 .df-ai { flex: 0 1 auto; min-height: 52px; }
 @media (max-width: 520px) { .doubt-form { padding: 1.1rem; } .df-ai { flex: 1 1 100%; } }
+
+/* Flag shown above an AI answer that was far from the student's studies (amber) or not okay to answer (red). */
+.ai-flag { display: inline-flex; align-items: center; gap: 0.4rem; margin: 0 0 0.55rem; padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; line-height: 1.3; border: 1px solid transparent; }
+.ai-flag.off { color: #8a5a00; background: #fff3d6; border-color: #f0d48a; }
+.ai-flag.unsafe { color: #9b1c1c; background: #fde4e4; border-color: #f2b4b4; }
+.bubble.tutor:has(.ai-flag.unsafe) { border-color: #f2b4b4; }
+:root[data-theme="dark"] .ai-flag.off { color: #ffd88a; background: rgba(255, 190, 70, 0.14); border-color: rgba(255, 190, 70, 0.4); }
+:root[data-theme="dark"] .ai-flag.unsafe { color: #ffb4b4; background: rgba(255, 90, 90, 0.14); border-color: rgba(255, 90, 90, 0.45); }

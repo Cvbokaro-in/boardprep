@@ -1,3 +1,4 @@
+import { ALL_SUBJECT_NAMES } from "./subjects";
 import { dailyQuestions, type DailyQuestion } from "@/data/daily";
 import { apiCall, getAccessToken } from "./apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "./clientCache";
@@ -47,20 +48,7 @@ export type QotdEvaluationResult = {
   explanation: string | null;
 };
 
-export const BUILTIN_SUBJECTS = [
-  "Mathematics",
-  "Science",
-  "Social Science",
-  "English",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Computer Science",
-  "Hindi",
-  "Accountancy",
-  "Business Studies",
-  "Economics",
-];
+export const BUILTIN_SUBJECTS = ALL_SUBJECT_NAMES;
 
 const CUSTOM_SUBJECTS_KEY = "boardprep.teacher.custom_subjects";
 

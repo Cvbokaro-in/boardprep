@@ -72,11 +72,7 @@ export default function VerifyOtpPage() {
   return (
     <AuthShell title="Enter your code" onSubmit={submit}>
       <p>
-        We sent a {len}-digit code to <strong>{info.email}</strong>. It works for 5 minutes.
-      </p>
-
-      <p className="auth-note" style={{ marginTop: 0, marginBottom: "1rem" }}>
-        Check your inbox, and your spam folder if it is not there.
+        We sent a {len}-digit code to <strong>{info.email}</strong>. It works for 5 minutes. If it is not in your inbox, check spam.
       </p>
 
       <label className="field">

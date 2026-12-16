@@ -20,8 +20,9 @@ import {
  * otherwise the syllabus/website matcher), the chat is saved in `public.tutor_messages`, and the API key never reaches
  * the browser. In demo mode or offline, askTutorLocal answers from the local matcher on this device.
  */
-export type TutorReply = { text: string; matched: boolean; source?: "ai" | "syllabus" };
-export type TutorHistoryMessage = { id: string; from: "me" | "tutor"; text: string; matched?: boolean };
+export type TutorFlag = "off_study" | "unsafe";
+export type TutorReply = { text: string; matched: boolean; source?: "ai" | "syllabus"; flag?: TutorFlag };
+export type TutorHistoryMessage = { id: string; from: "me" | "tutor"; text: string; matched?: boolean; flag?: TutorFlag };
 
 export {
   STUDENT_STUDY_ONLY_REPLY,
@@ -107,7 +108,7 @@ export function askTutorLocal(
 
   // Student role: only study-related questions are allowed
   if (isClearlyOffTopicForStudent(q)) {
-    return { text: STUDENT_STUDY_ONLY_REPLY, matched: true, source: "syllabus" };
+    return { text: STUDENT_STUDY_ONLY_REPLY, matched: true, source: "syllabus", flag: "off_study" };
   }
 
   const local = answerFromSyllabus(q, classLevel, command);
@@ -134,6 +135,8 @@ export async function askTutor(
     const res = await apiCall<TutorReply>("/api/tutor", token, {
       method: "POST",
       body: { question, classLevel, role: effectiveRole },
+      // The AI can take 10 to 20 seconds on a long answer; the default 8 seconds would drop to the built-in notes.
+      timeoutMs: 40_000,
     });
     if (res) {
       invalidateClientCache("tutor:history:");

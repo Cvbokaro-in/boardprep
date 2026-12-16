@@ -11,9 +11,24 @@ import type { AppRole, AppSession } from "@/lib/types";
 import Icon from "@/components/Icon";
 import ResumeBar from "@/components/ResumeBar";
 import AvatarMenu from "@/components/AvatarMenu";
-import ThemeToggle from "@/components/ThemeToggle";
+import TopStats from "@/components/TopStats";
+import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
 import LatticeLoader from "@/components/reactbits/LatticeLoader/LatticeLoader";
+
+/* Shows the spinner only if loading takes longer than a moment, so a quick page load has no splash at all. */
+function DelayedLoader() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setShow(true), 700);
+    return () => window.clearTimeout(t);
+  }, []);
+  return (
+    <div className="center-page" aria-busy="true">
+      {show && <LatticeLoader label="Loading" pattern="spiral" color="var(--yellow)" />}
+    </div>
+  );
+}
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -34,13 +49,17 @@ function canAccessRoute(
   layoutRole: AppRole,
   pathname: string
 ): boolean {
-  // Admins can access all admin, teacher, and student routes
+  // Admins can open every area (they preview teacher and student screens)
   if (user.role === "admin" || user.admin) return true;
-  // Teachers can access teacher and student views
+  // Teachers: teacher screens only
   if (user.role === "teacher") {
-    return layoutRole !== "admin" && !pathname.startsWith("/admin");
+    return (
+      layoutRole === "teacher" &&
+      !pathname.startsWith("/admin") &&
+      !pathname.startsWith("/student")
+    );
   }
-  // Students cannot access teacher-only or admin screens
+  // Students: student screens only
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
@@ -152,11 +171,7 @@ export default function AppShell({
   }, [role, pathname, router]);
 
   if (!mounted || !session) {
-    return (
-      <div className="center-page" aria-busy="true">
-        <LatticeLoader label="Loading" pattern="spiral" color="var(--yellow)" />
-      </div>
-    );
+    return <DelayedLoader />;
   }
 
   const logout = () => {
@@ -192,7 +207,7 @@ export default function AppShell({
             <Logo />
           </Link>
           <div className="top-right">
-            {(isTeacherUser || isAdminUser) && (
+            {isAdminUser && (
               <nav
                 className="tch-nav-switcher"
                 aria-label="Dashboard Switcher"
@@ -223,7 +238,7 @@ export default function AppShell({
               </nav>
             )}
             <span className="hi">Hi, {session.displayName}</span>
-            <ThemeToggle />
+            {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
             <AvatarMenu
               name={session.displayName}
               role={session.role}
@@ -252,6 +267,10 @@ export default function AppShell({
           </main>
           <AskAiDock />
         </div>
+
+        {(session.role === "student" || session.role === "teacher") && !session.admin && (
+          <AnnouncementPopup userId={session.userId} role={session.role} />
+        )}
 
         {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
           <ResumeBar userId={session.userId} />

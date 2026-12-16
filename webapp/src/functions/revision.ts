@@ -1,3 +1,4 @@
+import { recordStudyActivity } from "../services/activityService";
 import { hasAdminSession } from "../config/adminKey";
 import {
   bearerToken,
@@ -130,7 +131,7 @@ export async function handleRevisionSheets(req: BackendRequest): Promise<Backend
 export async function handleRevisionView(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method !== "POST") return fail(405, "Method not allowed.");
-    await requireRevisionViewer(req);
+    const viewer = await requireRevisionViewer(req);
     const token = bearerToken(req.headers["authorization"]);
     const body = asObject(req.body);
 
@@ -151,6 +152,7 @@ export async function handleRevisionView(req: BackendRequest): Promise<BackendRe
       userJwtToken: token ?? undefined,
     });
 
+    await recordStudyActivity(viewer.userId, "revision", id || `${classLevel}:${subjectSlug}:${chapterSlug}`);
     return ok(result);
   } catch (err) {
     return toResponse(err);

@@ -1,4 +1,5 @@
-import { bearerToken } from "../config/supabaseAdmin";
+import { recordStudyActivity } from "../services/activityService";
+import { bearerToken, verifyStudentToken } from "../config/supabaseAdmin";
 import { HttpError } from "../config/supabaseAdmin";
 import { listPapers, PyqService } from "../services/pyqService";
 import { asObject, fail, ok, okPublicRead, toResponse, type BackendRequest, type BackendResponse } from "./http";
@@ -22,7 +23,10 @@ export async function handlePaperView(req: BackendRequest): Promise<BackendRespo
     if (!token) throw new HttpError(401, "Sign in to open papers.");
     const { paperId } = asObject(req.body);
     if (typeof paperId !== "string" || paperId === "") return fail(400, "Paper ID is required.");
-    return ok(await PyqService.getSignedPaperUrl(token, paperId));
+    const signed = await PyqService.getSignedPaperUrl(token, paperId);
+    const viewer = await verifyStudentToken(token);
+    await recordStudyActivity(viewer.userId, "paper", paperId);
+    return ok(signed);
   } catch (err) {
     return toResponse(err);
   }
