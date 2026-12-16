@@ -35,7 +35,24 @@ export default function AvatarMenu({
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const [light, setLight] = useState(true);
   const ref = useRef<HTMLDivElement>(null);
+
+  // Read the current theme each time the menu opens, so it always matches what the page shows.
+  useEffect(() => {
+    if (open) setLight(document.documentElement.dataset.theme !== "dark");
+  }, [open]);
+
+  function changeTheme() {
+    const next = !light;
+    setLight(next);
+    document.documentElement.dataset.theme = next ? "light" : "dark";
+    try {
+      localStorage.setItem("boardprep.theme", next ? "light" : "dark");
+    } catch {
+      /* the choice just is not remembered */
+    }
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -91,6 +108,9 @@ export default function AvatarMenu({
               {i.label}
             </Link>
           ))}
+          <button type="button" role="menuitem" onClick={changeTheme}>
+            Theme: {light ? "Light" : "Dark"} (switch to {light ? "dark" : "light"})
+          </button>
           <button type="button" role="menuitem" onClick={onLogout}>
             Log out
           </button>

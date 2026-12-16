@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import "@/styles/landing.css";
 import AnimatedContent from "@/components/reactbits/AnimatedContent/AnimatedContent";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
@@ -316,13 +317,23 @@ export default function HomePage() {
       <section id="school" className="land-school" aria-labelledby="school-h">
         <div className="land-wrap land-school-in">
           <AnimatedContent distance={40}>
-            <div>
+            <div className="land-school-row">
+              <Image
+                className="land-school-logo"
+                src="/chinmaya-logo.webp"
+                width={280}
+                height={480}
+                sizes="(max-width: 700px) 96px, 150px"
+                alt="Chinmaya Vidyalaya crest"
+              />
+              <div>
               <h2 id="school-h">Already in use at {SCHOOL}.</h2>
               <p className="land-intro">
-                Class 10 and Class 12 students and teachers sign in with their school email and registration number. It
+                Class 10 and Class 12 students and teachers sign in with their school email and registration number or Employee ID. It
                 was built by students of the school with a mentor, in a steel town, for the students who will build
                 what comes next.
               </p>
+              </div>
             </div>
           </AnimatedContent>
           <div className="land-heat" data-reveal aria-hidden="true" />

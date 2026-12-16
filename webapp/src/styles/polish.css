@@ -33,3 +33,7 @@ body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-transparency: reduce) {
   .topbar, .ribbon-pop { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
 }
+/* Top bar: streak and rank badges (students) */
+.top-stats { display: inline-flex; align-items: center; gap: 0.4rem; }
+.top-stats .orb { min-height: 36px; }
+@media (max-width: 420px) { .top-stats { gap: 0.25rem; } }

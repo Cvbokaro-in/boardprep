@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, requestOtp } from "@/lib/auth";
+import { getSession, refreshSession, requestOtp } from "@/lib/auth";
 import AuthShell from "@/components/AuthShell";
 
 export default function LoginForm() {
@@ -12,6 +12,17 @@ export default function LoginForm() {
   const [regNo, setRegNo] = useState("");
   const [error, setError] = useState<{ field?: "email" | "regNo"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+
+  // Already signed in on this device (and inside the 3 day window)? Skip the sign-in screen.
+  useEffect(() => {
+    let alive = true;
+    void refreshSession().then((s) => {
+      if (alive && s) router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -61,12 +72,12 @@ export default function LoginForm() {
       </label>
 
       <label className="field">
-        <span className="sr-only">School registration number</span>
+        <span className="sr-only">School registration number / Employee ID</span>
         <input
           className="input"
           type="text"
           autoComplete="off"
-          placeholder="School registration number"
+          placeholder="Reg. no. / Emp. ID"
           value={regNo}
           onChange={(e) => {
             setRegNo(e.target.value);

@@ -108,8 +108,13 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
       setSelectedIdx(0);
       setLoading(false);
     });
+    // If the server is slow or unreachable, stop the spinner and show the notice instead of waiting forever.
+    const giveUp = window.setTimeout(() => {
+      if (active) setLoading(false);
+    }, 8000);
     return () => {
       active = false;
+      window.clearTimeout(giveUp);
     };
   }, [classLevel, todayStr]);
 
@@ -214,7 +219,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
           <Image className="ribbon-mascot bulb" src="/mascot-idea-clean.webp" width={263} height={520} sizes="(max-width: 560px) 72px, 112px" priority alt="" />
           <span className="ribbon-main">
             <Title />
-            <span className="ribbon-sub">No questions scheduled for Class {classLevel} today. Check back tomorrow!</span>
+            <span className="ribbon-sub">No question of the day yet for Class {classLevel}. Your teacher has not posted one today, so check back later.</span>
           </span>
         </div>
       </div>

@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { loadGsap, onAppear, prefersReducedMotion } from "@/lib/fx";
 import { isLite, shouldSkipMotion } from "@/lib/lite";
 
@@ -10,28 +9,6 @@ import { isLite, shouldSkipMotion } from "@/lib/lite";
  * Nothing runs when Lite Mode or reduced motion is enabled.
  */
 export default function FxLayer() {
-  const path = usePathname();
-  const first = useRef(true);
-
-  // #10 page change: the main area fades and slides in
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (shouldSkipMotion()) return;
-    void loadGsap().then(({ gsap }) => {
-      const el = document.querySelector(".main");
-      if (el) {
-        gsap.fromTo(
-          el,
-          { opacity: 0, y: 14 },
-          { opacity: 1, y: 0, duration: 0.4, ease: "power2.out", clearProps: "opacity,transform" }
-        );
-      }
-    });
-  }, [path]);
-
   useEffect(() => {
     if (shouldSkipMotion() || prefersReducedMotion() || isLite()) return;
 
@@ -193,23 +170,6 @@ export default function FxLayer() {
         },
       });
 
-      // #12 changing the theme wipes the new colour across the screen from the switch
-      const onThemeChange = () => {
-        if (lite) return;
-        const wipe = document.createElement("div");
-        wipe.style.cssText = "position:fixed;inset:0;z-index:500;pointer-events:none;background:var(--bg)";
-        document.body.appendChild(wipe);
-        gsap
-          .timeline({ onComplete: () => wipe.remove() })
-          .fromTo(
-            wipe,
-            { clipPath: "circle(0% at 92% 4%)" },
-            { clipPath: "circle(150% at 92% 4%)", duration: 0.55, ease: "power2.inOut" }
-          )
-          .to(wipe, { opacity: 0, duration: 0.3 });
-      };
-      document.addEventListener("boardprep:theme-change", onThemeChange);
-
       // #3 cards tilt toward the pointer (devices that can hover only)
       let tilted: HTMLElement | null = null;
       const reset = () => {
@@ -236,32 +196,10 @@ export default function FxLayer() {
       };
       if (canHover && !lite) document.addEventListener("pointermove", onMove);
 
-      // #4 buttons squash when pressed
-      const onDown = (e: PointerEvent) => {
-        const btn = (e.target as Element | null)?.closest<HTMLElement>(".btn, .chip-btn, .tch-chip");
-        if (!btn || (btn as HTMLButtonElement).disabled) return;
-        gsap.fromTo(
-          btn,
-          { scale: 1 },
-          {
-            scale: 0.93,
-            duration: 0.09,
-            yoyo: true,
-            repeat: 1,
-            ease: "power2.out",
-            clearProps: "transform",
-            overwrite: "auto",
-          }
-        );
-      };
-      document.addEventListener("pointerdown", onDown);
-
       cleanupFn = () => {
         stops.forEach((s) => s());
         st.kill();
-        document.removeEventListener("boardprep:theme-change", onThemeChange);
         document.removeEventListener("pointermove", onMove);
-        document.removeEventListener("pointerdown", onDown);
       };
     });
 

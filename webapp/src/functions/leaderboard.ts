@@ -10,18 +10,31 @@ import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from 
 /*
  * Rankings for a section (like 10-A) and for the whole class (all Class 10 sections).
  *
- *   points = average mock score (last 30 days, 0 to 100) + streak bonus
- *   streak bonus = 2 points for every day in a row, up to 20
+ * The rank rewards showing up every day, not just one good mark. Over the last 30 days (India time):
  *
- * A "streak" is days in a row (ending today or yesterday, India time) with at least one
- * submitted mock test or Question of the Day answer. Students with no mock test and no
- * Question of the Day answer in the last 30 days are not ranked. A student with no mock test
- * yet has an average of 0, so only the streak bonus counts. The same points always give the same rank.
+ *   points = average mock score x 0.5                      (up to 50)
+ *          + streak: 2 points per day in a row             (up to 20)
+ *          + active days: 1 point per day with any study   (up to 30)
+ *          + mock tests taken: 2 points each               (up to 10)
+ *          + Question of the Day answers: 1 point each     (up to 10)
+ *          + revision sheets opened: 1 point each          (up to 5)
+ *          + previous-year papers opened: 1 point each     (up to 5)
+ *
+ * A "streak" is days in a row (ending today or yesterday) with at least one mock test, Question of the Day
+ * answer, revision sheet or paper. Students with no activity at all in the last 30 days are not ranked.
+ * The same points always give the same rank.
  */
 
 export const STREAK_BONUS_PER_DAY = 2;
 export const STREAK_BONUS_CAP = 20;
 const AVG_WINDOW_DAYS = 30;
+const AVG_WEIGHT = 0.5;
+const ACTIVE_DAY_CAP = 30;
+const TEST_POINTS = 2;
+const TEST_CAP = 10;
+const QOTD_CAP = 10;
+const REVISION_CAP = 5;
+const PAPER_CAP = 5;
 const STREAK_LOOKBACK_DAYS = 60;
 const DAY = 86_400_000;
 const IST_OFFSET = 5.5 * 60 * 60 * 1000;
@@ -35,6 +48,7 @@ export type LeaderEntry = {
   avg: number;
   streak: number;
   attempts: number;
+  activeDays: number;
   section: string;
   isMe: boolean;
 };
@@ -56,6 +70,7 @@ export type LeaderboardData = {
 type StudentRow = { id: string; full_name: string | null; class_level: number | null; section: string | null };
 type AttemptRow = { student_id: string; percentage: number | string | null; submitted_at: string };
 type DailyRow = { student_id: string; submitted_date: string };
+export type ActivityRow = { student_id: string; kind: "revision" | "paper"; item_key: string; activity_date: string };
 
 const istDay = (t: number) => new Date(t + IST_OFFSET).toISOString().slice(0, 10);
 
@@ -105,6 +120,7 @@ export function buildLeaderboard(
   students: StudentRow[],
   attempts: AttemptRow[],
   daily: DailyRow[],
+  activity: ActivityRow[],
   opts: { classLevel: 10 | 12; section: string; meId: string | null; fullNames: boolean },
   now = Date.now()
 ): LeaderboardData {
@@ -125,27 +141,51 @@ export function buildLeaderboard(
     dailyBy.set(d.student_id, l);
   }
 
+  const activityBy = new Map<string, ActivityRow[]>();
+  for (const a of activity) {
+    const l = activityBy.get(a.student_id) ?? [];
+    l.push(a);
+    activityBy.set(a.student_id, l);
+  }
+
   const rows: Omit<LeaderEntry, "rank">[] = [];
   for (const s of level) {
     const mine = attemptsBy.get(s.id) ?? [];
     const recent = mine.filter((a) => Date.parse(a.submitted_at) >= avgSince);
     const sinceDay = istDay(avgSince);
     const dailyRecent = (dailyBy.get(s.id) ?? []).filter((d) => d.submitted_date.slice(0, 10) >= sinceDay);
-    // Someone who only answers the Question of the Day each day is still showing up, so they are ranked too.
-    if (recent.length === 0 && dailyRecent.length === 0) continue;
+    const activityRecent = (activityBy.get(s.id) ?? []).filter((a) => a.activity_date.slice(0, 10) >= sinceDay);
+    // Someone who only answers the daily question or reads revision sheets is still showing up, so they are ranked too.
+    if (recent.length === 0 && dailyRecent.length === 0 && activityRecent.length === 0) continue;
     const days = new Set<string>();
     mine.forEach((a) => days.add(istDay(Date.parse(a.submitted_at))));
     (dailyBy.get(s.id) ?? []).forEach((d) => days.add(d.submitted_date.slice(0, 10)));
+    (activityBy.get(s.id) ?? []).forEach((a) => days.add(a.activity_date.slice(0, 10)));
     const streak = streakFromDays(days, now);
     const avg = recent.length ? recent.reduce((t, a) => t + (Number(a.percentage) || 0), 0) / recent.length : 0;
+    const activeDays = new Set<string>();
+    recent.forEach((a) => activeDays.add(istDay(Date.parse(a.submitted_at))));
+    dailyRecent.forEach((d) => activeDays.add(d.submitted_date.slice(0, 10)));
+    activityRecent.forEach((a) => activeDays.add(a.activity_date.slice(0, 10)));
+    const revisions = new Set(activityRecent.filter((a) => a.kind === "revision").map((a) => a.item_key)).size;
+    const papers = new Set(activityRecent.filter((a) => a.kind === "paper").map((a) => a.item_key)).size;
+    const points =
+      avg * AVG_WEIGHT +
+      streakBonus(streak) +
+      Math.min(activeDays.size, ACTIVE_DAY_CAP) +
+      Math.min(recent.length * TEST_POINTS, TEST_CAP) +
+      Math.min(dailyRecent.length, QOTD_CAP) +
+      Math.min(revisions, REVISION_CAP) +
+      Math.min(papers, PAPER_CAP);
     const isMe = s.id === opts.meId;
     rows.push({
       id: s.id,
       name: opts.fullNames || isMe ? (s.full_name?.trim() || "Student") : shortName(s.full_name),
-      points: Math.round(avg + streakBonus(streak)),
+      points: Math.round(points),
       avg: Math.round(avg),
       streak,
       attempts: recent.length,
+      activeDays: activeDays.size,
       section: secOf(s),
       isMe,
     });
@@ -213,7 +253,7 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
     }
 
     const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
-    const [students, attempts, daily] = await Promise.all([
+    const [students, attempts, daily, activity] = await Promise.all([
       fetchAll<StudentRow>((from, to) =>
         db
           .from("profiles")
@@ -240,10 +280,19 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
           .order("id")
           .range(from, to)
       ),
+      // study_activity may not exist yet on an older database; ranking then simply ignores it.
+      fetchAll<ActivityRow & { id: string }>((from, to) =>
+        db
+          .from("study_activity")
+          .select("id, student_id, kind, item_key, activity_date")
+          .gte("activity_date", sinceDays.toISOString().slice(0, 10))
+          .order("id")
+          .range(from, to)
+      ).catch(() => [] as (ActivityRow & { id: string })[]),
     ]);
     if (!section) section = (students[0]?.section ?? "A").trim().toUpperCase() || "A";
 
-    return ok(buildLeaderboard(students, attempts, daily, { classLevel, section, meId, fullNames: staff }));
+    return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff }));
   } catch (err) {
     return toResponse(err);
   }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import OfflineGate from "@/components/OfflineGate";
 import RegisterSW from "@/components/RegisterSW";
@@ -13,10 +13,17 @@ import "@/styles/logo.css";
 import "@/styles/effects.css";
 import "@/styles/polish.css";
 import "@/styles/ask-dock.css";
+import "@/styles/responsive.css";
 
 // Placeholder fonts until the Dx Brutalist heading font file is added to public/fonts.
 const heading = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading" });
 const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: "BoardPrep",

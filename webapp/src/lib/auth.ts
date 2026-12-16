@@ -88,7 +88,7 @@ function validate(
     return {
       ok: false,
       field: "regNo",
-      error: "Enter your school registration number (3 to 20 letters or numbers).",
+      error: "Enter your school registration number (students) or Employee ID (teachers): 3 to 20 letters or numbers.",
     };
   }
   return { ok: true, email, regNo };
@@ -303,7 +303,7 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
       ok: false,
       field: "regNo",
       error:
-        "We could not match that email and registration number. Check both, or ask your school.",
+        "We could not match that email and registration number / Employee ID. Check both, or ask your school.",
     };
   }
   let sent = await sb.auth.signInWithOtp({
@@ -390,7 +390,39 @@ async function verifyLive(code: string): Promise<Result> {
   } catch {
     /* nothing to clear */
   }
+  await rememberDevice(data.session?.access_token);
   return saveSession(session);
+}
+
+/*
+ * "Keep me signed in" for 3 days: the server sets a signed HttpOnly cookie (bp_login). While it is valid this device
+ * opens straight into the app; after 3 days the person signs in again. See config/loginCookie.ts.
+ */
+async function rememberDevice(accessToken: string | undefined) {
+  if (!accessToken) return;
+  try {
+    await fetch("/api/auth/remember", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } });
+  } catch {
+    /* offline: the next sign-in check will simply ask for the code again after 3 days */
+  }
+}
+
+/** true = still inside the 3 days, false = expired or missing, null = could not ask (offline). */
+async function rememberStillValid(userId: string): Promise<boolean | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`/api/auth/remember?uid=${encodeURIComponent(userId)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = (await res.json()) as { valid?: boolean };
+    return json.valid === true;
+  } catch {
+    return null;
+  }
 }
 
 async function loadSession(
@@ -521,6 +553,11 @@ export async function refreshSession(): Promise<AppSession | null> {
     clearLocal();
     return null;
   }
+  // Signed in for more than 3 days (or no sign-in cookie on this device): ask for the code again.
+  if ((await rememberStillValid(user.id)) === false) {
+    signOut();
+    return null;
+  }
   if (
     cached &&
     cached.userId === user.id &&
@@ -548,6 +585,10 @@ function clearLocal() {
   try {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PENDING_KEY);
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith("boardprep.annPopup.")) sessionStorage.removeItem(k);
+    }
   } catch {
     /* nothing to clear */
   }
@@ -586,6 +627,7 @@ export function signOut() {
     void fetch("/api/admin/login", { method: "DELETE" }).catch(() => undefined);
   }
   clearLocal();
+  void fetch("/api/auth/remember", { method: "DELETE" }).catch(() => undefined);
 
   // Service-worker caches are separate from the in-memory/localStorage cache.
   if (typeof window !== "undefined" && "caches" in window) {

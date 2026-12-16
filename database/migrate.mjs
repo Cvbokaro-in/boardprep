@@ -25,5 +25,6 @@ await runSqlFiles({
     'harden_rpc_and_rls_v2.sql',
     'teacher_classes.sql',
     'test_sessions.sql',
+    'study_activity.sql',
   ],
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { ALL_SUBJECT_NAMES } from "@/lib/subjects";
 import { createContext, useContext, useEffect, useState } from "react";
 import { apiCall } from "@/lib/apiAuth";
 import type { TeacherOverview } from "@/functions/teacherOverview";
@@ -10,16 +11,7 @@ import type { TeacherOverview } from "@/functions/teacherOverview";
  */
 
 export const SUBJECT = "Mathematics";
-export const TEACHER_SUBJECTS = [
-  "Mathematics",
-  "Science",
-  "Social Science",
-  "English",
-  "Hindi",
-  "Artificial Intelligence",
-  "Physics",
-  "Chemistry",
-];
+export const TEACHER_SUBJECTS = ALL_SUBJECT_NAMES;
 
 export type Klass = { id: string; name: string; students: number; active: number; avg: number };
 
