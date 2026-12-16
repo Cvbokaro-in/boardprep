@@ -11,6 +11,7 @@ import { useClassLevel } from "@/lib/useClassLevel";
 import {
   STUDENT_STUDY_ONLY_REPLY,
   askTutor,
+  readAttachment,
   adminStarterQuestions,
   clearTutorHistory,
   loadTutorHistory,
@@ -56,6 +57,8 @@ export default function TutorChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [ready, setReady] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [attached, setAttached] = useState<{ mimeType: string; data: string; name: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [error, setError] = useState("");
   const [serverStarters, setServerStarters] = useState<string[] | null>(null);
 
@@ -130,17 +133,31 @@ export default function TutorChat() {
     }
   }, [ready, searchParams]);
 
+  async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      setAttached(await readAttachment(file));
+      setError("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not use that file.");
+    }
+  }
+
   function sendQuestion(raw: string) {
     const question = raw.trim();
     if (!question || thinking) return;
+    const file = attached;
+    setAttached(null);
 
-    setMsgs((m) => [...m, { id: makeId(), from: "me", text: question }]);
+    setMsgs((m) => [...m, { id: makeId(), from: "me", text: file ? `${question}\n[Attached: ${file.name}]` : question }]);
     setThinking(true);
     setError("");
 
     const currentRun = ++run.current;
 
-    askTutor(question, classLevel, effectiveRole)
+    askTutor(question, classLevel, effectiveRole, file ? { mimeType: file.mimeType, data: file.data } : undefined)
       .then((reply: TutorReply) => {
         if (run.current !== currentRun) return;
         setMsgs((m) => [
@@ -285,6 +302,26 @@ export default function TutorChat() {
 
         {/* Prompt Input Bar */}
         <div className="chat-input-wrapper">
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap", marginBottom: "0.4rem" }}>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,application/pdf"
+              onChange={pickFile}
+              hidden
+            />
+            <button type="button" className="btn btn-ghost small" disabled={thinking} onClick={() => fileInput.current?.click()}>
+              Attach photo or PDF
+            </button>
+            {attached && (
+              <span className="chip">
+                {attached.name}{" "}
+                <button type="button" aria-label="Remove attached file" onClick={() => setAttached(null)} style={{ background: "none", border: 0, color: "inherit", cursor: "pointer" }}>
+                  ×
+                </button>
+              </span>
+            )}
+          </div>
           <PromptBar
             placeholder={
               isTeacher
