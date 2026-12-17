@@ -15,8 +15,8 @@ if (self.location.hostname === "localhost" || self.location.hostname === "127.0.
  * - Never intercepts or blocks `/api/*` requests on slow network timeouts; `clientCache.ts` handles API SWR & deduplication cleanly.
  * - Uses Stale-While-Revalidate for public page navigations with offline fallback.
  */
-const STATIC_CACHE = "boardprep-static-v5";
-const PAGE_CACHE = "boardprep-pages-v5";
+const STATIC_CACHE = "boardprep-static-v6";
+const PAGE_CACHE = "boardprep-pages-v6";
 const OFFLINE = "/offline";
 
 // Freshness window: 3 minutes; max stale window: 30 minutes
@@ -38,6 +38,13 @@ self.addEventListener("install", (event) => {
           files.add("/mascot-idea-head.webp");
           files.add("/avatar-default.webp");
           files.add("/login-bg.webp");
+          // the logo and the intro clip, so the offline screen can play it with no connection
+          files.add("/logo-owl.webp");
+          files.add("/logo-owl-anim.webp");
+          files.add("/wordmark.webp");
+          files.add("/wordmark-dark.webp");
+          files.add("/media/intro-poster.jpg");
+          files.add("/media/intro.mp4");
           await Promise.all([...files].map((f) => cache.add(f).catch(() => undefined)));
         }
       } catch {
@@ -108,6 +115,37 @@ function isPrivatePage(pathname) {
   return pathname === "/" || /^\/(student|teacher|admin|login)(\/|$)/.test(pathname);
 }
 
+// Video: kept whole in the cache, and answered with the byte range the browser asks for (Safari needs this to play it).
+async function serveVideo(req, pathname) {
+  const cache = await caches.open(STATIC_CACHE);
+  let full = await cache.match(pathname);
+  if (!full) {
+    const res = await fetch(pathname);
+    if (!res.ok || res.status !== 200) return res;
+    await cache.put(pathname, res.clone());
+    full = res;
+  }
+  const range = req.headers.get("range");
+  const match = range && /^bytes=(\d*)-(\d*)$/.exec(range);
+  if (!match) return full;
+  const blob = await full.blob();
+  const size = blob.size;
+  let start = match[1] ? Number(match[1]) : size - Number(match[2] || 0);
+  let end = match[1] && match[2] ? Number(match[2]) : size - 1;
+  start = Math.max(0, start);
+  end = Math.min(size - 1, end);
+  if (!(start <= end)) return new Response(null, { status: 416, headers: { "Content-Range": "bytes */" + size } });
+  return new Response(blob.slice(start, end + 1), {
+    status: 206,
+    headers: {
+      "Content-Type": "video/mp4",
+      "Content-Length": String(end - start + 1),
+      "Content-Range": "bytes " + start + "-" + end + "/" + size,
+      "Accept-Ranges": "bytes",
+    },
+  });
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -117,6 +155,11 @@ self.addEventListener("fetch", (event) => {
 
   // Never block `/api/*` requests in the Service Worker; let `clientCache.ts` handle API caching & deduplication cleanly.
   if (url.pathname.startsWith("/api/")) {
+    return;
+  }
+
+  if (url.pathname.startsWith("/media/") && url.pathname.endsWith(".mp4")) {
+    event.respondWith(serveVideo(req, url.pathname).catch(() => Response.error()));
     return;
   }
 

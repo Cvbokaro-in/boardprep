@@ -10,6 +10,8 @@ import { saveAttempt } from "@/lib/store";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/progress";
 import { getLocalCustomMockById, submitMockTest } from "@/lib/mocks";
 import { deadlineOnThisClock, sessionCall, type SessionState } from "@/lib/mockSession";
+import { signOutSuspended } from "@/lib/auth";
+import { AUTO_SUSPENDED_BY, MAX_MOCK_WARNINGS } from "@/config/suspension";
 import type { Question, Test } from "@/lib/types";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -70,6 +72,8 @@ export default function TestRunner({ test }: { test: Test }) {
   // Fullscreen rules
   const [agreed, setAgreed] = useState(false);
   const [violations, setViolations] = useState(0);
+  // Set when the server suspends the account on the last allowed warning.
+  const [suspendedReason, setSuspendedReason] = useState<string | null>(null);
   const [outOfFullscreen, setOutOfFullscreen] = useState(false);
   const [noFullscreenNote, setNoFullscreenNote] = useState(false);
   const enforce = useRef(false); // true once the test is running in fullscreen
@@ -112,6 +116,18 @@ export default function TestRunner({ test }: { test: Test }) {
     setOrder(s.order);
     setViolations(s.violations);
     setEndsAt(deadlineOnThisClock(s));
+    if (s.suspended) {
+      // Stop everything: no more timer, no auto-submit, and leave full screen so the message can be read.
+      done.current = true;
+      finishing.current = true;
+      leaveFullscreen();
+      setSuspendedReason(s.suspended.reason);
+    }
+  }
+
+  function leaveAfterSuspension() {
+    signOutSuspended({ suspended: true, reason: suspendedReason, by: AUTO_SUSPENDED_BY, at: new Date().toISOString() });
+    router.replace("/login");
   }
 
   const submit = useCallback(async () => {
@@ -257,6 +273,10 @@ export default function TestRunner({ test }: { test: Test }) {
               If you leave full screen (Esc, a keyboard shortcut or switching windows), the <b>questions are
               reshuffled</b> and a <b>danger warning</b> is added to your test.
             </li>
+            <li>
+              <b>{MAX_MOCK_WARNINGS} warnings and your account is suspended automatically.</b> You would not be able to
+              sign in until your teacher or the school restores it.
+            </li>
             <li>The timer does <b>not</b> pause while you are out of full screen.</li>
             <li>Your answers are saved as you go. The test submits by itself when the time is up.</li>
           </ul>
@@ -275,8 +295,31 @@ export default function TestRunner({ test }: { test: Test }) {
   const q = qs[index];
   const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
 
+  if (suspendedReason !== null) {
+    return (
+      <div className="tr-suspended" role="alertdialog" aria-modal="true" aria-labelledby="tr-susp-title">
+        <div className="tr-suspended-card">
+          <h1 id="tr-susp-title">Your account has been suspended</h1>
+          <p>
+            You received <b>{MAX_MOCK_WARNINGS} warnings</b> in this mock test, so BoardPrep suspended your account automatically.
+          </p>
+          <blockquote>{suspendedReason}</blockquote>
+          <p className="muted">Your test was not submitted. Please speak to your class teacher or the school office to have your account restored.</p>
+          <button type="button" className="btn btn-primary" onClick={leaveAfterSuspension}>
+            OK
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="stack">
+      {violations === MAX_MOCK_WARNINGS - 1 && (
+        <p className="tr-last-warning" role="alert">
+          Last warning: if you leave full screen once more, your account will be suspended.
+        </p>
+      )}
       {submitError && (
         <div className="card" style={{ borderColor: "var(--copper)", background: "rgba(239, 68, 68, 0.05)" }}>
           <strong style={{ color: "var(--copper)" }}>Submission Error:</strong>
@@ -324,7 +367,7 @@ export default function TestRunner({ test }: { test: Test }) {
               aria-label={`${violations} full screen warnings`}
             >
               <Icon name="danger" size={16} />
-              {violations}
+              {violations}/{MAX_MOCK_WARNINGS}
             </span>
           )}
           <strong>{clock(remaining)}</strong>

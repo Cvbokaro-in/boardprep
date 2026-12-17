@@ -62,7 +62,7 @@ export default function OfflineGate() {
     <>
       {offline && (
         <div className="fs-overlay">
-          <FailSafe mascot="study" title="You are offline" message="We cannot reach the internet right now. Nothing is lost, and this screen goes away on its own when you are back." tips={OFFLINE_TIPS} status={note}>
+          <FailSafe video mascot="study" title="You are offline" message="We cannot reach the internet right now. Nothing is lost, and this screen goes away on its own when you are back." tips={OFFLINE_TIPS} status={note}>
             <button type="button" className="btn btn-primary" onClick={retry} disabled={checking}>
               {checking ? "Checking" : "Try again"}
             </button>

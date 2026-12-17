@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, refreshSession, requestOtp } from "@/lib/auth";
+import { getSession, refreshSession, requestOtp, takeSuspendedNotice } from "@/lib/auth";
+import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
+import SuspendedNotice from "@/components/SuspendedNotice";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -12,12 +14,21 @@ export default function LoginForm() {
   const [regNo, setRegNo] = useState("");
   const [error, setError] = useState<{ field?: "email" | "regNo"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [suspended, setSuspended] = useState<SuspensionInfo | null>(null);
+
+  // Sent back here because the account was suspended while signed in? Show why.
+  useEffect(() => {
+    const notice = takeSuspendedNotice();
+    if (notice) setSuspended(notice); // never overwrite with null: React runs this effect twice in development
+  }, []);
 
   // Already signed in on this device (and inside the 3 day window)? Skip the sign-in screen.
   useEffect(() => {
     let alive = true;
     void refreshSession().then((s) => {
-      if (alive && s) router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
+      if (!alive) return;
+      if (s) router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
+      else setSuspended((now) => now ?? takeSuspendedNotice()); // the check may have just signed a suspended account out
     });
     return () => {
       alive = false;
@@ -30,6 +41,11 @@ export default function LoginForm() {
     setBusy(true);
     const result = await requestOtp(email, regNo);
     setBusy(false);
+    if (!result.ok && result.suspended) {
+      setSuspended(result.suspended);
+      setError(null);
+      return;
+    }
     if (!result.ok) {
       setError({ field: result.field, text: result.error });
       return;
@@ -46,6 +62,7 @@ export default function LoginForm() {
 
   return (
     <AuthShell title="Sign in" onSubmit={submit}>
+      {suspended && <SuspendedNotice info={suspended} />}
       <p>We email you a 6-digit code. No password to remember.</p>
 
       <label className="field">
@@ -60,6 +77,7 @@ export default function LoginForm() {
           onChange={(e) => {
             setEmail(e.target.value);
             setError(null);
+            setSuspended(null);
           }}
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? "email-error" : undefined}

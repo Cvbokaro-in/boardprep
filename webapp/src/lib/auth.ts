@@ -1,3 +1,4 @@
+import type { SuspensionInfo } from "@/config/suspension";
 import type { AppRole, AppSession } from "./types";
 import { supabase, supabaseConfigured } from "./supabase";
 import { clearClientCache, setCacheScope } from "./clientCache";
@@ -36,10 +37,10 @@ const ADMIN_CODE_ALT = "003";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const regNoPattern = /^[A-Za-z0-9][A-Za-z0-9\-/ ]{2,19}$/;
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true } | { ok: false; error: string; suspended?: SuspensionInfo };
 export type SignInResult =
   | { ok: true; direct?: boolean }
-  | { ok: false; error: string; field?: "email" | "regNo" };
+  | { ok: false; error: string; field?: "email" | "regNo"; suspended?: SuspensionInfo };
 
 function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
   return new Promise((resolve) => {
@@ -264,6 +265,52 @@ async function adminKeySignIn(key: string): Promise<SignInResult> {
   return saved.ok ? { ok: true, direct: true } : saved;
 }
 
+const SUSPENDED_KEY = "boardprep.suspendedNotice";
+const SUSPENDED_CHECK_KEY = "boardprep.suspendedCheck";
+
+/** Keeps the reason so the sign-in screen can show it after the person is sent back there. */
+function rememberSuspension(info: SuspensionInfo) {
+  try {
+    sessionStorage.setItem(SUSPENDED_KEY, JSON.stringify(info));
+  } catch {
+    /* the sign-in screen will simply not have the reason */
+  }
+}
+
+/** The suspension notice waiting for the sign-in screen, shown once. */
+export function takeSuspendedNotice(): SuspensionInfo | null {
+  try {
+    const raw = sessionStorage.getItem(SUSPENDED_KEY);
+    sessionStorage.removeItem(SUSPENDED_KEY);
+    return raw ? (JSON.parse(raw) as SuspensionInfo) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the server whether an account is suspended (null = could not ask, which must never block a sign-in). */
+async function fetchSuspension(who: { token: string } | { email: string; regNo: string }): Promise<SuspensionInfo | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const url =
+      "token" in who
+        ? "/api/suspension"
+        : `/api/suspension?email=${encodeURIComponent(who.email)}&regNo=${encodeURIComponent(who.regNo)}`;
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+      headers: "token" in who ? { Authorization: `Bearer ${who.token}` } : undefined,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = (await res.json()) as Partial<SuspensionInfo>;
+    return { suspended: json.suspended === true, reason: json.reason ?? null, by: json.by ?? null, at: json.at ?? null };
+  } catch {
+    return null;
+  }
+}
+
 async function requestLive(email: string, regNo: string): Promise<SignInResult> {
   const now = Date.now();
   const before = readPending();
@@ -284,6 +331,11 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
         error: "Too many codes requested. Try again later.",
       };
     }
+  }
+  // A suspended account is told why, instead of getting a code it could not use.
+  const suspension = await fetchSuspension({ email, regNo });
+  if (suspension?.suspended) {
+    return { ok: false, error: "This account is suspended.", suspended: suspension };
   }
   const sb = supabase();
   const listed = await sb.rpc("can_sign_in", { p_email: email, p_reg_no: regNo });
@@ -327,6 +379,12 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
   }
   writePending({ email, regNo, sentAt: now, sends: (same?.sends ?? 0) + 1 });
   return { ok: true };
+}
+
+/** Called when the server reports the account was just suspended (for example by the third mock-test warning). */
+export function signOutSuspended(info: SuspensionInfo) {
+  rememberSuspension(info);
+  signOut();
 }
 
 export function getChallenge() {
@@ -379,7 +437,12 @@ async function verifyLive(code: string): Promise<Result> {
   }
   const session = await loadSession(data.user.id, pending.email);
   if (!session) {
+    // A suspended account cannot read its own profile, so say why instead of "not set up".
+    const suspension = data.session?.access_token ? await fetchSuspension({ token: data.session.access_token }) : null;
     await sb.auth.signOut();
+    if (suspension?.suspended) {
+      return { ok: false, error: "This account is suspended.", suspended: suspension };
+    }
     return {
       ok: false,
       error: "Your account is not set up yet. Please ask your school.",
@@ -558,6 +621,27 @@ export async function refreshSession(): Promise<AppSession | null> {
     signOut();
     return null;
   }
+  // Suspended while signed in? Sign out now and show the reason on the sign-in screen. Asked at most once a minute.
+  const token = authRes.data.session?.access_token;
+  let lastCheck = 0;
+  try {
+    lastCheck = Number(sessionStorage.getItem(SUSPENDED_CHECK_KEY) ?? 0);
+  } catch {
+    /* ask again */
+  }
+  if (token && Date.now() - lastCheck > 60_000) {
+    const info = await fetchSuspension({ token });
+    try {
+      sessionStorage.setItem(SUSPENDED_CHECK_KEY, String(Date.now()));
+    } catch {
+      /* ask again next time */
+    }
+    if (info?.suspended) {
+      rememberSuspension(info);
+      signOut();
+      return null;
+    }
+  }
   if (
     cached &&
     cached.userId === user.id &&
@@ -585,6 +669,7 @@ function clearLocal() {
   try {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(SUSPENDED_CHECK_KEY);
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const k = sessionStorage.key(i);
       if (k && k.startsWith("boardprep.annPopup.")) sessionStorage.removeItem(k);

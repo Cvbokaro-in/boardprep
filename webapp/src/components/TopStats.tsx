@@ -2,13 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Icon from "@/components/Icon";
 import StatOrb from "@/components/StatOrb";
 import { apiCall } from "@/lib/apiAuth";
 import type { LeaderboardData } from "@/functions/leaderboard";
 
 /*
- * Two small badges in the top bar for students: the day streak and the class rank. The rank rewards consistency
+ * Two small badges in the top bar for students, just the numbers: the class rank in a yellow box and the day streak in an orange circle (the words show on hover or tap). The rank rewards consistency
  * (streak, active days, tests, daily questions, revision sheets, papers), not only marks. Tap either to open the leaderboard.
  */
 export default function TopStats() {
@@ -37,7 +36,6 @@ export default function TopStats() {
         tip={streak === 1 ? "1 day streak" : `${streak} day streak`}
         onActivate={go}
       >
-        <Icon name="flame" size={16} />
       </StatOrb>
       <StatOrb
         tone="xp"
@@ -45,7 +43,6 @@ export default function TopStats() {
         tip={rank ? `Rank ${rank} of ${data?.classSize ?? 0} in Class ${data?.classLevel}` : "Study today to get ranked"}
         onActivate={go}
       >
-        <Icon name="trophy" size={16} />
       </StatOrb>
     </div>
   );

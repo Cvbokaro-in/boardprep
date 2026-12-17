@@ -4,6 +4,8 @@ import {
   getSupabaseAdmin,
   HttpError,
 } from "../config/supabaseAdmin";
+import { AUTO_SUSPENDED_BY, autoReason, MAX_MOCK_WARNINGS } from "../config/suspension";
+import { applySuspension } from "./suspension";
 import { asObject, authenticate, fail, ok, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 /*
@@ -11,7 +13,8 @@ import { asObject, authenticate, fail, ok, toResponse, type BackendRequest, type
  *
  *   start      create the attempt (or resume the open one): question order in the teacher's order, a
  *              server-clock deadline, zero violations
- *   violation  the student left full screen: reshuffle the order and add one warning
+ *   violation  the student left full screen: reshuffle the order and add one warning. The third warning in one
+ *              attempt suspends the account automatically (config/suspension.ts)
  *   close      the test was handed in: the row is kept as history (submitted_at)
  *
  * The browser only displays what the server says. A student can no longer edit the order or the warning
@@ -29,6 +32,8 @@ export type SessionState = {
   endsAt: string;
   serverNow: string;
   serverSide: true;
+  /** Set when this warning was the last one allowed: the account is now suspended and this is why. */
+  suspended?: { reason: string };
 };
 
 type Row = {
@@ -144,6 +149,15 @@ export async function startSession(userId: string, testId: string): Promise<Sess
   return toState(row);
 }
 
+async function titleOf(testId: string): Promise<string | undefined> {
+  try {
+    const { data } = await getSupabaseAdmin().from("tests").select("title").eq("id", testId).maybeSingle();
+    return data?.title ? String(data.title) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function recordViolation(userId: string, testId: string): Promise<SessionState> {
   const row = await openRow(userId, testId);
   if (!row || Date.parse(row.ends_at) <= Date.now()) throw new HttpError(404, "No test is in progress.");
@@ -170,7 +184,17 @@ export async function recordViolation(userId: string, testId: string): Promise<S
     })
     .eq("id", row.id!);
   if (error) throw new HttpError(503, `Could not record the warning: ${error.message}`);
-  return toState(next, now);
+  const state = toState(next, now);
+  if (next.violations >= MAX_MOCK_WARNINGS) {
+    const reason = autoReason(await titleOf(testId));
+    try {
+      await applySuspension(userId, { suspended: true, reason, by: AUTO_SUSPENDED_BY });
+      state.suspended = { reason };
+    } catch (err) {
+      console.error("Automatic suspension failed", err);
+    }
+  }
+  return state;
 }
 
 /** Called after a successful submit. Never throws: a missing table must not break handing in a test. */

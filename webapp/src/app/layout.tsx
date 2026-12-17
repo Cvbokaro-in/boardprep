@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Figtree } from "next/font/google";
 import OfflineGate from "@/components/OfflineGate";
+import EntryIntro from "@/components/EntryIntro";
 import RegisterSW from "@/components/RegisterSW";
 import FxLoader, { LazyBgDoodles } from "@/components/FxLoader";
 import InspectLock from "@/components/InspectLock";
@@ -13,6 +14,7 @@ import "@/styles/logo.css";
 import "@/styles/effects.css";
 import "@/styles/polish.css";
 import "@/styles/ask-dock.css";
+import "@/styles/intro-video.css";
 import "@/styles/responsive.css";
 
 // Placeholder fonts until the Dx Brutalist heading font file is added to public/fonts.
@@ -43,10 +45,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               "try{var P=location.pathname,pub=P==='/'||/^\\/(login|verify-otp|team|terms|privacy)(\\/|$)/.test(P);if(pub||localStorage.getItem('boardprep.theme')!=='dark')document.documentElement.dataset.theme='light';var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
           }}
         />
+        <script
+          id="boardprep-entry"
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(sessionStorage.getItem('boardprep.entry')||document.documentElement.dataset.lite==='1'||/^\\/offline/.test(location.pathname)||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.entrySeen='1'}catch(e){}",
+          }}
+        />
       </head>
       <body>
         <LazyBgDoodles />
         <div className="above">{children}</div>
+        <EntryIntro />
         <OfflineGate />
         <RegisterSW />
         <FxLoader />

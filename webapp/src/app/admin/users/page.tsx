@@ -7,6 +7,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import SuspendDialog from "@/components/SuspendDialog";
 
 type UserRole = "student" | "teacher" | "admin";
 
@@ -20,6 +21,8 @@ type AdminUser = {
   section: string | null;
   subject: string | null;
   is_suspended: boolean;
+  suspension_reason?: string | null;
+  suspended_by?: string | null;
   last_sign_in_at: string | null;
   created_at: string;
 };
@@ -80,6 +83,9 @@ export default function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [busyId, setBusyId] = useState<string>("");
+  // The account being suspended or restored: the admin must write the reason before it is suspended.
+  const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
+  const [suspendError, setSuspendError] = useState("");
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [confirmModal, setConfirmModal] = useState<ConfirmDialogState>(null);
@@ -187,6 +193,7 @@ export default function AdminUsersPage() {
       section: string | null;
       subject: string | null;
       is_suspended: boolean;
+      suspension_reason: string | null;
       full_name: string;
       email: string;
       reg_no: string | null;
@@ -266,6 +273,30 @@ export default function AdminUsersPage() {
       return false;
     } finally {
       setBusyId("");
+    }
+  }
+
+  async function submitSuspension(user: AdminUser, reason: string | null) {
+    setSuspendError("");
+    const patch = reason
+      ? { is_suspended: true, suspension_reason: reason }
+      : { is_suspended: false, suspension_reason: null };
+    const done = await handlePatchUser(
+      user,
+      patch,
+      reason ? `Suspended account for ${user.full_name}.` : `Reactivated account for ${user.full_name}.`
+    );
+    if (done) {
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === user.id
+            ? { ...u, suspension_reason: reason, suspended_by: reason ? "School admin" : null }
+            : u
+        )
+      );
+      setSuspendTarget(null);
+    } else {
+      setSuspendError("It could not be saved. Check the message at the top of the page and try again.");
     }
   }
 
@@ -961,17 +992,16 @@ export default function AdminUsersPage() {
                           type="button"
                           className={`tch-tag ${u.is_suspended ? "mid" : "ok"}`}
                           disabled={isBusy}
-                          onClick={() =>
-                            void handlePatchUser(
-                              u,
-                              { is_suspended: !u.is_suspended },
-                              u.is_suspended
-                                ? `Reactivated account for ${u.full_name}.`
-                                : `Suspended account for ${u.full_name}.`
-                            )
-                          }
+                          onClick={() => {
+                            setSuspendError("");
+                            setSuspendTarget(u);
+                          }}
                           style={{ cursor: "pointer" }}
-                          title="Click to toggle account suspension"
+                          title={
+                            u.is_suspended
+                              ? `Suspended${u.suspension_reason ? `: ${u.suspension_reason}` : ""}. Click to restore.`
+                              : "Click to suspend this account (you will write the reason)"
+                          }
                         >
                           {u.is_suspended ? "Suspended" : "Active"}
                         </button>
@@ -1428,6 +1458,19 @@ export default function AdminUsersPage() {
       )}
 
       {/* Confirmation Modal for Reset Progress / Delete User */}
+      {suspendTarget && (
+        <SuspendDialog
+          name={suspendTarget.full_name}
+          suspended={suspendTarget.is_suspended}
+          reason={suspendTarget.suspension_reason}
+          by={suspendTarget.suspended_by}
+          busy={busyId === suspendTarget.id}
+          error={suspendError}
+          onSuspend={(reason) => void submitSuspension(suspendTarget, reason)}
+          onRestore={() => void submitSuspension(suspendTarget, null)}
+          onCancel={() => setSuspendTarget(null)}
+        />
+      )}
       {confirmModal && (
         <div
           role="dialog"

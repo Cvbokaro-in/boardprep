@@ -182,6 +182,14 @@ export default function TeacherHomePage() {
       doodle: "clip",
     },
     {
+      href: `${basePrefix}/students`,
+      title: "Students",
+      note: "Suspend or restore a student's account and write the reason they will see",
+      icon: "users",
+      tone: "copper",
+      doodle: "clip",
+    },
+    {
       href: `${basePrefix}/ai-chat`,
       title: "Ask AI Assistant",
       note: "Ask anything — subject questions, test ideas, or website help",

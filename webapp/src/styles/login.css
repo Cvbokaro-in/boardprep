@@ -189,3 +189,39 @@
 .auth-btn:hover { background: #2c1702; }
 .auth-btn:focus-visible { outline: 3px solid var(--a-cream); }
 .auth-note { background: rgba(63, 34, 5, .45); color: var(--a-cream); border-color: transparent; }
+
+/* ---------- suspended account notice ---------- */
+.suspended-notice {
+  margin: 0 0 1rem; padding: 0.9rem 1rem; border-radius: 0.9rem; text-align: left;
+  color: #3a1010; background: #fff1f0; /* fixed colours: the sign-in card behind it is dark in every theme */
+  border: 1px solid #e5484d;
+}
+.suspended-notice h2 { margin: 0 0 0.4rem; font-size: 1.05rem; color: #c4262b; }
+.suspended-notice p { margin: 0.35rem 0; font-size: 0.92rem; }
+.suspended-notice .suspended-why { margin-bottom: 0.15rem; font-weight: 700; }
+.suspended-notice blockquote {
+  margin: 0.2rem 0 0.5rem; padding: 0.55rem 0.75rem; border-left: 4px solid #e5484d; border-radius: 0.4rem;
+  background: #ffe0de; color: #3a1010; font-size: 0.95rem; overflow-wrap: anywhere;
+}
+.suspended-notice .suspended-by { opacity: 0.85; font-size: 0.85rem; }
+.suspended-notice .suspended-help { opacity: 0.9; }
+
+/* ---------- mock test: last warning and the automatic suspension screen ---------- */
+.tr-last-warning {
+  margin: 0; padding: 0.6rem 0.9rem; border-radius: 0.7rem; font-weight: 700;
+  color: #fff; background: #e5484d; border: 1px solid color-mix(in srgb, #000 20%, #e5484d);
+}
+.tr-suspended { position: fixed; inset: 0; z-index: 3500; display: grid; place-items: center; padding: 1rem; background: color-mix(in srgb, #000 78%, transparent); }
+.tr-suspended-card {
+  width: min(32rem, 100%); padding: 1.4rem; border-radius: 1.1rem; text-align: left;
+  background: var(--surface, #fff); color: var(--ink, #111); border: 2px solid #e5484d;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.7);
+}
+.tr-suspended-card h1 { margin: 0 0 0.6rem; font-size: 1.35rem; color: #e5484d; }
+.tr-suspended-card blockquote {
+  margin: 0.6rem 0; padding: 0.6rem 0.8rem; border-left: 4px solid #e5484d; border-radius: 0.4rem;
+  background: color-mix(in srgb, var(--ink, #000) 7%, transparent); overflow-wrap: anywhere;
+}
+.suspended-notice.suspended-notice p,
+.suspended-notice.suspended-notice blockquote { color: #3a1010; }
+.suspended-notice.suspended-notice h2 { color: #c4262b; }

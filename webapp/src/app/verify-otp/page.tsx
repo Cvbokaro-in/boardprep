@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { getChallenge, getSession, requestOtp, verifyOtp } from "@/lib/auth";
+import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
+import SuspendedNotice from "@/components/SuspendedNotice";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
@@ -13,6 +15,7 @@ export default function VerifyOtpPage() {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [suspended, setSuspended] = useState<SuspensionInfo | null>(null);
 
   useEffect(() => {
     const current = getChallenge();
@@ -37,6 +40,11 @@ export default function VerifyOtpPage() {
     setBusy(true);
     const result = await verifyOtp(code);
     setBusy(false);
+    if (!result.ok && result.suspended) {
+      setSuspended(result.suspended);
+      setError("");
+      return;
+    }
     if (!result.ok) {
       setError(result.error);
       return;
@@ -71,6 +79,7 @@ export default function VerifyOtpPage() {
 
   return (
     <AuthShell title="Enter your code" onSubmit={submit}>
+      {suspended && <SuspendedNotice info={suspended} />}
       <p>
         We sent a {len}-digit code to <strong>{info.email}</strong>. It works for 5 minutes. If it is not in your inbox, check spam.
       </p>

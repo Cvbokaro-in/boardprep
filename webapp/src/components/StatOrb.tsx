@@ -17,7 +17,7 @@ export default function StatOrb({
   tone: "streak" | "xp";
   value: number;
   tip: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
   onActivate?: () => void;
 }) {
   const [open, setOpen] = useState(false);

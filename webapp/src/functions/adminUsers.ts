@@ -1,3 +1,5 @@
+import { cleanReason, MIN_REASON_LENGTH } from "../config/suspension";
+import { applySuspension } from "./suspension";
 import {
   getSupabaseAdmin,
   HttpError,
@@ -33,6 +35,10 @@ export type AdminUserRecord = {
   subject: string | null;
   is_suspended: boolean;
   isSuspended: boolean;
+  /** Why the account was suspended, who did it and when (empty until database/migrations/suspension.sql is run). */
+  suspension_reason?: string | null;
+  suspended_by?: string | null;
+  suspended_at?: string | null;
   last_sign_in_at: string | null;
   lastSignInAt: string | null;
   created_at: string;
@@ -334,9 +340,34 @@ export async function listAdminUsers(filters: {
   };
 }
 
+/** The written reasons of suspended accounts. Best effort: before the suspension migration is run this is simply empty. */
+async function loadSuspensionDetails(): Promise<Map<string, { suspension_reason: string | null; suspended_by: string | null; suspended_at: string | null }>> {
+  const map = new Map<string, { suspension_reason: string | null; suspended_by: string | null; suspended_at: string | null }>();
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from("profiles")
+      .select("id, suspension_reason, suspended_by, suspended_at")
+      .eq("is_suspended", true)
+      .limit(500);
+    if (!error) {
+      for (const r of data ?? []) {
+        map.set(String(r.id), {
+          suspension_reason: r.suspension_reason ?? null,
+          suspended_by: r.suspended_by ?? null,
+          suspended_at: r.suspended_at ?? null,
+        });
+      }
+    }
+  } catch {
+    /* no reasons to show */
+  }
+  return map;
+}
+
 async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
 
   const db = getSupabaseAdmin();
+  const suspensionDetails = await loadSuspensionDetails();
 
   // Fetch public.profiles and auth.users concurrently
   let [profilesRes, authUsersRes] = await Promise.all([
@@ -464,6 +495,7 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
       subject,
       is_suspended: isSuspended,
       isSuspended,
+      ...(isSuspended ? suspensionDetails.get(id) : undefined),
       last_sign_in_at: lastSignInAt,
       lastSignInAt,
       created_at: createdAt,
@@ -527,9 +559,15 @@ export async function updateAdminUser(input: {
   email?: string;
   regNo?: string | null;
   isSuspended?: boolean;
+  /** Required when suspending: what the student is told. */
+  suspensionReason?: string | null;
 }): Promise<AdminUserRecord> {
   const userId = (input.id || "").trim();
   if (!userId) throw new HttpError(400, "User ID is required.");
+  const suspensionReason = input.isSuspended === true ? cleanReason(input.suspensionReason) : null;
+  if (input.isSuspended === true && !suspensionReason) {
+    throw new HttpError(400, `Write why this account is being suspended (at least ${MIN_REASON_LENGTH} characters). The person will see it when they try to sign in.`);
+  }
 
   if (
     input.role !== undefined &&
@@ -756,6 +794,11 @@ export async function updateAdminUser(input: {
     } else {
       memorySuspendedIds.delete(userId);
     }
+  }
+
+  // Save the reason (or clear it on restore) and make sure the sign-in service agrees with the flag.
+  if (input.isSuspended !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(userId)) {
+    await applySuspension(userId, { suspended: input.isSuspended, reason: suspensionReason, by: "School admin" });
   }
 
   // Sync metadata and ban/suspension state to auth.users
@@ -1356,6 +1399,7 @@ export async function handleAdminUsers(
 
       const user = await updateAdminUser({
         id,
+        suspensionReason: body.suspension_reason !== undefined ? String(body.suspension_reason) : body.suspensionReason !== undefined ? String(body.suspensionReason) : undefined,
         role,
         classLevel,
         section,

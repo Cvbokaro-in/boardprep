@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import IntroVideo from "@/components/IntroVideo";
 
 /*
  * One friendly screen for everything that can go wrong: no connection, a page that failed to load,
@@ -13,6 +14,7 @@ export default function FailSafe({
   tips,
   code,
   status,
+  video = false,
   children,
 }: {
   mascot?: "study" | "idea";
@@ -21,13 +23,17 @@ export default function FailSafe({
   tips?: string[];
   code?: string;
   status?: string;
+  /** Play the BoardPrep intro clip instead of the mascot picture. */
+  video?: boolean;
   children?: React.ReactNode;
 }) {
   return (
     <main className="fs-page">
       <section className="fs-card" role="alert" aria-live="polite">
-        <div className="fs-art">
-          {mascot === "study" ? (
+        <div className={`fs-art${video ? " has-video" : ""}`}>
+          {video ? (
+            <IntroVideo label="BoardPrep" />
+          ) : mascot === "study" ? (
             <Image
               src="/mascot-study-clean.webp"
               width={640}

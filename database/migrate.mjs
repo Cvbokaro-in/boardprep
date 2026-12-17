@@ -26,5 +26,6 @@ await runSqlFiles({
     'teacher_classes.sql',
     'test_sessions.sql',
     'study_activity.sql',
+    'suspension.sql',
   ],
 });
