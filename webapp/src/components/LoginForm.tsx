@@ -1,5 +1,6 @@
 "use client";
 
+import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default function LoginForm() {
     let alive = true;
     void refreshSession().then((s) => {
       if (!alive) return;
-      if (s) router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
+      if (s) router.replace(homeForRole(s.role));
       else setSuspended((now) => now ?? takeSuspendedNotice()); // the check may have just signed a suspended account out
     });
     return () => {
@@ -52,7 +53,7 @@ export default function LoginForm() {
       return;
     }
     if (result.direct) {
-      router.replace(`/${getSession()?.role ?? "student"}/dashboard`);
+      router.replace(homeForRole(getSession()?.role));
       return;
     }
     router.push("/verify-otp");

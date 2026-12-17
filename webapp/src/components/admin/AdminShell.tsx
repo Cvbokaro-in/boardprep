@@ -37,37 +37,37 @@ type NavItem = {
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
   {
-    href: "/admin",
+    href: "/CVBKadmin",
     label: "Admin Dashboard",
     shortLabel: "Dashboard",
     icon: "sparkle",
   },
   {
-    href: "/admin/doubts",
+    href: "/CVBKadmin/doubts",
     label: "Doubts & AI Audit",
     shortLabel: "Doubts & AI Audit",
     icon: "doubt",
   },
   {
-    href: "/admin/users",
+    href: "/CVBKadmin/users",
     label: "User & Role Manager",
     shortLabel: "Users & Roles",
     icon: "users",
   },
   {
-    href: "/admin/curriculum",
+    href: "/CVBKadmin/curriculum",
     label: "Syllabus & Chapters Manager",
     shortLabel: "Curriculum",
     icon: "book",
   },
   {
-    href: "/admin/announcements",
+    href: "/CVBKadmin/announcements",
     label: "Announcements Manager",
     shortLabel: "Announcements",
     icon: "megaphone",
   },
   {
-    href: "/admin/storage",
+    href: "/CVBKadmin/storage",
     label: "Storage & Content Audit Hub",
     shortLabel: "Storage & Content",
     icon: "mock",
@@ -75,8 +75,8 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
 ];
 
 function isRouteActive(pathname: string, item: NavItem): boolean {
-  if (item.href === "/admin") {
-    return pathname === "/admin" || pathname === "/admin/";
+  if (item.href === "/CVBKadmin") {
+    return pathname === "/CVBKadmin" || pathname === "/CVBKadmin/";
   }
   return (
     pathname === item.href ||
@@ -86,12 +86,12 @@ function isRouteActive(pathname: string, item: NavItem): boolean {
 }
 
 /*
- * Shared layout shell for every Admin Panel page (/admin/*), modeled after TeacherShell.tsx
+ * Shared layout shell for every Admin Panel page (/CVBKadmin/*), modeled after TeacherShell.tsx
  * with cheerful centered cards, StatOrbs, Class 10 & 12 filtering, and quick view switchers.
  */
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
-  const pathname = usePathname() ?? "/admin";
+  const pathname = usePathname() ?? "/CVBKadmin";
   const [classFilter, setClassFilter] = useStored<AdminClassFilter>(
     "boardprep.admin.class",
     "all"
@@ -134,7 +134,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     ADMIN_NAV_ITEMS.find((item) => isRouteActive(pathname, item)) ??
     ADMIN_NAV_ITEMS[0];
 
-  const isDoubtsPage = pathname === "/admin/doubts" || pathname.startsWith("/admin/doubts/");
+  const isDoubtsPage = pathname === "/CVBKadmin/doubts" || pathname.startsWith("/CVBKadmin/doubts/");
 
   return (
     <AdminClassContext.Provider value={{ classFilter, setClassFilter }}>
@@ -151,7 +151,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
           <div className="adm-banner-links">
             <Link
-              href="/teacher"
+              href="/proffesor"
               className="adm-quick-switch adm-quick-switch--teacher"
             >
               Teacher View →
@@ -167,7 +167,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
         {!isDoubtsPage && (
           <div className="tch-back-wrap">
-            <Link href="/admin" className="tch-back adm-back-dashboard">
+            <Link href="/CVBKadmin" className="tch-back adm-back-dashboard">
               <span style={{ display: "inline-flex", transform: "rotate(180deg)" }}>
                 <Icon name="chevron" size={16} />
               </span>

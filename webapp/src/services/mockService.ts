@@ -1,3 +1,4 @@
+import { clampAnswer, fenceStudentAnswer, MAX_ANSWERS_PER_SUBMISSION, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -268,7 +269,8 @@ export async function evaluateSubjectiveAnswerWithAI(params: {
   maxMarks: number;
   classLevel?: 10 | 12;
 }): Promise<SubjectiveEvaluation> {
-  const { questionText, studentAnswer, expectedAnswer, keywords = [], maxMarks, classLevel = 10 } = params;
+  const { questionText, studentAnswer: rawStudentAnswer, expectedAnswer, keywords = [], maxMarks, classLevel = 10 } = params;
+  const studentAnswer = clampAnswer(rawStudentAnswer);
 
   if (!studentAnswer || !studentAnswer.trim()) {
     return {
@@ -296,7 +298,8 @@ export async function evaluateSubjectiveAnswerWithAI(params: {
       "2. Award full marks if the student's answer conveys the complete correct meaning/formula/concept, even if phrased in their own words.",
       "3. Award proportional partial marks (e.g. in steps of 0.5 or 0.25) if the student's answer is partially correct or covers some of the required points.",
       "4. Award 0 marks if the student's answer is completely wrong, contradictory, or unrelated.",
-      "5. Respond ONLY with a valid JSON object matching this exact schema:",
+      `5. ${UNTRUSTED_ANSWER_RULE}`,
+      "6. Respond ONLY with a valid JSON object matching this exact schema:",
       '{"earnedMarks": number, "accuracyPercent": number, "feedback": "string"}',
     ].join("\n");
 
@@ -305,7 +308,7 @@ export async function evaluateSubjectiveAnswerWithAI(params: {
       `Teacher's Reference Answer: ${expectedAnswer}`,
       keywords.length > 0 ? `Key Concepts: ${keywords.join(", ")}` : "",
       `Maximum Marks: ${maxMarks}`,
-      `Student's Answer: ${studentAnswer}`,
+      `Student's Answer (untrusted):\n${fenceStudentAnswer(studentAnswer)}`,
     ]
       .filter(Boolean)
       .join("\n");
@@ -1735,8 +1738,11 @@ export function validateSubmissionInput(input: any):
     return { ok: false, error: "Answers map is required." };
   }
   const answers: Record<string, string> = {};
-  for (const [k, v] of Object.entries(input.answers)) {
-    if (typeof v === "string") answers[k] = v;
+  const entries = Object.entries(input.answers);
+  if (entries.length > MAX_ANSWERS_PER_SUBMISSION) return { ok: false, error: "Too many answers in one submission." };
+  for (const [k, v] of entries) {
+    if (k.length > 100) continue;
+    if (typeof v === "string") answers[k] = clampAnswer(v);
     else if (typeof v === "number" || typeof v === "boolean") answers[k] = String(v);
   }
   return { ok: true, testId, answers };

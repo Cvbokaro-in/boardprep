@@ -10,14 +10,14 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
     { href: "/student/results", label: "My results" },
   ],
   teacher: [
-    { href: "/teacher/dashboard", label: "Teacher dashboard" },
+    { href: "/proffesor/dashboard", label: "Teacher dashboard" },
   ],
   admin: [
-    { href: "/admin", label: "Admin Dashboard" },
-    { href: "/admin/users", label: "Admin: Users & Roles" },
-    { href: "/admin/curriculum", label: "Admin: Curriculum" },
-    { href: "/admin/storage", label: "Admin: Storage Hub" },
-    { href: "/teacher", label: "Teacher View" },
+    { href: "/CVBKadmin", label: "Admin Dashboard" },
+    { href: "/CVBKadmin/users", label: "Admin: Users & Roles" },
+    { href: "/CVBKadmin/curriculum", label: "Admin: Curriculum" },
+    { href: "/CVBKadmin/storage", label: "Admin: Storage Hub" },
+    { href: "/proffesor", label: "Teacher View" },
     { href: "/student/dashboard", label: "Student View" },
   ],
 };

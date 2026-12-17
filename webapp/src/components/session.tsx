@@ -55,7 +55,7 @@ function canAccessRoute(
   if (user.role === "teacher") {
     return (
       layoutRole === "teacher" &&
-      !pathname.startsWith("/admin") &&
+      !pathname.startsWith("/CVBKadmin") &&
       !pathname.startsWith("/student")
     );
   }
@@ -63,8 +63,8 @@ function canAccessRoute(
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
-    pathname.startsWith("/teacher") ||
-    pathname.startsWith("/admin")
+    pathname.startsWith("/proffesor") ||
+    pathname.startsWith("/CVBKadmin")
   ) {
     return false;
   }
@@ -85,8 +85,8 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isTeacherRoute = pathname.startsWith("/teacher");
-  const isAdminRoute = pathname.startsWith("/admin");
+  const isTeacherRoute = pathname.startsWith("/proffesor");
+  const isAdminRoute = pathname.startsWith("/CVBKadmin");
   const isTeacherView = isTeacherRoute;
 
   const [mounted, setMounted] = useState(false);
@@ -127,7 +127,7 @@ export default function AppShell({
       if (!canAccessRoute(cachedVerifiedSession.session, role, pathname)) {
         router.replace(
           cachedVerifiedSession.session.role === "teacher"
-            ? "/teacher/dashboard"
+            ? "/proffesor/dashboard"
             : "/student/dashboard"
         );
       } else {
@@ -157,7 +157,7 @@ export default function AppShell({
         };
         if (!canAccessRoute(active, role, pathname)) {
           router.replace(
-            active.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard"
+            active.role === "teacher" ? "/proffesor/dashboard" : "/student/dashboard"
           );
         } else {
           setSession(active);
@@ -183,17 +183,16 @@ export default function AppShell({
   const isAdminUser = session.role === "admin" || Boolean(session.admin);
   const isTeacherUser = session.role === "teacher";
   const homeHref = isAdminUser
-    ? "/admin"
+    ? "/CVBKadmin"
     : isTeacherUser
-    ? "/teacher/dashboard"
+    ? "/proffesor/dashboard"
     : "/student/dashboard";
 
   const isDashboardHome =
-    pathname === `/${role}/dashboard` ||
     pathname === "/student/dashboard" ||
-    pathname === "/teacher" ||
-    pathname === "/teacher/dashboard" ||
-    pathname === "/admin";
+    pathname === "/proffesor" ||
+    pathname === "/proffesor/dashboard" ||
+    pathname === "/CVBKadmin";
 
   return (
     <SessionContext.Provider value={session}>
@@ -221,7 +220,7 @@ export default function AppShell({
                   </Link>
                 ) : (
                   <Link
-                    href="/teacher"
+                    href="/proffesor"
                     className="btn btn-ghost small"
                   >
                     Teacher<span className="btn-label-extra"> View</span> →
@@ -229,7 +228,7 @@ export default function AppShell({
                 )}
                 {isAdminUser && !isAdminRoute && (
                   <Link
-                    href="/admin"
+                    href="/CVBKadmin"
                     className="btn btn-ghost small"
                   >
                     Admin<span className="btn-label-extra"> Panel</span> →
@@ -252,7 +251,7 @@ export default function AppShell({
           <main className="main">
             {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
               <Link
-                href={isTeacherUser ? "/teacher/dashboard" : "/student/dashboard"}
+                href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
                 className="back"
               >
                 <span

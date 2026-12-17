@@ -44,7 +44,7 @@ export default function TutorChat({ embedded = false, ask = null }: { embedded?:
   const isAdmin = session.role === "admin" || Boolean(session.admin);
   const isAdminAssistant =
     isAdmin &&
-    (pathname.startsWith("/admin") || searchParams?.get("assistant") === "admin");
+    (pathname.startsWith("/CVBKadmin") || searchParams?.get("assistant") === "admin");
   const isTeacher =
     session.role === "teacher" || (isAdmin && !pathname.startsWith("/student"));
   const effectiveRole: TutorUserRole = isAdminAssistant

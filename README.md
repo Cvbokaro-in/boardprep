@@ -56,7 +56,7 @@ Next.js runs the pages and the API routes on the same server, on the same port, 
 | `database/` | SQL migrations for Supabase and the script that runs them (`npm run migrate`). |
 | `docs/` | Product, architecture, security, API and contributing notes. |
 | `start.bat`, `start.sh`, `start.command` | The one-time setup and launcher for Windows, Mac and Linux. |
-| `webapp/src/app/student/`, `webapp/src/app/teacher/`, `webapp/src/app/admin/` | The three portals (also at `/student`, `/teacher`, `/admin`). |
+| `webapp/src/app/student/`, `webapp/src/app/proffesor/`, `webapp/src/app/CVBKadmin/` | The three portals (also at `/student`, `/proffesor`, `/CVBKadmin`). |
 
 To set up the database, run `bash db-setup.sh` (Mac and Linux) or double-click `db-setup.bat` (Windows). It runs `database/migrate.mjs`, `policies.mjs` and `seed.mjs` (each SQL file runs once and is remembered). It reads `DATABASE_URL` from `.env`; without it the database step is skipped and the app still starts.
 
@@ -70,7 +70,7 @@ The first start builds the real site (about a minute), then runs it fast. To wor
 - Ask AI anywhere: a floating button, or highlight text on a page and tap "Ask AI about this"
 - Streak, XP and a question of the day
 
-Students and teachers have separate sign-in pages: `/student` and `/teacher` (admins use `/admin`).
+Students and teachers have separate sign-in pages: `/student` and `/proffesor` (admins use `/CVBKadmin`).
 
 For a quick demo, type `009` in the email box: the launcher (which sets `BOARDPREP_DEMO_LOGIN=1` at run time) starts a demo admin session for that local run.
 

@@ -27,7 +27,7 @@ export default function TeacherHomePage() {
   const WEAK = live?.weak ?? [];
   const className = (id: string) => CLASSES.find((c) => c.id === id)?.name ?? "";
   const scopeText = (x: string) => (x === "all" ? "all your classes" : `Class ${className(x)}`);
-  const basePrefix = "/teacher";
+  const basePrefix = "/proffesor";
 
   const [doubts, setDoubts] = useState<Doubt[]>(() => loadCachedAllDoubts() ?? []);
 
