@@ -149,3 +149,153 @@
 .bubble.tutor:has(.ai-flag.unsafe) { border-color: #f2b4b4; }
 :root[data-theme="dark"] .ai-flag.off { color: #ffd88a; background: rgba(255, 190, 70, 0.14); border-color: rgba(255, 190, 70, 0.4); }
 :root[data-theme="dark"] .ai-flag.unsafe { color: #ffb4b4; background: rgba(255, 90, 90, 0.14); border-color: rgba(255, 90, 90, 0.45); }
+
+/* ---------- AI panel, dark theme: pink instead of orange (matches the crystal ball) ---------- */
+:root:not([data-theme="light"]) :is(.ai-panel, .ask-sheet) {
+  --yellow: #f28d5b;      /* buttons, your chat bubbles, links, focus */
+  --sage: #d99a7b;        /* the tutor bubble tint */
+  --sand-tone: #f6cdb8;
+}
+:root:not([data-theme="light"]) .ai-panel .bubble.me { color: #1a0d06; }
+:root:not([data-theme="light"]) .ai-panel .btn-primary { color: #1a0d06; }
+:root:not([data-theme="light"]) :is(.ai-panel, .ask-sheet) {
+  --navy: #170e0a;        /* cards, the input bar: purple-black instead of coffee-black */
+  --surface: #170e0a;
+  --caramel: #d99a7b;
+  --line: color-mix(in srgb, #f28d5b 26%, transparent);
+}
+:root:not([data-theme="light"]) .ai-panel .card.chat-container {
+  background: linear-gradient(145deg, rgba(242, 141, 91, 0.12), rgba(0, 0, 0, 0) 60%), linear-gradient(150deg, #22150f, #130c08);
+  border-color: rgba(242, 141, 91, 0.3);
+}
+/* the soft glow behind the whole page, pink and violet instead of orange and sage, only while the AI panel is open */
+:root:not([data-theme="light"]) body:has(.ai-panel)::before {
+  background:
+    radial-gradient(75% 45% at 88% 108%, rgba(242, 141, 91, 0.28), transparent 70%),
+    radial-gradient(60% 40% at 0% 0%, rgba(230, 150, 110, 0.22), transparent 70%);
+}
+:root:not([data-theme="light"]) :is(.ai-panel, .ask-sheet) { --sand: #e0a78b; }
+:root:not([data-theme="light"]) body:has(.ai-panel)::after {
+  background:
+    conic-gradient(from 184deg at 84% -8%,
+      transparent 0deg,
+      rgba(246, 205, 184, 0.1) 5deg,
+      rgba(246, 205, 184, 0.24) 15deg,
+      rgba(242, 141, 91, 0.12) 25deg,
+      transparent 32deg),
+    radial-gradient(45% 30% at 84% 0%, rgba(246, 205, 184, 0.22), transparent 75%);
+}
+
+/* ---------- AI page layout: crystal ball in the middle, open conversation, black prompt bar at the bottom ----------
+   The page is one fixed-height column: the ball, then the conversation (the only part that scrolls), then the bar.
+   Nothing scrolls under anything else, so the ball always keeps the same distance from the bar. */
+.ai-page { display: flex; flex-direction: column; width: 100%; max-width: 820px; margin: 0 auto; height: calc(100dvh - var(--topbar-h, 68px) - 7.4rem); min-height: 22rem; }
+.ai-stage { position: relative; flex: 1 1 auto; min-height: 180px; margin-bottom: 1.5rem; transition: flex-basis 0.4s ease; }
+.ai-page.has-msgs .ai-stage { flex: 0 0 120px; min-height: 120px; margin-bottom: 0.75rem; }
+.ai-ball, .ai-orb { position: absolute; inset: 0; }
+.ai-orb { margin: auto; width: min(60%, 12rem); aspect-ratio: 1; border-radius: 50%; height: auto;
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, var(--yellow) 55%, #fff) 0%, var(--yellow) 38%, transparent 72%);
+  box-shadow: 0 0 60px color-mix(in srgb, var(--yellow) 55%, transparent); opacity: 0.85; }
+.ai-log { display: flex; flex: 1 1 0; min-height: 0; flex-direction: column; gap: 1.1rem; padding: 0.75rem 0.25rem 1rem; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%); }
+.ai-page.is-empty .ai-log { display: none; }
+.ai-msg { max-width: 86%; line-height: 1.6; font-size: 0.97rem; overflow-wrap: anywhere; }
+.ai-msg.me { align-self: flex-end; text-align: left; padding: 0.7rem 1.05rem; border-radius: 18px 18px 4px 18px; white-space: pre-wrap;
+  background: var(--yellow); color: #1a0d06; font-weight: 600; }
+.ai-msg.tutor { align-self: flex-start; padding: 0.1rem 0 0.1rem 0.85rem; color: var(--ink); border-left: 2px solid color-mix(in srgb, var(--yellow) 60%, transparent); white-space: pre-wrap; }
+.ai-msg.tutor.thinking { color: var(--ink-muted); font-style: italic; }
+.ai-msg.tutor.error { color: #ff8a80; border-left-color: #ff8a80; }
+.ai-msg a { color: var(--yellow); font-weight: 700; text-underline-offset: 3px; }
+.ai-msg-link { margin-top: 0.4rem; font-size: 0.9rem; }
+.ai-dock { flex: 0 0 auto; padding-top: 0.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.ai-dock .tutor-bar { width: 100%; max-width: 760px; }
+.ai-clear { align-self: flex-end; border: 0; background: none; color: var(--ink-muted); font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; padding: 0 0.25rem; }
+.ai-clear:disabled { opacity: 0.4; cursor: default; }
+.ai-dock { --edge: rgba(242, 141, 91, 0.42); --edge-soft: rgba(242, 141, 91, 0.12); --glow: rgba(242, 141, 91, 0.34);
+  --wave-a: rgba(242, 141, 91, 0.85); --wave-b: rgba(240, 153, 110, 0.7); --wave-c: rgba(255, 185, 150, 0.6); }
+.ai-dock .prompt-bar { border: 1px solid var(--edge); border-radius: 22px; box-shadow: 0 0 0 1px var(--edge-soft), 0 14px 40px -14px var(--glow); }
+.ai-dock .prompt-bar__field { border-radius: 22px; }
+/* the animated pink wave along the bottom of the bar, under the buttons */
+.ai-dock .prompt-bar__field::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 6px),
+    radial-gradient(70% 95% at 15% 112%, var(--wave-a) 0, transparent 70%),
+    radial-gradient(65% 90% at 80% 118%, var(--wave-b) 0, transparent 70%),
+    radial-gradient(50% 75% at 50% 124%, var(--wave-c) 0, transparent 70%);
+  background-size: 100% 100%, 170% 100%, 170% 100%, 150% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 0, rgba(0, 0, 0, 0.6) 30%, transparent 64%);
+  mask-image: linear-gradient(to top, #000 0, rgba(0, 0, 0, 0.6) 30%, transparent 64%);
+  animation: ai-wave 7s ease-in-out infinite alternate;
+}
+@keyframes ai-wave {
+  0% { background-position: 0 0, 0% 0, 100% 0, 25% 0; }
+  100% { background-position: 0 0, 100% 0, 0% 0, 75% 0; }
+}
+@media (prefers-reduced-motion: reduce) { .ai-dock .prompt-bar__field::after { animation: none; } }
+.ai-dock .prompt-bar__input:focus, .ai-dock .prompt-bar__input:focus-visible { outline: none; box-shadow: none; }
+.ai-dock .prompt-bar:focus-within { border-color: rgba(242, 141, 91, 0.8); }
+/* the "+" and "/" popup menus match the bar: black, the same border and blue glow */
+.ai-dock .prompt-bar__menu { background: #0a0a0d; border: 1px solid var(--edge); border-radius: 14px;
+  box-shadow: 0 0 0 1px var(--edge-soft), 0 16px 40px -12px var(--glow); }
+
+/* the Ask AI popup in dark: header, buttons and borders in the pink theme (text on pink must be dark) */
+:root:not([data-theme="light"]) .ask-sheet { border-color: rgba(242, 141, 91, 0.45); background: linear-gradient(160deg, #22150f, #0f0a07); }
+:root:not([data-theme="light"]) .ask-text:focus { outline: none; border-color: #f28d5b; box-shadow: 0 0 0 3px rgba(242, 141, 91, 0.3); }
+:root:not([data-theme="light"]) .ask-row .btn-primary { color: #1a0d06; }
+
+/* ---------- light theme: the same pink look, on white ---------- */
+:root[data-theme="light"] :is(.ai-panel, .ask-sheet) { --yellow: #d65f24; --sage: #f4dbcf; --sand-tone: #f0c9b6; --on-accent: #fff; }
+:root[data-theme="light"] .ai-dock { --edge: rgba(214, 95, 36, 0.4); --edge-soft: rgba(214, 95, 36, 0.1); --glow: rgba(214, 95, 36, 0.28);
+  --wave-a: rgba(240, 151, 106, 0.75); --wave-b: rgba(255, 178, 140, 0.6); --wave-c: rgba(255, 198, 170, 0.6); }
+:root[data-theme="light"] .ai-dock .prompt-bar__field::after { background-blend-mode: normal; }
+:root[data-theme="light"] .ai-dock .prompt-bar__menu { background: #fff; }
+:root[data-theme="light"] body:has(.ai-panel)::before {
+  background:
+    radial-gradient(75% 45% at 88% 108%, rgba(240, 151, 106, 0.2), transparent 70%),
+    radial-gradient(60% 40% at 0% 0%, rgba(255, 178, 140, 0.16), transparent 70%);
+}
+:root[data-theme="light"] .ask-sheet { border-color: rgba(214, 95, 36, 0.35); }
+/* primary buttons and fields inside the pink AI surfaces (they read --emerald, --blue and --bg) */
+:root:not([data-theme="light"]) :is(.ai-panel, .ask-sheet) { --emerald: #f28d5b; --emerald-hover: #f7a67e; --on-emerald: #1a0d06; --blue: #f28d5b; --bg: #0f0a07; }
+:root[data-theme="light"] :is(.ai-panel, .ask-sheet) { --emerald: #d65f24; --emerald-hover: #e2753e; --on-emerald: #ffffff; --blue: #d65f24; }
+.ask-row .btn-primary:disabled { opacity: 0.55; }
+
+/* the small AI panel: the full chat page, minimized */
+.ask-sheet.ask-sheet-chat { width: min(480px, calc(100vw - 2rem)); height: min(620px, calc(100dvh - 2rem)); }
+.ask-sheet-chat .ask-head.slim { background: none; color: var(--ink); border: 0; padding: 0.5rem 0.6rem 0; justify-content: flex-end; flex: 0 0 auto; }
+.ask-sheet-chat .ask-close { width: 36px; height: 36px; font-size: 1.5rem; background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ask-sheet-chat .ask-full { min-height: 36px; font-size: 0.85rem; color: var(--ink-muted); }
+.ask-chatbody { flex: 1 1 auto; min-height: 0; padding: 0 0.75rem 0.75rem; }
+.ask-sheet .ai-page.embedded { height: 100%; min-height: 0; max-width: none; }
+.ask-sheet .ai-page.embedded .ai-stage { min-height: 120px; margin-bottom: 0.75rem; }
+.ask-sheet .ai-page.embedded.has-msgs .ai-stage { flex-basis: 84px; min-height: 84px; }
+.ask-sheet .ai-page.embedded .ai-msg { max-width: 94%; font-size: 0.92rem; }
+:root:not([data-theme="light"]) .ask-sheet-chat { background: #0b0806; }
+:root[data-theme="light"] .ask-sheet-chat { background: #fffcfa; }
+@media (max-width: 700px) { .ask-sheet.ask-sheet-chat { width: 100%; height: 100dvh; } }
+
+/* the floating Ask AI button and the "Ask AI about this" chip stay orange in both themes */
+.ask-fab, .ask-chip { background: #ea5a15; color: #fff; }
+.ask-fab:hover, .ask-chip:hover { background: #f26a28; }
+
+/* Light theme: the AI chat reads like a terminal session. Monospace, a "you >" line for each question, indented output for each answer,
+   and a blinking block cursor while the tutor is thinking. Dark theme keeps the aligned bubbles. */
+:root[data-theme="light"] .ai-page .ai-log { font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace; gap: 0.9rem; }
+:root[data-theme="light"] .ai-page .ai-msg { max-width: 100%; font-size: 0.9rem; line-height: 1.65; color: #2a150a; }
+:root[data-theme="light"] .ai-page .ai-msg.me { align-self: stretch; background: none; border: 0; border-radius: 0; padding: 0; color: #2a150a; font-weight: 600; text-align: left; }
+:root[data-theme="light"] .ai-page .ai-msg.me::before { content: "you \203A  "; color: #d65f24; font-weight: 700; }
+:root[data-theme="light"] .ai-page .ai-msg.tutor { padding: 0 0 0 1.1rem; border-left: 2px solid #f0c9b6; color: #3a251a; }
+:root[data-theme="light"] .ai-page .ai-msg.tutor::before { content: "tutor \203A"; display: block; margin-bottom: 0.15rem; color: #d6794b; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+:root[data-theme="light"] .ai-page .ai-msg.tutor.thinking { font-style: normal; color: #7a655a; }
+:root[data-theme="light"] .ai-page .ai-msg.tutor.thinking::after { content: ""; display: inline-block; width: 0.55em; height: 1.05em; margin-left: 0.25rem; vertical-align: text-bottom; background: #d65f24; animation: ai-cursor 1s steps(1) infinite; }
+:root[data-theme="light"] .ai-page .ai-msg.tutor.error { color: #b3261e; border-left-color: #b3261e; }
+:root[data-theme="light"] .ai-page .ai-msg a { color: #d65f24; }
+@keyframes ai-cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[data-theme="light"] .ai-page .ai-msg.tutor.thinking::after { animation: none; } }
+
+/* the floating Ask AI button is the shiny button; the orange arc is its accent in both themes */
+.ask-fab-shiny.ask-fab-shiny { padding: 0.8rem 1.35rem; font-size: 1rem; font-weight: 600; box-shadow: inset 0 0 0 1px #1a1818, 0 8px 24px rgba(234, 90, 21, 0.25); }
+:root[data-theme="light"] .ask-fab-shiny.ask-fab-shiny { --gleam-inset: #ecd9cf; box-shadow: inset 0 0 0 1px #ecd9cf, 0 8px 24px rgba(234, 90, 21, 0.22); }
+@media (max-width: 560px) { .ask-fab-shiny.ask-fab-shiny { padding: 0.75rem 1.1rem; } }

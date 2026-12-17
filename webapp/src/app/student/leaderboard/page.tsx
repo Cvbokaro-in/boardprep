@@ -1,16 +1,13 @@
 "use client";
 
-import Leaderboard from "@/components/Leaderboard";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 
-/* Where you stand in your section and in the whole class. */
+/* Students now see their rank in the top bar (the up and down arrows), so the old leaderboard page sends them home. */
 export default function LeaderboardPage() {
-  return (
-    <div className="stack sd">
-      <header className="sd-head">
-        <h1 className="sd-title">Leaderboard</h1>
-        <p className="muted sd-sub">See how you compare with your section and the whole class. Keep your streak going to climb.</p>
-      </header>
-      <Leaderboard />
-    </div>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/student/dashboard");
+  }, [router]);
+  return null;
 }

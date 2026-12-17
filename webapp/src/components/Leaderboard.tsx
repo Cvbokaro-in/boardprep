@@ -6,7 +6,7 @@ import { apiCall } from "@/lib/apiAuth";
 import type { LeaderEntry, LeaderboardData } from "@/functions/leaderboard";
 import "@/styles/leaderboard.css";
 
-/* Section and whole-class rankings. Fire = points (hot when the streak is 3 days or more), bolt = days in a row. */
+/* Section and whole-class rankings. Flame = days in a row (15 minutes a day), bolt = points. Each board shows a few rows around you; the arrows reveal people above and below. */
 
 function useLeaderboard(classLevel?: 10 | 12, section?: string) {
   const [data, setData] = useState<LeaderboardData | null>(null);
@@ -52,25 +52,56 @@ function Row({ e }: { e: LeaderEntry }) {
         </small>
       </span>
       <span className={`lb-streak${e.streak > 0 ? " on" : ""}`} title={`${e.streak} ${e.streak === 1 ? "day" : "days"} in a row`}>
-        <Icon name="bolt" size={14} />
+        <Icon name="flame" size={14} />
         {e.streak}
       </span>
       <span className={`lb-points${hot ? " hot" : ""}`} title="Points: marks plus consistency (streak, active days, practice)">
-        <Icon name="flame" size={16} />
+        <Icon name="bolt" size={16} />
         {e.points}
       </span>
     </li>
   );
 }
 
+const WINDOW = 5; // rows shown at first, around you
+const STEP = 5; // rows each arrow reveals
+
 function Board({ title, sub, rows, empty }: { title: string; sub: string; rows: LeaderEntry[]; empty: string }) {
+  const [range, setRange] = useState<{ s: number; e: number }>(() => {
+    const me = rows.findIndex((r) => r.isMe);
+    const start = Math.max(0, (me < 0 ? 0 : me) - 2);
+    const end = Math.min(rows.length, start + WINDOW);
+    return { s: Math.max(0, end - WINDOW), e: end };
+  });
+  const above = range.s;
+  const below = rows.length - range.e;
+  const shown = rows.slice(range.s, range.e);
+
   return (
     <section className="lb-card" aria-label={title}>
       <header>
         <h3>{title}</h3>
         <p>{sub}</p>
       </header>
-      {rows.length === 0 ? <p className="lb-empty">{empty}</p> : <ol>{rows.map((e) => <Row key={e.id} e={e} />)}</ol>}
+      {rows.length === 0 ? (
+        <p className="lb-empty">{empty}</p>
+      ) : (
+        <>
+          {above > 0 && (
+            <button type="button" className="lb-more up" onClick={() => setRange((r) => ({ ...r, s: Math.max(0, r.s - STEP) }))}>
+              <Icon name="chevron" size={18} />
+              <span>Show {Math.min(STEP, above)} above</span>
+            </button>
+          )}
+          <ol>{shown.map((e) => <Row key={e.id} e={e} />)}</ol>
+          {below > 0 && (
+            <button type="button" className="lb-more down" onClick={() => setRange((r) => ({ ...r, e: Math.min(rows.length, r.e + STEP) }))}>
+              <Icon name="chevron" size={18} />
+              <span>Show {Math.min(STEP, below)} below</span>
+            </button>
+          )}
+        </>
+      )}
     </section>
   );
 }
@@ -130,13 +161,17 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
             <small>{data.classRank ? `of ${data.classSize} students` : "All sections together"}</small>
           </div>
           <div className="lb-me-card hot">
-            <span className="lb-me-ico"><Icon name="bolt" size={20} /></span>
+            <span className="lb-me-ico"><Icon name="flame" size={20} /></span>
             <b>{me?.streak ?? 0}</b>
             <span>day streak</span>
-            <small>{me ? `+${Math.min(me.streak * data.formula.perDay, data.formula.cap)} bonus points` : "Come back every day"}</small>
+            <small>
+              {data.todaySeconds >= data.goalSeconds
+                ? "Today counted"
+                : `${Math.floor(data.todaySeconds / 60)} of ${Math.floor(data.goalSeconds / 60)} min today to keep it`}
+            </small>
           </div>
           <div className="lb-me-card hot">
-            <span className="lb-me-ico"><Icon name="flame" size={20} /></span>
+            <span className="lb-me-ico"><Icon name="bolt" size={20} /></span>
             <b>{me?.points ?? 0}</b>
             <span>points</span>
             <small>{me ? `${me.activeDays} active days · ${me.avg}% average` : "Marks + consistency"}</small>
@@ -146,12 +181,14 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
 
       <div className="lb-boards">
         <Board
+          key={`s-${data.classLevel}-${data.section}-${data.sectionBoard.length}`}
           title={`Section ${data.classLevel}-${data.section}`}
           sub={`${data.sectionSize} ranked`}
           rows={data.sectionBoard}
           empty="Nobody in this section has taken a test or answered the daily question in the last 30 days."
         />
         <Board
+          key={`c-${data.classLevel}-${data.classBoard.length}`}
           title={`All of Class ${data.classLevel}`}
           sub={`${data.classSize} ranked, every section`}
           rows={data.classBoard}
@@ -160,7 +197,7 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
       </div>
 
       <p className="lb-note">
-        Rank rewards consistency, not just marks. Points come from your average mock score, your streak, how many days you
+        Rank rewards consistency, not just marks. Your streak grows by one for each day you spend at least 15 minutes on BoardPrep. Points come from your average mock score, your streak, how many days you
         studied in the last {data.formula.windowDays} days, mock tests taken, Question of the Day answers, revision sheets opened and
         papers opened. Show up every day to climb the board.
       </p>

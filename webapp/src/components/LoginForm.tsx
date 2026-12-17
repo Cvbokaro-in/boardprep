@@ -7,8 +7,11 @@ import { getSession, refreshSession, requestOtp, takeSuspendedNotice } from "@/l
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
+import ShinyButton from "@/components/ui/shiny-button";
+import { useDarkTheme } from "@/components/AiBall";
 
 export default function LoginForm() {
+  const dark = useDarkTheme();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [regNo, setRegNo] = useState("");
@@ -111,9 +114,15 @@ export default function LoginForm() {
         )}
       </label>
 
-      <button className="auth-btn" type="submit" disabled={busy}>
-        {busy ? "Checking" : "Send code"}
-      </button>
+      <ShinyButton
+        type="submit"
+        className="auth-shiny"
+        label={busy ? "Checking" : "Send code"}
+        disabled={busy}
+        cornerRadius={14}
+        fillColor={dark ? "#000000" : "#ffffff"}
+        labelColor={dark ? "#ffffff" : "#1a0a05"}
+      />
 
       <div className="auth-foot">
         <p>
