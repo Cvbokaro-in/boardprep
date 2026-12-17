@@ -162,10 +162,14 @@ export default function AskAiDock() {
     area.current?.focus();
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", esc);
+    const appBody = document.querySelector<HTMLElement>(".app-body");
+    const beforeAppBodyOverflowY = appBody?.style.overflowY ?? "";
     const before = document.body.style.overflow;
+    if (appBody) appBody.style.overflowY = "hidden";
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", esc);
+      if (appBody) appBody.style.overflowY = beforeAppBodyOverflowY;
       document.body.style.overflow = before;
     };
   }, [open]);

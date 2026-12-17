@@ -116,8 +116,9 @@ export default function TutorChat() {
       /* ignore */
     }
     if (logRef.current) {
-      logRef.current.scrollTo({
-        top: logRef.current.scrollHeight,
+      const scrollContainer = logRef.current.closest(".app-body");
+      scrollContainer?.scrollTo({
+        top: scrollContainer.scrollHeight,
         behavior: "smooth",
       });
     }
@@ -354,6 +355,7 @@ export default function TutorChat() {
               run.current++;
               setThinking(false);
             }}
+            width={760}
             background="var(--surface)"
             color="var(--ink)"
             menuBackground="var(--surface)"
