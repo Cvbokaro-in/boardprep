@@ -179,3 +179,15 @@ body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; }
 .tb-pop-h { text-transform: none; letter-spacing: 0; font-size: 0.82rem; color: #b5b5ba; }
 .tb-pop-h b { color: #fff; font-size: 0.95rem; }
 .tb-pop-none { margin: 0.5rem 0 0; font-size: 0.8rem; color: #8f8f95; text-align: center; }
+
+/* streak card, squeezed a little: shorter and narrower, tighter text */
+.tb-streak { height: 50px; min-width: 50px; padding: 0.15rem 0.55rem; gap: 0; border-radius: 12px; }
+.tb-streak svg { width: 15px; height: 15px; }
+.tb-streak-num b, .tb-streak-num em { font-size: 0.95rem; }
+.tb-streak-num { gap: 0.2rem; }
+.tb-streak small { font-size: 0.6rem; margin-top: 0.08rem; }
+@media (max-width: 560px) {
+  .tb-streak { height: 46px; min-width: 44px; padding: 0.1rem 0.4rem; }
+  .tb-streak-num b, .tb-streak-num em { font-size: 0.85rem; }
+  .tb-streak small { font-size: 0.56rem; }
+}

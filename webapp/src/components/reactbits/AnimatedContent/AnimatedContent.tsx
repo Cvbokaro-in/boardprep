@@ -204,6 +204,29 @@ const AnimatedContent = ({
           return;
         }
 
+        if (once) {
+          /* Reveal with an IntersectionObserver instead of ScrollTrigger. ScrollTrigger measured positions once, so after a
+             refresh (page restored mid-scroll, or cards growing when data loads) it could miss the moment and leave the
+             content invisible. The observer also plays content that is already on screen or scrolled past. */
+          const play = () => {
+            if (tl.progress() === 0 && !tl.isActive()) tl.play();
+          };
+          const io = new IntersectionObserver(
+            (entries) => {
+              for (const e of entries) {
+                if (e.isIntersecting || e.boundingClientRect.top < 0) {
+                  play();
+                  io.disconnect();
+                }
+              }
+            },
+            { threshold: 0, rootMargin: `0px 0px -${Math.round(threshold * 100)}% 0px` }
+          );
+          io.observe(targetEl);
+          if (targetEl.getBoundingClientRect().top < window.innerHeight) requestAnimationFrame(play);
+          return () => io.disconnect();
+        }
+
         ScrollTrigger.create({
           trigger: targetEl,
           scroller,

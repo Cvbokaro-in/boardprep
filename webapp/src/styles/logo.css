@@ -14,14 +14,16 @@ html[data-lite="1"] .logo-still { display: block; }
 /* the name: shown only where the top bar has room, and only the version that suits the theme */
 .logo-word { display: none; height: 1rem; min-height: 14px; max-height: 22px; width: auto; }
 @media (min-width: 900px) {
-  :root { --topbar-h: 84px; }
-  .topbar .logo-lockup:not(.on-color) { flex-direction: column; gap: 3px; }
+  :root { --topbar-h: 72px; }
+  /* the name sits to the right of the owl */
+  .topbar .logo-lockup:not(.on-color) { flex-direction: row; gap: 0.55rem; }
+  .topbar .logo-word { height: 1.35rem; max-height: 26px; }
   .topbar .logo-word.on-dark { display: block; }
   :root[data-theme="light"] .topbar .logo-word.on-dark { display: none; }
   :root[data-theme="light"] .topbar .logo-word.on-light { display: block; }
 }
 .topbar .logo-mark { height: 3.4rem; max-height: 58px; min-height: 46px; }
-@media (min-width: 900px) { .topbar .logo-lockup .logo-mark { height: 3.3rem; max-height: 56px; min-height: 46px; } }
+@media (min-width: 900px) { .topbar .logo-lockup .logo-mark { height: 3rem; max-height: 52px; min-height: 44px; } }
 
 .logo-lockup.size-splash .logo-mark { height: clamp(7rem, 30vw, 11rem); }
 
