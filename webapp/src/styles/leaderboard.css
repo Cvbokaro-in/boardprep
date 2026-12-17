@@ -49,3 +49,13 @@
 
 @media (max-width: 900px) { .lb-me { grid-template-columns: repeat(2, 1fr); } .lb-boards { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .lb-points.hot svg { animation: none; } }
+
+/* the arrows that reveal people above and below the rows you are looking at */
+.lb-more { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 40px; margin: 0.35rem 0; padding: 0.4rem 0.8rem; border: 1.5px dashed var(--line); border-radius: 12px; background: transparent; color: var(--ink-muted); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease; }
+.lb-more:hover { background: color-mix(in srgb, var(--yellow) 12%, transparent); color: var(--ink); border-color: var(--yellow); }
+.lb-more svg { transition: transform 0.2s ease; }
+.lb-more.up svg { transform: rotate(-90deg); }
+.lb-more.down svg { transform: rotate(90deg); }
+@media (hover: none) { .lb-more:hover { background: transparent; color: var(--ink-muted); border-color: var(--line); } }
+
+.lb-name em { justify-self: start; align-self: flex-start; width: auto; }

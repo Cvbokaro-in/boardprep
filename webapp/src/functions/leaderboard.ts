@@ -6,6 +6,7 @@ import {
   verifyStudentToken,
 } from "../config/supabaseAdmin";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
+import { STREAK_GOAL_SECONDS, istToday } from "./studyTime";
 
 /*
  * Rankings for a section (like 10-A) and for the whole class (all Class 10 sections).
@@ -20,8 +21,9 @@ import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from 
  *          + revision sheets opened: 1 point each          (up to 5)
  *          + previous-year papers opened: 1 point each     (up to 5)
  *
- * A "streak" is days in a row (ending today or yesterday) with at least one mock test, Question of the Day
- * answer, revision sheet or paper. Students with no activity at all in the last 30 days are not ranked.
+ * A "streak" is days in a row (ending today or yesterday) on which the student spent at least 15 minutes on the platform.
+ * (If the study-time table is not set up yet, it falls back to days with a mock test, Question of the Day answer,
+ * revision sheet or paper.) Students with no activity at all in the last 30 days are not ranked.
  * The same points always give the same rank.
  */
 
@@ -38,7 +40,7 @@ const PAPER_CAP = 5;
 const STREAK_LOOKBACK_DAYS = 60;
 const DAY = 86_400_000;
 const IST_OFFSET = 5.5 * 60 * 60 * 1000;
-const BOARD_SIZE = 20;
+const BOARD_SIZE = 300; // the page shows a few rows around the student and reveals more with the arrows
 
 export type LeaderEntry = {
   rank: number;
@@ -65,11 +67,15 @@ export type LeaderboardData = {
   sectionRank: number | null;
   classRank: number | null;
   formula: { perDay: number; cap: number; windowDays: number };
+  /** Seconds the viewer has spent on the platform today (India time), and the goal that counts the day toward the streak. */
+  todaySeconds: number;
+  goalSeconds: number;
 };
 
 type StudentRow = { id: string; full_name: string | null; class_level: number | null; section: string | null };
 type AttemptRow = { student_id: string; percentage: number | string | null; submitted_at: string };
 type DailyRow = { student_id: string; submitted_date: string };
+export type StudyTimeRow = { student_id: string; activity_date: string; seconds: number };
 export type ActivityRow = { student_id: string; kind: "revision" | "paper"; item_key: string; activity_date: string };
 
 const istDay = (t: number) => new Date(t + IST_OFFSET).toISOString().slice(0, 10);
@@ -121,7 +127,7 @@ export function buildLeaderboard(
   attempts: AttemptRow[],
   daily: DailyRow[],
   activity: ActivityRow[],
-  opts: { classLevel: 10 | 12; section: string; meId: string | null; fullNames: boolean },
+  opts: { classLevel: 10 | 12; section: string; meId: string | null; fullNames: boolean; focus?: StudyTimeRow[] | null },
   now = Date.now()
 ): LeaderboardData {
   const avgSince = now - AVG_WINDOW_DAYS * DAY;
@@ -148,6 +154,15 @@ export function buildLeaderboard(
     activityBy.set(a.student_id, l);
   }
 
+  // Days a student reached the time goal. Only used when the study-time table exists (focus is not null).
+  const focusDays = new Map<string, Set<string>>();
+  for (const f of opts.focus ?? []) {
+    if (f.seconds < STREAK_GOAL_SECONDS) continue;
+    const set = focusDays.get(f.student_id) ?? new Set<string>();
+    set.add(f.activity_date.slice(0, 10));
+    focusDays.set(f.student_id, set);
+  }
+
   const rows: Omit<LeaderEntry, "rank">[] = [];
   for (const s of level) {
     const mine = attemptsBy.get(s.id) ?? [];
@@ -161,7 +176,7 @@ export function buildLeaderboard(
     mine.forEach((a) => days.add(istDay(Date.parse(a.submitted_at))));
     (dailyBy.get(s.id) ?? []).forEach((d) => days.add(d.submitted_date.slice(0, 10)));
     (activityBy.get(s.id) ?? []).forEach((a) => days.add(a.activity_date.slice(0, 10)));
-    const streak = streakFromDays(days, now);
+    const streak = streakFromDays(opts.focus ? (focusDays.get(s.id) ?? new Set<string>()) : days, now);
     const avg = recent.length ? recent.reduce((t, a) => t + (Number(a.percentage) || 0), 0) / recent.length : 0;
     const activeDays = new Set<string>();
     recent.forEach((a) => activeDays.add(istDay(Date.parse(a.submitted_at))));
@@ -208,6 +223,10 @@ export function buildLeaderboard(
     sectionRank: sectionBoard.find((e) => e.id === opts.meId)?.rank ?? null,
     classRank: me?.rank ?? null,
     formula: { perDay: STREAK_BONUS_PER_DAY, cap: STREAK_BONUS_CAP, windowDays: AVG_WINDOW_DAYS },
+    todaySeconds: opts.meId
+      ? ((opts.focus ?? []).find((f) => f.student_id === opts.meId && f.activity_date.slice(0, 10) === istToday(now))?.seconds ?? 0)
+      : 0,
+    goalSeconds: STREAK_GOAL_SECONDS,
   };
 }
 
@@ -253,7 +272,7 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
     }
 
     const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
-    const [students, attempts, daily, activity] = await Promise.all([
+    const [students, attempts, daily, activity, focus] = await Promise.all([
       fetchAll<StudentRow>((from, to) =>
         db
           .from("profiles")
@@ -289,10 +308,20 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
           .order("id")
           .range(from, to)
       ).catch(() => [] as (ActivityRow & { id: string })[]),
+      // study_time may not exist yet: null then means "use the older streak rule".
+      fetchAll<StudyTimeRow>((from, to) =>
+        db
+          .from("study_time")
+          .select("student_id, activity_date, seconds")
+          .gte("activity_date", sinceDays.toISOString().slice(0, 10))
+          .order("student_id")
+          .order("activity_date")
+          .range(from, to)
+      ).catch(() => null),
     ]);
     if (!section) section = (students[0]?.section ?? "A").trim().toUpperCase() || "A";
 
-    return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff }));
+    return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff, focus }));
   } catch (err) {
     return toResponse(err);
   }

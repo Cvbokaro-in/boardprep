@@ -225,3 +225,7 @@
 .suspended-notice.suspended-notice p,
 .suspended-notice.suspended-notice blockquote { color: #3a1010; }
 .suspended-notice.suspended-notice h2 { color: #c4262b; }
+
+/* the sign-in button is the shiny button: the orange arc sweeps its edge and flares on hover */
+.auth-shiny.auth-shiny { width: 100%; padding: 0.95rem 1.2rem; font-size: 1rem; font-weight: 600; }
+:root[data-theme="light"] .auth-shiny.auth-shiny { --gleam-inset: #ecd9cf; }

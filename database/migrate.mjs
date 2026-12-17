@@ -27,5 +27,6 @@ await runSqlFiles({
     'test_sessions.sql',
     'study_activity.sql',
     'suspension.sql',
+    'study_time.sql',
   ],
 });

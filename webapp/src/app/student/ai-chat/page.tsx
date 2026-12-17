@@ -5,7 +5,7 @@ import LatticeLoader from "@/components/reactbits/LatticeLoader/LatticeLoader";
 
 const TutorChat = dynamic(() => import("@/components/TutorChat"), {
   loading: () => (
-    <div className="center-page" aria-busy="true">
+    <div className="center-page ai-panel" aria-busy="true">
       <LatticeLoader label="Loading AI Tutor" pattern="orbit" color="var(--yellow)" />
     </div>
   ),
