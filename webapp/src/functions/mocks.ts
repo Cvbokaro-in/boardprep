@@ -1,3 +1,4 @@
+import { submitLimiter } from "../services/aiSafety";
 import { hasAdminSession } from "../config/adminKey";
 import { closeSession } from "./mockSession";
 import {
@@ -172,6 +173,7 @@ export async function handleMockSubmit(
         ? (body.customTest as { test?: any; questions?: any[] })
         : undefined;
 
+    submitLimiter.check(userId);
     const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers, customTest);
     await closeSession(userId, parsed.testId);
     return ok({ attempt }, 201);
@@ -201,6 +203,7 @@ export async function handleResults(req: BackendRequest): Promise<BackendRespons
         answers: body.answers,
       });
       if (!parsed.ok) return fail(400, parsed.error);
+      submitLimiter.check(userId);
       const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers);
       return ok({ attempt }, 201);
     }

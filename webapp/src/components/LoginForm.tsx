@@ -1,5 +1,6 @@
 "use client";
 
+import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -8,10 +9,8 @@ import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
 import ShinyButton from "@/components/ui/shiny-button";
-import { useDarkTheme } from "@/components/AiBall";
 
 export default function LoginForm() {
-  const dark = useDarkTheme();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [regNo, setRegNo] = useState("");
@@ -30,7 +29,7 @@ export default function LoginForm() {
     let alive = true;
     void refreshSession().then((s) => {
       if (!alive) return;
-      if (s) router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
+      if (s) router.replace(homeForRole(s.role));
       else setSuspended((now) => now ?? takeSuspendedNotice()); // the check may have just signed a suspended account out
     });
     return () => {
@@ -54,7 +53,7 @@ export default function LoginForm() {
       return;
     }
     if (result.direct) {
-      router.replace(`/${getSession()?.role ?? "student"}/dashboard`);
+      router.replace(homeForRole(getSession()?.role));
       return;
     }
     router.push("/verify-otp");
@@ -120,8 +119,8 @@ export default function LoginForm() {
         label={busy ? "Checking" : "Send code"}
         disabled={busy}
         cornerRadius={14}
-        fillColor={dark ? "#000000" : "#ffffff"}
-        labelColor={dark ? "#ffffff" : "#1a0a05"}
+        fillColor="#000000"
+        labelColor="#ffffff"
       />
 
       <div className="auth-foot">
