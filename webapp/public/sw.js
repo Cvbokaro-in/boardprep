@@ -37,6 +37,7 @@ self.addEventListener("install", (event) => {
           files.add("/mascot-idea.webp");
           files.add("/mascot-idea-head.webp");
           files.add("/avatar-default.webp");
+          files.add("/login-bg.webp");
           // the logo and the intro clip, so the offline screen can play it with no connection
           files.add("/logo-owl.webp");
           files.add("/logo-owl-anim.webp");

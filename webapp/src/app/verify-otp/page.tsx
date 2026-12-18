@@ -1,6 +1,5 @@
 "use client";
 
-import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -51,7 +50,10 @@ export default function VerifyOtpPage() {
       return;
     }
     const session = getSession();
-    router.replace(homeForRole(session?.role));
+    try {
+      sessionStorage.setItem("boardprep.panel-login-transition", "1");
+    } catch {}
+    router.replace(`/${session?.role ?? "student"}/dashboard`);
   }
 
   async function resend() {

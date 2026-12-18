@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import FailSafe from "@/components/FailSafe";
 
 /* Shown when a page throws while loading or running. "Try again" re-renders the page without losing the browser. */
@@ -19,9 +20,9 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
       <button type="button" className="btn btn-primary" onClick={reset}>
         Try again
       </button>
-      <a className="btn btn-ghost" href="/student/dashboard">
+      <Link className="btn btn-ghost" href="/student/dashboard">
         Back to Study
-      </a>
+      </Link>
     </FailSafe>
   );
 }

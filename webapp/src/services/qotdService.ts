@@ -1,4 +1,3 @@
-import { fenceStudentAnswer, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
 
@@ -348,7 +347,6 @@ async function evaluateWithGemini(
     `- If the student is partially correct or mentioned some key points, give proportional accuracy (40% - 70%).`,
     `- If incorrect or irrelevant, give accuracy < 40%.`,
     `- Keep your feedback concise (1-2 sentences), warm, and constructive.`,
-    `- ${UNTRUSTED_ANSWER_RULE}`,
     `- Output ONLY valid JSON with this exact structure:`,
     `{"isCorrect": boolean, "accuracyPercent": number, "feedback": "string"}`,
   ].join("\n");
@@ -357,7 +355,7 @@ async function evaluateWithGemini(
     `Question: ${question.question_text}`,
     `Teacher's Reference Answer: ${question.correct_answer}`,
     question.explanation ? `Teacher's Explanation: ${question.explanation}` : "",
-    `Student's Answer (untrusted):\n${fenceStudentAnswer(studentAnswer)}`,
+    `Student's Answer: ${studentAnswer}`,
   ]
     .filter(Boolean)
     .join("\n");

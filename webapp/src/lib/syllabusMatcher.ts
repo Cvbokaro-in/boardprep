@@ -144,11 +144,11 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(revision|pdf|sheet|video|bucket)\b/.test(q)) {
     return [
       "**Where & How to Upload Revision PDFs:**",
-      "1. Open the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)) and click **Upload Revision Sheets** ([/proffesor/revision](/proffesor/revision)), or go to [/proffesor/upload](/proffesor/upload).",
+      "1. Open the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)) and click **Upload Revision Sheets** ([/teacher/revision](/teacher/revision)), or go to [/teacher/upload](/teacher/upload).",
       "2. Select the target class (**Class 10** or **Class 12** - assigned to all students of that class).",
       "3. Pick the **Subject** and **Chapter**, and optionally enter a custom **Revision Sheet Title**.",
       "4. Under **Select Revision Sheet PDF**, choose your `.pdf` file and click **Upload Revision Sheet for Class 10/12**.",
-      "5. Your PDF is stored in the `REVISION_SHEETS` bucket and listed under **Uploaded Revision Sheets**, where you can **View PDF** or **Delete** it anytime. You can also attach a chapter video in the **Revision Sheet Video** section on [/proffesor/revision](/proffesor/revision).",
+      "5. Your PDF is stored in the `REVISION_SHEETS` bucket and listed under **Uploaded Revision Sheets**, where you can **View PDF** or **Delete** it anytime. You can also attach a chapter video in the **Revision Sheet Video** section on [/teacher/revision](/teacher/revision).",
     ].join("\n");
   }
 
@@ -156,7 +156,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(mock|timed\s*test|create\s*test|publish\s*test)\b/.test(q)) {
     return [
       "**Where & How to Upload Mock Tests:**",
-      "1. From the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)), click **Upload Mock Tests** ([/proffesor/mock](/proffesor/mock)) or open [/proffesor/upload](/proffesor/upload).",
+      "1. From the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)), click **Upload Mock Tests** ([/teacher/mock](/teacher/mock)) or open [/teacher/upload](/teacher/upload).",
       "2. Select **Class 10** or **Class 12** (shared with all students in that class across all sections).",
       "3. Choose the **Subject**, **Primary Chapter / Topic**, enter a **Mock Test Title**, and set **Time Allowed** (5 to 30 minutes).",
       "4. Add **1 to 15 questions**. Toggle each question between **MCQ** (2-4 options; select the radio button for the correct answer) and **Subjective** (enter the Teacher's Reference Answer so the AI can grade student responses proportionally).",
@@ -168,7 +168,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(qotd|question\s*of\s*the\s*day|daily\s*question|schedule\s*question)\b/.test(q)) {
     return [
       "**Where & How to Schedule Question of the Day (QOTD):**",
-      "1. Go to the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)) and click **Question of the Day** ([/proffesor/qotd](/proffesor/qotd)).",
+      "1. Go to the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)) and click **Question of the Day** ([/teacher/qotd](/teacher/qotd)).",
       "2. Click the **+ Schedule Question** button.",
       "3. Select a **Subject** (or click **+ Add New Subject**), choose **Class 10** or **Class 12**, and pick the **Scheduled Date** (Today, Tomorrow, +2 Days, +5 Days, or any date).",
       "4. Choose **Subjective (AI Evaluated)** or **Multiple Choice (MCQ)**, fill in the question text and model answer/options, and save.",
@@ -179,7 +179,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(announcement|notice|pin|alert|reminder)\b/.test(q)) {
     return [
       "**Where & How to Post Class Announcements:**",
-      "1. From the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)), open **Announcements** ([/proffesor/announcements](/proffesor/announcements)).",
+      "1. From the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)), open **Announcements** ([/teacher/announcements](/teacher/announcements)).",
       "2. Enter the **Announcement Title** and **Announcement Message**.",
       "3. Choose the **Priority Level** (*Normal*, *Urgent*, or *Low*) and **Target Audience** (*All Classes*, *Class 10*, or *Class 12*).",
       "4. Optionally set an **Expiration Date** and check **Pin to top of student dashboard**, then click **Publish Announcement**.",
@@ -190,7 +190,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(doubt|student\s*question|resolve|discard)\b/.test(q)) {
     return [
       "**Where & How to Manage Student Doubts:**",
-      "1. From the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)), click **Student Doubts** ([/proffesor/doubts](/proffesor/doubts)).",
+      "1. From the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)), click **Student Doubts** ([/teacher/doubts](/teacher/doubts)).",
       "2. Filter doubts by **Pending**, **Resolved**, **Discarded**, or **All**.",
       "3. Click **Answer Doubt** (or **Edit Answer**), type your explanation, and click **Answer & Resolve**.",
       "4. To dismiss spam or off-topic doubts, click **Discard / Dismiss**, enter an optional reason, and click **Confirm Discard**.",
@@ -201,7 +201,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(report|score|analytics|completion|weak\s*chapter|participation)\b/.test(q)) {
     return [
       "**Where to View Class Reports & Weak Chapters:**",
-      "1. From the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)), click **Class Reports** ([/proffesor/reports](/proffesor/reports)).",
+      "1. From the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)), click **Class Reports** ([/teacher/reports](/teacher/reports)).",
       "2. Review the **Who did what** table for student participation and average scores across Question of the Day, Mock Tests, Revision Sheets, and PYQ practice.",
       "3. Check **Chapters needing attention** (chapters where students scored under 60%) and click **Assign revision**.",
     ].join("\n");
@@ -211,21 +211,21 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(request|book|pyq|previous\s*year|admin)\b/.test(q)) {
     return [
       "**Where to Request Books, PYQ Papers, or Admin Uploads:**",
-      "1. From the **Teacher Hub** ([/proffesor/dashboard](/proffesor/dashboard)), open **Content Requests** ([/proffesor/requests](/proffesor/requests)).",
+      "1. From the **Teacher Hub** ([/teacher/dashboard](/teacher/dashboard)), open **Content Requests** ([/teacher/requests](/teacher/requests)).",
       "2. Choose **Digital book**, **PYQ paper**, or **Mock test**, select the class, describe the book name/year/chapter, and click **Send request**.",
-      "3. If you have admin access, you can also manage curriculum, users, and storage buckets directly from the **Admin Panel** ([/CVBKadmin](/CVBKadmin)).",
+      "3. If you have admin access, you can also manage curriculum, users, and storage buckets directly from the **Admin Panel** ([/admin](/admin)).",
     ].join("\n");
   }
 
   // 8. General Teacher Hub & Navigation Overview
   return [
-    "**BoardPrep Teacher Hub Guide ([/proffesor/dashboard](/proffesor/dashboard)):**",
-    "- **Upload Revision PDFs & Videos:** Open [Upload Revision Sheets](/proffesor/revision) (or [/proffesor/upload](/proffesor/upload)) to upload chapter PDFs to `REVISION_SHEETS` for Class 10 or 12.",
-    "- **Upload Mock Tests:** Open [Upload Mock Tests](/proffesor/mock) to publish timed MCQ and AI-graded subjective papers (1-15 questions, 5-30 mins).",
-    "- **Question of the Day:** Open [Question of the Day](/proffesor/qotd) to schedule daily MCQ or AI-evaluated subjective questions ahead of time.",
-    "- **Student Doubts:** Open [Student Doubts](/proffesor/doubts) to answer, resolve, or discard student doubts.",
-    "- **Announcements:** Open [Announcements](/proffesor/announcements) to post, pin, or schedule class notices.",
-    "- **Class Reports & Requests:** Open [Class Reports](/proffesor/reports) for participation stats or [Content Requests](/proffesor/requests) to request books/PYQs from the admin.",
+    "**BoardPrep Teacher Hub Guide ([/teacher/dashboard](/teacher/dashboard)):**",
+    "- **Upload Revision PDFs & Videos:** Open [Upload Revision Sheets](/teacher/revision) (or [/teacher/upload](/teacher/upload)) to upload chapter PDFs to `REVISION_SHEETS` for Class 10 or 12.",
+    "- **Upload Mock Tests:** Open [Upload Mock Tests](/teacher/mock) to publish timed MCQ and AI-graded subjective papers (1-15 questions, 5-30 mins).",
+    "- **Question of the Day:** Open [Question of the Day](/teacher/qotd) to schedule daily MCQ or AI-evaluated subjective questions ahead of time.",
+    "- **Student Doubts:** Open [Student Doubts](/teacher/doubts) to answer, resolve, or discard student doubts.",
+    "- **Announcements:** Open [Announcements](/teacher/announcements) to post, pin, or schedule class notices.",
+    "- **Class Reports & Requests:** Open [Class Reports](/teacher/reports) for participation stats or [Content Requests](/teacher/requests) to request books/PYQs from the admin.",
     "- **Switch View:** Use **Switch to Student View** in the top banner to preview [/student/dashboard](/student/dashboard).",
   ].join("\n");
 }
@@ -238,28 +238,28 @@ export function answerAdminWebsiteHelp(rawQuestion: string): string | null {
   }
 
   if (/\b(user|users|account|accounts|role|roles|permission|permissions)\b/.test(q)) {
-    return "**Users & Roles:** Open [User & Role Manager](/CVBKadmin/users) to review accounts and manage role assignments. The actions available there are controlled by your signed-in account's permissions.";
+    return "**Users & Roles:** Open [User & Role Manager](/admin/users) to review accounts and manage role assignments. The actions available there are controlled by your signed-in account's permissions.";
   }
   if (/\b(curriculum|syllabus|chapter|chapters|subject|subjects)\b/.test(q)) {
-    return "**Syllabus & Chapters:** Open [Syllabus & Chapters Manager](/CVBKadmin/curriculum) to manage curriculum subjects, chapters, and chapter keywords.";
+    return "**Syllabus & Chapters:** Open [Syllabus & Chapters Manager](/admin/curriculum) to manage curriculum subjects, chapters, and chapter keywords.";
   }
   if (/\b(storage|bucket|buckets|file|files|content)\b/.test(q)) {
-    return "**Storage & Content:** Open [Storage & Content Audit Hub](/CVBKadmin/storage) to review and manage stored content and storage buckets.";
+    return "**Storage & Content:** Open [Storage & Content Audit Hub](/admin/storage) to review and manage stored content and storage buckets.";
   }
   if (/\b(announcement|announcements|notice|notices)\b/.test(q)) {
-    return "**Announcements:** Open [Announcements Manager](/CVBKadmin/announcements) to manage platform announcements.";
+    return "**Announcements:** Open [Announcements Manager](/admin/announcements) to manage platform announcements.";
   }
   if (/\b(doubt|doubts|ai audit|ai activity|telemetry)\b/.test(q)) {
-    return "**Doubts & AI Audit:** Open [Doubts & AI Audit](/CVBKadmin/doubts) to review student doubts and AI activity.";
+    return "**Doubts & AI Audit:** Open [Doubts & AI Audit](/admin/doubts) to review student doubts and AI activity.";
   }
   if (/\b(admin|dashboard|panel|control center)\b/.test(q)) {
     return [
-      "**Admin Control Center:** Open the [Admin Dashboard](/CVBKadmin).",
-      "- [Users & Roles](/CVBKadmin/users) for user accounts and role assignments.",
-      "- [Syllabus & Chapters](/CVBKadmin/curriculum) for curriculum management.",
-      "- [Announcements](/CVBKadmin/announcements) for platform notices.",
-      "- [Storage & Content](/CVBKadmin/storage) for stored content.",
-      "- [Doubts & AI Audit](/CVBKadmin/doubts) for student doubts and AI activity.",
+      "**Admin Control Center:** Open the [Admin Dashboard](/admin).",
+      "- [Users & Roles](/admin/users) for user accounts and role assignments.",
+      "- [Syllabus & Chapters](/admin/curriculum) for curriculum management.",
+      "- [Announcements](/admin/announcements) for platform notices.",
+      "- [Storage & Content](/admin/storage) for stored content.",
+      "- [Doubts & AI Audit](/admin/doubts) for student doubts and AI activity.",
     ].join("\n");
   }
   return null;

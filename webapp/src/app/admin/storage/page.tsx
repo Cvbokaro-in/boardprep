@@ -1213,6 +1213,7 @@ export default function AdminStoragePage() {
                 <p className="muted" role="status">Preparing secure PDF preview…</p>
               ) : (
                 <iframe
+                  loading="lazy"
                   title={`PDF Preview: ${previewPdf.title}`}
                   src={`${previewPdf.url}#toolbar=0&navpanes=0&scrollbar=1`}
                   style={{ width: "100%", height: "100%", border: "none" }}

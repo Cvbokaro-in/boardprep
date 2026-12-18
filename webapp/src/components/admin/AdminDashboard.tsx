@@ -113,7 +113,7 @@ export default function AdminDashboard() {
           </article>
 
           <Link
-            href="/CVBKadmin/users"
+            href="/admin/users"
             className="card tch-stat"
             style={{
               ["--accent" as string]: "var(--sage)",
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
           </Link>
 
           <Link
-            href="/CVBKadmin/storage"
+            href="/admin/storage"
             className="card tch-stat"
             style={{
               ["--accent" as string]: "var(--yellow)",
@@ -149,13 +149,13 @@ export default function AdminDashboard() {
       <section className="tch-sec" aria-labelledby="admin-dashboard-shortcuts">
         <h2 id="admin-dashboard-shortcuts">Quick links</h2>
         <div className="tch-chips">
-          <Link className="tch-chip" href="/CVBKadmin/users">
+          <Link className="tch-chip" href="/admin/users">
             <Icon name="users" size={17} /> Users &amp; Roles
           </Link>
-          <Link className="tch-chip" href="/CVBKadmin/announcements">
+          <Link className="tch-chip" href="/admin/announcements">
             <Icon name="megaphone" size={17} /> Announcements
           </Link>
-          <Link className="tch-chip" href="/CVBKadmin/doubts">
+          <Link className="tch-chip" href="/admin/doubts">
             <Icon name="doubt" size={17} /> Doubts &amp; AI Audit
           </Link>
         </div>

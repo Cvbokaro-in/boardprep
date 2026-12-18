@@ -41,7 +41,7 @@ export function detectClientTutorRole(explicitRole?: TutorUserRole): TutorUserRo
   if (session.role === "admin" || session.admin) {
     if (typeof window === "undefined") return "admin";
     if (window.location.pathname.startsWith("/student")) return "student";
-    if (window.location.pathname.startsWith("/CVBKadmin")) return "admin";
+    if (window.location.pathname.startsWith("/admin")) return "admin";
     return "teacher";
   }
   return "student";
@@ -88,19 +88,19 @@ export function askTutorLocal(
           : "I am your **BoardPrep Teacher Assistant**! Here is how I can help you right now:",
         ...(effectiveRole === "admin"
           ? [
-              "- **Admin Dashboard:** Open [Admin Control Center](/CVBKadmin).",
-              "- **Users & Roles:** Manage accounts and role assignments at [User & Role Manager](/CVBKadmin/users).",
-              "- **Curriculum:** Manage subjects and chapters at [Syllabus & Chapters Manager](/CVBKadmin/curriculum).",
-              "- **Announcements:** Manage notices at [Announcements Manager](/CVBKadmin/announcements).",
-              "- **Storage & Content:** Review stored content at [Storage & Content Audit Hub](/CVBKadmin/storage).",
-              "- **Doubts & AI Audit:** Review student doubts and AI activity at [Doubts & AI Audit](/CVBKadmin/doubts).",
+              "- **Admin Dashboard:** Open [Admin Control Center](/admin).",
+              "- **Users & Roles:** Manage accounts and role assignments at [User & Role Manager](/admin/users).",
+              "- **Curriculum:** Manage subjects and chapters at [Syllabus & Chapters Manager](/admin/curriculum).",
+              "- **Announcements:** Manage notices at [Announcements Manager](/admin/announcements).",
+              "- **Storage & Content:** Review stored content at [Storage & Content Audit Hub](/admin/storage).",
+              "- **Doubts & AI Audit:** Review student doubts and AI activity at [Doubts & AI Audit](/admin/doubts).",
               "- **Permissions:** The assistant gives guidance only; changes must be made in the app, which enforces your account's permissions.",
             ]
           : []),
-        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/proffesor/revision) (or [/proffesor/upload](/proffesor/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
-        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/proffesor/mock) to create timed MCQ and AI-evaluated subjective papers.",
-        "- **Question of the Day:** Go to [Question of the Day](/proffesor/qotd) to schedule daily questions.",
-        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/proffesor/doubts) or post class notices at [Announcements](/proffesor/announcements).",
+        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/teacher/revision) (or [/teacher/upload](/teacher/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
+        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/teacher/mock) to create timed MCQ and AI-evaluated subjective papers.",
+        "- **Question of the Day:** Go to [Question of the Day](/teacher/qotd) to schedule daily questions.",
+        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/teacher/doubts) or post class notices at [Announcements](/teacher/announcements).",
         "- **Academic & General Questions:** Ask any Class 10/12 concept question (or connect `GEMINI_API_KEY` on the server for open-ended AI generation).",
       ].join("\n"),
     };
@@ -152,7 +152,7 @@ export async function askTutor(
 
 /**
  * Saved chat for a signed-in user, with Stale-While-Revalidate caching so revisiting
- * `/student/ai-chat` or `/proffesor/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
+ * `/student/ai-chat` or `/teacher/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
  */
 export async function loadTutorHistory(
   classLevel: 10 | 12,
