@@ -1,4 +1,3 @@
-import { clampAnswer, qotdAnswerLimiter } from "../services/aiSafety";
 import { backendSupabaseConfigured, HttpError } from "../config/supabaseAdmin";
 import { requireTeacherOrAdmin } from "./adminDoubts";
 import {
@@ -44,17 +43,15 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
         if (req.query?.action === "answer" || body.action === "answer" || (body.qotdId && body.studentAnswer !== undefined)) {
           // Only signed-in users may evaluate an answer; otherwise the correct answer
           // is handed out before the student has attempted the question.
-          let askerId = "anonymous";
           try {
-            askerId = (await authenticate(req)).userId;
+            await authenticate(req);
           } catch (err) {
             if (process.env.NODE_ENV === "production" && backendSupabaseConfigured) throw err;
             // Local/offline demo mode keeps working without a live Supabase session.
           }
 
           const qotdId = String(body.qotdId || req.query?.id || "");
-          const studentAnswer = clampAnswer(String(body.studentAnswer ?? ""));
-          qotdAnswerLimiter.check(askerId);
+          const studentAnswer = String(body.studentAnswer || "");
           if (!qotdId) return fail(400, "Missing Question of the Day ID (qotdId).");
 
           const evaluation = await evaluateQotdAnswer(qotdId, studentAnswer);

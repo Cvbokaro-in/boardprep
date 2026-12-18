@@ -14,21 +14,7 @@ import AvatarMenu from "@/components/AvatarMenu";
 import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
-import LatticeLoader from "@/components/reactbits/LatticeLoader/LatticeLoader";
-
-/* Shows the spinner only if loading takes longer than a moment, so a quick page load has no splash at all. */
-function DelayedLoader() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setShow(true), 700);
-    return () => window.clearTimeout(t);
-  }, []);
-  return (
-    <div className="center-page" aria-busy="true">
-      {show && <LatticeLoader label="Loading" pattern="spiral" color="var(--yellow)" />}
-    </div>
-  );
-}
+import PanelLoadingScreen from "@/components/PanelLoadingScreen";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -55,7 +41,7 @@ function canAccessRoute(
   if (user.role === "teacher") {
     return (
       layoutRole === "teacher" &&
-      !pathname.startsWith("/CVBKadmin") &&
+      !pathname.startsWith("/admin") &&
       !pathname.startsWith("/student")
     );
   }
@@ -63,8 +49,8 @@ function canAccessRoute(
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
-    pathname.startsWith("/proffesor") ||
-    pathname.startsWith("/CVBKadmin")
+    pathname.startsWith("/teacher") ||
+    pathname.startsWith("/admin")
   ) {
     return false;
   }
@@ -85,8 +71,8 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isTeacherRoute = pathname.startsWith("/proffesor");
-  const isAdminRoute = pathname.startsWith("/CVBKadmin");
+  const isTeacherRoute = pathname.startsWith("/teacher");
+  const isAdminRoute = pathname.startsWith("/admin");
   const isTeacherView = isTeacherRoute;
 
   const [mounted, setMounted] = useState(false);
@@ -127,7 +113,7 @@ export default function AppShell({
       if (!canAccessRoute(cachedVerifiedSession.session, role, pathname)) {
         router.replace(
           cachedVerifiedSession.session.role === "teacher"
-            ? "/proffesor/dashboard"
+            ? "/teacher/dashboard"
             : "/student/dashboard"
         );
       } else {
@@ -157,7 +143,7 @@ export default function AppShell({
         };
         if (!canAccessRoute(active, role, pathname)) {
           router.replace(
-            active.role === "teacher" ? "/proffesor/dashboard" : "/student/dashboard"
+            active.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard"
           );
         } else {
           setSession(active);
@@ -171,7 +157,7 @@ export default function AppShell({
   }, [role, pathname, router]);
 
   if (!mounted || !session) {
-    return <DelayedLoader />;
+    return <PanelLoadingScreen panel={role} pathname={pathname} ready={false} />;
   }
 
   const logout = () => {
@@ -183,19 +169,21 @@ export default function AppShell({
   const isAdminUser = session.role === "admin" || Boolean(session.admin);
   const isTeacherUser = session.role === "teacher";
   const homeHref = isAdminUser
-    ? "/CVBKadmin"
+    ? "/admin"
     : isTeacherUser
-    ? "/proffesor/dashboard"
+    ? "/teacher/dashboard"
     : "/student/dashboard";
 
   const isDashboardHome =
+    pathname === `/${role}/dashboard` ||
     pathname === "/student/dashboard" ||
-    pathname === "/proffesor" ||
-    pathname === "/proffesor/dashboard" ||
-    pathname === "/CVBKadmin";
+    pathname === "/teacher" ||
+    pathname === "/teacher/dashboard" ||
+    pathname === "/admin";
 
   return (
     <SessionContext.Provider value={session}>
+      <PanelLoadingScreen panel={role} pathname={pathname} ready />
       <div className="app">
         <header className="topbar">
           <Link
@@ -220,7 +208,7 @@ export default function AppShell({
                   </Link>
                 ) : (
                   <Link
-                    href="/proffesor"
+                    href="/teacher"
                     className="btn btn-ghost small"
                   >
                     Teacher<span className="btn-label-extra"> View</span> →
@@ -228,7 +216,7 @@ export default function AppShell({
                 )}
                 {isAdminUser && !isAdminRoute && (
                   <Link
-                    href="/CVBKadmin"
+                    href="/admin"
                     className="btn btn-ghost small"
                   >
                     Admin<span className="btn-label-extra"> Panel</span> →
@@ -251,7 +239,7 @@ export default function AppShell({
           <main className="main">
             {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
               <Link
-                href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
+                href={isTeacherUser ? "/teacher/dashboard" : "/student/dashboard"}
                 className="back"
               >
                 <span
