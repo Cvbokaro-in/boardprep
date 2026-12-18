@@ -27,17 +27,28 @@
   display: flow-root; /* keeps the hero's top margin inside .arc, so the light body and doodles never peek above it */
   min-height: 100vh;
   color: var(--ink);
-  /* warm torch & ambient corner washes matching globals.css */
-  background:
-    radial-gradient(60% 40% at 0% 0%, rgba(157, 179, 141, 0.12), transparent 70%),
-    radial-gradient(50% 40% at 4% 62%, rgba(234, 90, 21, 0.08), transparent 65%),
-    radial-gradient(65% 45% at 92% 96%, rgba(234, 90, 21, 0.14), transparent 68%),
-    var(--bg);
-  background-attachment: fixed;
+  /* warm torch & ambient corner washes matching globals.css live on .arc::before as a fixed composited layer
+     (background-attachment: fixed repaints the whole page on scroll on some phones) */
+  background: var(--bg);
   font-family: var(--font-body), system-ui, -apple-system, sans-serif;
   line-height: 1.6;
   overflow-x: clip;
 }
+.arc::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 0% 0%, rgba(157, 179, 141, 0.12), transparent 70%),
+    radial-gradient(50% 40% at 4% 62%, rgba(234, 90, 21, 0.08), transparent 65%),
+    radial-gradient(65% 45% at 92% 96%, rgba(234, 90, 21, 0.14), transparent 68%);
+}
+/* the landing page paints its own opaque ground, so the app's fixed glow layers and doodles behind it are never seen */
+body:has(.arc)::before,
+body:has(.arc)::after,
+body:has(.arc) .bg-doodles { display: none; }
 .arc *, .arc *::before, .arc *::after { box-sizing: border-box; }
 :where(.arc) a { color: inherit; text-decoration: none; }
 /* globals.css underlines every link on hover (a:hover); on the landing page the orange nav bar is the only hover line */
@@ -148,16 +159,18 @@
 .arc-ghost:active { transform: translateY(0) scale(0.98); }
 .arc-ghost.wide { width: 100%; }
 .arc-ghost.light {
-  color: var(--ink);
+  color: #fff8f0;
   background: rgba(21, 17, 13, 0.28);
   border-color: rgba(246, 231, 214, 0.58);
 }
 .arc-ghost.light:hover {
-  background: #15110d;
-  border-color: var(--ink);
-  color: var(--ink);
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.6);
+  background: #fff8f0;
+  border-color: #fff8f0;
+  color: #15110d;
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 248, 240, 0.18);
 }
+.arc-ghost.light:active { transform: translateY(-1px) scale(0.99); }
 
 /* ---------- floating navigation ---------- */
 .arc-nav-wrap { position: fixed; top: 0.9rem; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; padding: 0 0.75rem; pointer-events: none; }
@@ -622,8 +635,36 @@
 .arc-foot nav > div { display: flex; flex-direction: column; align-items: flex-start; }
 .arc-copy { margin-top: 3rem; color: var(--mute); font-size: 0.88rem; }
 
-/* ---------- hero hover blocks canvas ---------- */
-.arc-blocks { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+/* ---------- hero reactive light field: wide warm halo + nearby grid tiles lighting up ---------- */
+.arc-field { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.arc-blocks { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.arc-aura {
+  position: absolute;
+  left: 0;
+  top: 0;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.72);
+  transition: opacity 0.5s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.arc-aura-wide {
+  width: min(840px, 125vw);
+  background: radial-gradient(circle, var(--arc-aura-wide) 0%, transparent 68%);
+}
+.arc-aura-core {
+  width: min(360px, 72vw);
+  background: radial-gradient(circle, var(--arc-aura-core) 0%, transparent 72%);
+  transition: opacity 0.35s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.arc-field.is-active .arc-aura {
+  opacity: 1;
+  will-change: transform, opacity;
+  transform: translate3d(var(--arc-mx, 0px), var(--arc-my, 0px), 0) translate(-50%, -50%) scale(1);
+}
+html[data-lite="1"] .arc-field { display: none; }
+@media (hover: none), (prefers-reduced-motion: reduce) { .arc-field { display: none; } }
 .arc > section, .arc > footer { position: relative; z-index: 1; }
 
 /* ---------- responsive ---------- */
@@ -677,6 +718,8 @@
   --toggle-hover-ink: #ffb169;
   --toggle-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --toggle-blob: rgba(234, 90, 21, 0.35);
+  --arc-aura-wide: rgba(234, 90, 21, 0.28);
+  --arc-aura-core: rgba(255, 140, 70, 0.4);
 }
 
 :root[data-theme="light"] .arc {
@@ -705,9 +748,12 @@
   --toggle-hover-ink: #f1601f;
   --toggle-shadow: 0 8px 24px -12px rgba(12, 12, 13, 0.25);
   --toggle-blob: rgba(241, 96, 31, 0.22);
+  --arc-aura-wide: rgba(255, 143, 87, 0.5);
+  --arc-aura-core: rgba(241, 96, 31, 0.38);
   background: #ffffff;
   color: var(--ink);
 }
+:root[data-theme="light"] .arc::before { display: none; }
 
 /* page ground behind the landing page on overscroll */
 html:has(.arc),
@@ -752,19 +798,21 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   box-shadow: 0 10px 24px -10px rgba(241, 96, 31, 0.5);
 }
 :root[data-theme="light"] .arc-ghost.light {
-  background: rgba(255, 255, 255, 0.38);
-  border-color: rgba(255, 255, 255, 0.78);
-  color: #0c0c0d;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 1px 2px rgba(60, 30, 12, 0.05);
+  background: rgba(21, 17, 13, 0.28);
+  border-color: rgba(255, 244, 232, 0.62);
+  color: #fff8f0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 :root[data-theme="light"] .arc-ghost.light:hover {
-  background: rgba(255, 255, 255, 0.68);
-  border-color: #ffffff;
-  color: #0c0c0d;
-  box-shadow: 0 10px 24px -10px rgba(60, 30, 12, 0.22);
+  background: #fff8f0;
+  border-color: #fff8f0;
+  color: #15110d;
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 248, 240, 0.18);
 }
+:root[data-theme="light"] .arc-ghost.light:active { transform: translateY(-1px) scale(0.99); }
 
 /* ---------- floating navigation stays a dark pill, as on Arclight ---------- */
 :root[data-theme="light"] .arc-nav {
@@ -941,36 +989,13 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   box-shadow: 0 22px 38px -20px rgba(12, 12, 13, 0.26), 0 0 26px -10px rgba(241, 96, 31, 0.18);
 }
 
-/* closing call to action: another light field with warm glow and grid */
+/* closing call to action: stays ember orange in both themes, matching the dark theme */
 :root[data-theme="light"] .arc-cta-card {
-  border-color: rgba(12, 12, 13, 0.06);
-  background:
-    radial-gradient(58% 52% at 50% 108%, #fff2e3, transparent 72%),
-    radial-gradient(44% 54% at 12% 104%, #ff9279, transparent 72%),
-    radial-gradient(44% 54% at 88% 104%, #ff9279, transparent 72%),
-    radial-gradient(62% 56% at 50% 88%, #ffb88e, transparent 74%),
-    linear-gradient(180deg, #f3f1ed 0%, #f7f3ee 52%, #ffe2c0 100%);
-  color: var(--ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 2px 4px rgba(60, 30, 12, 0.04), 0 40px 90px -40px rgba(60, 30, 12, 0.4);
+  border-color: rgba(255, 244, 232, 0.28);
+  box-shadow: 0 24px 50px -20px rgba(234, 90, 21, 0.55);
 }
-:root[data-theme="light"] .arc-cta-card::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.58) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.58) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: linear-gradient(to top, #000 18%, transparent 82%);
-  -webkit-mask-image: linear-gradient(to top, #000 18%, transparent 82%);
-}
-:root[data-theme="light"] .arc-cta-card > * { position: relative; z-index: 1; }
-:root[data-theme="light"] .arc-cta-card h2 { color: var(--ink); }
-:root[data-theme="light"] .arc-cta-card p { color: rgba(12, 12, 13, 0.7); }
 :root[data-theme="light"] .arc-cta-card:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 8px rgba(60, 30, 12, 0.05), 0 46px 96px -38px rgba(60, 30, 12, 0.46);
+  box-shadow: 0 30px 58px -18px rgba(234, 90, 21, 0.65);
 }
 
 /* footer */

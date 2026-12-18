@@ -7,7 +7,7 @@ export default function ArcHeader() {
     <header className="arc-nav-wrap">
       <nav className="arc-nav" aria-label="Main">
         <Link href="/" className="arc-brand" aria-label="BoardPrep home">
-          <Logo />
+          <Logo words={false} />
           <b>BoardPrep</b>
         </Link>
         <ul className="arc-links">
