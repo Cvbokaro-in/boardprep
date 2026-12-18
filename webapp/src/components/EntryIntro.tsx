@@ -12,6 +12,7 @@ const KEY = "boardprep.entry";
  */
 export default function EntryIntro() {
   const [open, setOpen] = useState(true);
+  const [armed, setArmed] = useState(false);
   const [closing, setClosing] = useState(false);
   const done = useRef(false);
 
@@ -31,6 +32,8 @@ export default function EntryIntro() {
       setOpen(false);
       return;
     }
+    /* Do not fetch the clip for visits that will never show it; start it once the page is interactive. */
+    setArmed(true);
     const limit = window.setTimeout(close, 6000); // safety: never keep the site waiting if the clip stalls
     return () => window.clearTimeout(limit);
   }, [close]);
@@ -39,16 +42,18 @@ export default function EntryIntro() {
   return (
     <div className={`entry-intro${closing ? " is-closing" : ""}`} role="dialog" aria-label="BoardPrep" aria-hidden="true">
       <div className="entry-card">
-        <video
-          src="/media/entry.mp4"
-          poster="/media/entry-poster.jpg"
-          autoPlay
-          muted
-          playsInline
-          preload="auto"
-          onEnded={close}
-          onError={close}
-        />
+        {armed && (
+          <video
+            src="/media/entry.mp4"
+            poster="/media/entry-poster.jpg"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={close}
+            onError={close}
+          />
+        )}
       </div>
     </div>
   );
