@@ -5,6 +5,7 @@ import Icon from "@/components/Icon";
 import ArcFx from "@/components/landing/ArcFx";
 import ArcHeader from "@/components/landing/ArcHeader";
 import ArcBlocks from "@/components/landing/ArcBlocks";
+import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
 
@@ -261,6 +262,8 @@ export default function HomePage() {
         </div>
         <div className="arc-wrap arc-copy">© 2026 BoardPrep. Built at {SCHOOL}.</div>
       </footer>
+
+      <LandingThemeToggle />
     </main>
   );
 }
