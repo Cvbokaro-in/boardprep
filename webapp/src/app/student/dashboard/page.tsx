@@ -56,8 +56,9 @@ function OfferGrid({ items, two, three }: { items: typeof offerings; two?: boole
             background="transparent"
             borderColor="transparent"
             borderRadius="12px"
-            glareColor="#f6e7d6"
-            glareOpacity={0.22}
+            glareColor="var(--glare-color)"
+            glareOpacity={0.14}
+            glareSize={24}
           >
             <Link
               href={o.href}

@@ -60,7 +60,8 @@ function canAccessRoute(
 /*
  * Wraps signed-in pages.
  * Starts with null session on SSR & initial client render to guarantee 100% hydration matching,
- * then mounts immediately from sessionStorage in useEffect and memoizes session verification.
+ * renders a themed full-viewport hydration backdrop immediately so dark mode never flashes white,
+ * then mounts from sessionStorage in useEffect and memoizes session verification.
  */
 export default function AppShell({
   role,
@@ -164,16 +165,8 @@ export default function AppShell({
     router.replace("/login");
   };
 
-  if (!isSessionReady || !session) {
-    return (
-      <>
-        <PanelLoadingScreen panel={role} pathname={pathname} ready={false} />
-      </>
-    );
-  }
-
-  const isAdminUser = session.role === "admin" || Boolean(session.admin);
-  const isTeacherUser = session.role === "teacher";
+  const isAdminUser = session ? session.role === "admin" || Boolean(session.admin) : false;
+  const isTeacherUser = session ? session.role === "teacher" : false;
   const homeHref = isAdminUser
     ? "/CVBKadmin"
     : isTeacherUser
@@ -188,88 +181,92 @@ export default function AppShell({
 
   return (
     <>
-      <PanelLoadingScreen panel={role} pathname={pathname} ready />
-      <SessionContext.Provider value={session}>
-        <div className="app">
-        <header className="topbar">
-          <Link
-            href={homeHref}
-            className="logo-link"
-            aria-label="BoardPrep, back to Home"
-          >
-            <Logo />
-          </Link>
-          <div className="top-right">
-            {isAdminUser && (
-              <nav
-                className="tch-nav-switcher"
-                aria-label="Dashboard Switcher"
-              >
-                {isTeacherView ? (
-                  <Link
-                    href="/student/dashboard"
-                    className="btn btn-ghost small"
-                  >
-                    Student<span className="btn-label-extra"> View</span> →
-                  </Link>
-                ) : (
-                  <Link
-                    href="/proffesor"
-                    className="btn btn-ghost small"
-                  >
-                    Teacher<span className="btn-label-extra"> View</span> →
-                  </Link>
-                )}
-                {isAdminUser && !isAdminRoute && (
-                  <Link
-                    href="/CVBKadmin"
-                    className="btn btn-ghost small"
-                  >
-                    Admin<span className="btn-label-extra"> Panel</span> →
-                  </Link>
-                )}
-              </nav>
-            )}
-            <span className="hi">Hi, {session.displayName}</span>
-            {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
-            <AvatarMenu
-              name={session.displayName}
-              role={session.role}
-              admin={session.admin}
-              onLogout={logout}
-            />
-          </div>
-        </header>
-
-        <div className="app-body">
-          <main className="main">
-            {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
+      <PanelLoadingScreen panel={role} pathname={pathname} ready={isSessionReady} />
+      {!isSessionReady || !session ? (
+        <div className="panel-hydration-shell" aria-busy="true" />
+      ) : (
+        <SessionContext.Provider value={session}>
+          <div className="app">
+            <header className="topbar">
               <Link
-                href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
-                className="back"
+                href={homeHref}
+                className="logo-link"
+                aria-label="BoardPrep, back to Home"
               >
-                <span
-                  style={{ display: "inline-flex", transform: "rotate(180deg)" }}
-                >
-                  <Icon name="chevron" size={16} />
-                </span>
-                Back to {isTeacherUser ? "Teacher Hub" : "Study"}
+                <Logo />
               </Link>
+              <div className="top-right">
+                {isAdminUser && (
+                  <nav
+                    className="tch-nav-switcher"
+                    aria-label="Dashboard Switcher"
+                  >
+                    {isTeacherView ? (
+                      <Link
+                        href="/student/dashboard"
+                        className="btn btn-ghost small"
+                      >
+                        Student<span className="btn-label-extra"> View</span> →
+                      </Link>
+                    ) : (
+                      <Link
+                        href="/proffesor"
+                        className="btn btn-ghost small"
+                      >
+                        Teacher<span className="btn-label-extra"> View</span> →
+                      </Link>
+                    )}
+                    {isAdminUser && !isAdminRoute && (
+                      <Link
+                        href="/CVBKadmin"
+                        className="btn btn-ghost small"
+                      >
+                        Admin<span className="btn-label-extra"> Panel</span> →
+                      </Link>
+                    )}
+                  </nav>
+                )}
+                <span className="hi">Hi, {session.displayName}</span>
+                {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
+                <AvatarMenu
+                  name={session.displayName}
+                  role={session.role}
+                  admin={session.admin}
+                  onLogout={logout}
+                />
+              </div>
+            </header>
+
+            <div className="app-body">
+              <main className="main">
+                {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
+                  <Link
+                    href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
+                    className="back"
+                  >
+                    <span
+                      style={{ display: "inline-flex", transform: "rotate(180deg)" }}
+                    >
+                      <Icon name="chevron" size={16} />
+                    </span>
+                    Back to {isTeacherUser ? "Teacher Hub" : "Study"}
+                  </Link>
+                )}
+                {children}
+              </main>
+              <AskAiDock />
+            </div>
+
+            {(session.role === "student" || session.role === "teacher") && !session.admin && (
+              <AnnouncementPopup userId={session.userId} role={session.role} />
             )}
-            {children}
-          </main>
-          <AskAiDock />
-        </div>
 
-        {(session.role === "student" || session.role === "teacher") && !session.admin && (
-          <AnnouncementPopup userId={session.userId} role={session.role} />
-        )}
-
-        {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
-          <ResumeBar userId={session.userId} />
-        )}
-        </div>
-      </SessionContext.Provider>
+            {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
+              <ResumeBar userId={session.userId} />
+            )}
+          </div>
+        </SessionContext.Provider>
+      )}
     </>
   );
 }

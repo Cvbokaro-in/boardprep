@@ -393,26 +393,41 @@ body:has(.arc) .bg-doodles { display: none; }
 }
 /* diagonal GlareHover sweep matching student dashboard */
 .arc-card::before,
-.arc-steps3 li::before,
+.arc-step-card::before,
 .arc-school-card::before {
   content: "";
   position: absolute;
   inset: -40%;
   pointer-events: none;
   z-index: 2;
-  background: linear-gradient(115deg, transparent 40%, rgba(246, 231, 214, 0.14) 50%, transparent 60%);
+  background: linear-gradient(115deg, transparent 42%, var(--arc-hover-sheen) 50%, transparent 58%);
   transform: translateX(-110%);
-  transition: transform 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.58s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.arc-card::after,
+.arc-step-card::after,
+.arc-school-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0;
+  background: radial-gradient(210px circle at var(--arc-hx, 50%) var(--arc-hy, 50%), var(--arc-hover-glow), transparent 70%);
+  transition: opacity 0.28s ease;
 }
 .arc-card:hover {
-  transform: translateY(-6px) scale(1.018);
-  border-color: rgba(234, 90, 21, 0.62);
-  box-shadow: 0 24px 40px -18px rgba(0, 0, 0, 0.85), 0 0 28px -8px rgba(234, 90, 21, 0.34), inset 0 1px 0 rgba(233, 188, 141, 0.24);
+  transform: translateY(-3px) scale(1.008);
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 .arc-card:hover::before,
-.arc-steps3 li:hover::before,
+.arc-steps3 li:hover .arc-step-card::before,
 .arc-school-card:hover::before { transform: translateX(110%); }
-.arc-card:active { transform: translateY(-2px) scale(0.995); }
+.arc-card:hover::after,
+.arc-steps3 li:hover .arc-step-card::after,
+.arc-school-card:hover::after { opacity: 1; }
+.arc-card:active { transform: translateY(-1px) scale(0.995); }
 
 .arc-viz {
   position: relative;
@@ -484,6 +499,11 @@ body:has(.arc) .bg-doodles { display: none; }
 .arc-steps3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.15rem; }
 .arc-steps3 li {
   position: relative;
+  display: flex;
+}
+.arc-step-card {
+  position: relative;
+  flex: 1;
   overflow: hidden;
   padding: 1.55rem;
   border-radius: 1.35rem;
@@ -492,10 +512,10 @@ body:has(.arc) .bg-doodles { display: none; }
   box-shadow: 0 8px 22px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(233, 188, 141, 0.14);
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, box-shadow 0.28s ease;
 }
-.arc-steps3 li:hover {
-  transform: translateY(-6px) scale(1.022);
-  border-color: rgba(234, 90, 21, 0.62);
-  box-shadow: 0 22px 36px -18px rgba(0, 0, 0, 0.85), 0 0 24px -8px rgba(234, 90, 21, 0.3);
+.arc-steps3 li:hover .arc-step-card {
+  transform: translateY(-3px) scale(1.01);
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 .arc-steps3 li:hover .arc-num {
   background: var(--ember);
@@ -576,9 +596,9 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, box-shadow 0.28s ease;
 }
 .arc-school-card:hover {
-  transform: translateY(-5px) scale(1.012);
-  border-color: rgba(234, 90, 21, 0.58);
-  box-shadow: 0 24px 40px -18px rgba(0, 0, 0, 0.85), 0 0 26px -8px rgba(234, 90, 21, 0.3);
+  transform: translateY(-3px) scale(1.006);
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 .arc-school-card img {
   flex: none;
@@ -650,13 +670,13 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: opacity 0.5s ease, transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .arc-aura-wide {
-  width: min(840px, 125vw);
+  width: min(580px, 92vw);
   background: radial-gradient(circle, var(--arc-aura-wide) 0%, transparent 68%);
 }
 .arc-aura-core {
-  width: min(360px, 72vw);
-  background: radial-gradient(circle, var(--arc-aura-core) 0%, transparent 72%);
-  transition: opacity 0.35s ease, transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: min(240px, 50vw);
+  background: radial-gradient(circle, var(--arc-aura-core) 0%, transparent 70%);
+  transition: opacity 0.3s ease, transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .arc-field.is-active .arc-aura {
   opacity: 1;
@@ -688,7 +708,7 @@ html[data-lite="1"] .arc-field { display: none; }
 /* touch devices & reduced motion */
 @media (hover: none) {
   .arc-pill:hover, .arc-ghost:hover, .arc-meet:hover, .arc-badge:hover,
-  .arc-card:hover, .arc-steps3 li:hover, .arc-chai li:hover,
+  .arc-card:hover, .arc-steps3 li:hover .arc-step-card, .arc-chai li:hover,
   .arc-school-card:hover, .arc-cta-card:hover, .arc-app:hover {
     transform: none;
   }
@@ -697,8 +717,8 @@ html[data-lite="1"] .arc-field { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .arc.fx [data-arc] { opacity: 1; translate: none; animation: none; transition: none; }
   .arc-pill, .arc-pill::after, .arc-ghost, .arc-badge, .arc-badge::after,
-  .arc-card, .arc-card::before, .arc-steps3 li, .arc-steps3 li::before,
-  .arc-school-card, .arc-school-card::before, .arc-chai li, .arc-app,
+  .arc-card, .arc-card::before, .arc-card::after, .arc-step-card, .arc-step-card::before, .arc-step-card::after,
+  .arc-school-card, .arc-school-card::before, .arc-school-card::after, .arc-chai li, .arc-app,
   .arc-viz.shot img, .arc-app-shot img { transition: none; }
   .arc-brand:hover .logo-lockup, .arc-steps3 li:hover .arc-num,
   .kl-cup, .kl-glow, .kl-steam path, .kl-foam { animation: none; }
@@ -718,8 +738,13 @@ html[data-lite="1"] .arc-field { display: none; }
   --toggle-hover-ink: #ffb169;
   --toggle-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
   --toggle-blob: rgba(234, 90, 21, 0.35);
-  --arc-aura-wide: rgba(234, 90, 21, 0.28);
-  --arc-aura-core: rgba(255, 140, 70, 0.4);
+  --arc-block-rgb: 255, 125, 66;
+  --arc-aura-wide: rgba(234, 90, 21, 0.2);
+  --arc-aura-core: rgba(255, 140, 70, 0.28);
+  --arc-hover-glow: rgba(255, 138, 76, 0.14);
+  --arc-hover-sheen: rgba(246, 231, 214, 0.1);
+  --arc-hover-border: rgba(234, 90, 21, 0.48);
+  --arc-hover-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.8), 0 0 18px -8px rgba(234, 90, 21, 0.24), inset 0 1px 0 rgba(233, 188, 141, 0.2);
 }
 
 :root[data-theme="light"] .arc {
@@ -748,8 +773,13 @@ html[data-lite="1"] .arc-field { display: none; }
   --toggle-hover-ink: #f1601f;
   --toggle-shadow: 0 8px 24px -12px rgba(12, 12, 13, 0.25);
   --toggle-blob: rgba(241, 96, 31, 0.22);
-  --arc-aura-wide: rgba(255, 143, 87, 0.5);
-  --arc-aura-core: rgba(241, 96, 31, 0.38);
+  --arc-block-rgb: 241, 96, 31;
+  --arc-aura-wide: rgba(255, 143, 87, 0.32);
+  --arc-aura-core: rgba(241, 96, 31, 0.22);
+  --arc-hover-glow: rgba(241, 96, 31, 0.08);
+  --arc-hover-sheen: rgba(255, 255, 255, 0.5);
+  --arc-hover-border: rgba(241, 96, 31, 0.34);
+  --arc-hover-shadow: 0 12px 24px -14px rgba(12, 12, 13, 0.18), 0 0 16px -8px rgba(241, 96, 31, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   background: #ffffff;
   color: var(--ink);
 }
@@ -910,14 +940,9 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(12, 12, 13, 0.04), 0 10px 28px -14px rgba(12, 12, 13, 0.18);
 }
-:root[data-theme="light"] .arc-card::before,
-:root[data-theme="light"] .arc-steps3 li::before,
-:root[data-theme="light"] .arc-school-card::before {
-  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.68) 50%, transparent 60%);
-}
 :root[data-theme="light"] .arc-card:hover {
-  border-color: rgba(241, 96, 31, 0.42);
-  box-shadow: 0 18px 36px -18px rgba(12, 12, 13, 0.28), 0 0 26px -10px rgba(241, 96, 31, 0.22);
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 :root[data-theme="light"] .arc-viz {
   background: #f5f4f1;
@@ -939,14 +964,14 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   color: var(--sand);
   border-color: rgba(241, 96, 31, 0.22);
 }
-:root[data-theme="light"] .arc-steps3 li {
+:root[data-theme="light"] .arc-step-card {
   border-color: var(--line);
   background: #ffffff;
   box-shadow: 0 1px 2px rgba(12, 12, 13, 0.04), 0 10px 28px -14px rgba(12, 12, 13, 0.18);
 }
-:root[data-theme="light"] .arc-steps3 li:hover {
-  border-color: rgba(241, 96, 31, 0.42);
-  box-shadow: 0 18px 36px -18px rgba(12, 12, 13, 0.28), 0 0 24px -10px rgba(241, 96, 31, 0.2);
+:root[data-theme="light"] .arc-steps3 li:hover .arc-step-card {
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 :root[data-theme="light"] .arc-steps3 li:hover .arc-num {
   background: var(--ember);
@@ -985,8 +1010,8 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   box-shadow: 0 1px 2px rgba(12, 12, 13, 0.04), 0 14px 30px -18px rgba(12, 12, 13, 0.2);
 }
 :root[data-theme="light"] .arc-school-card:hover {
-  border-color: rgba(241, 96, 31, 0.4);
-  box-shadow: 0 22px 38px -20px rgba(12, 12, 13, 0.26), 0 0 26px -10px rgba(241, 96, 31, 0.18);
+  border-color: var(--arc-hover-border);
+  box-shadow: var(--arc-hover-shadow);
 }
 
 /* closing call to action: stays ember orange in both themes, matching the dark theme */

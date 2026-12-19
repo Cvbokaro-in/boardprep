@@ -73,8 +73,9 @@ export default function LoginForm() {
       <label className="field">
         <span className="sr-only">Email address</span>
         <input
-          className="input"
-          type="text"
+          className="input auth-input"
+          name="email"
+          type="email"
           inputMode="email"
           autoComplete="email"
           placeholder="Email, like name@school.com"
@@ -97,7 +98,8 @@ export default function LoginForm() {
       <label className="field">
         <span className="sr-only">School registration number / Employee ID</span>
         <input
-          className="input"
+          className="input auth-input"
+          name="regNo"
           type="text"
           autoComplete="off"
           placeholder="Reg. no. / Emp. ID"
@@ -122,8 +124,8 @@ export default function LoginForm() {
         label={busy ? "Checking" : "Send code"}
         disabled={busy}
         cornerRadius={14}
-        fillColor="#000000"
-        labelColor="#ffffff"
+        fillColor="var(--auth-btn-bg, #0d0c0b)"
+        labelColor="var(--auth-btn-ink, #ffffff)"
       />
 
       <div className="auth-foot">

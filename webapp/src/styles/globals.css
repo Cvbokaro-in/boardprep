@@ -8,6 +8,8 @@
 
 html {
   color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
   max-width: 100%;
   overflow-x: hidden;
 }
@@ -148,6 +150,18 @@ ul { margin: 0; padding: 0; list-style: none; }
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible { border-color: var(--blue); }
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus,
+.input:-webkit-autofill:active,
+.input:autofill {
+  -webkit-text-fill-color: var(--input-ink, var(--ink));
+  color: var(--input-ink, var(--ink));
+  caret-color: var(--input-ink, var(--ink));
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg, var(--bg)) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg, var(--bg)) inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
 .error { color: var(--copper); font-size: 0.85rem; margin: 0.5rem 0 0; }
 .notice {
   border: 1px solid var(--line);
@@ -931,18 +945,18 @@ body::after {
 }
 
 /* ---------- cards rise over the page on hover, with a ReactBits Star Border light running round the frame ---------- */
-.star-border.offer-frame { display: block; width: 100%; padding: 4px; margin: 0; background: none; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.offer-frame > .rb-box { display: block; }
+.star-border.offer-frame { display: block; width: 100%; padding: 4px; margin: 0; background: none; }
+.offer-frame > .rb-box { display: block; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .offer:hover { transform: none; }
 .has-doodle:hover .doodle { transform: scale(1.08) rotate(-4deg); }
 .offer:hover .chev { transform: translateX(4px); }
 @media (hover: hover) {
-  .offer-frame:hover, .offer-frame:focus-within { transform: translateY(-6px) scale(1.035); z-index: 5; }
-  .offer-frame:hover, .offer-frame:focus-within { --star-border-track: color-mix(in srgb, var(--yellow) 60%, transparent) !important; }
-  .offer-frame:hover .offer { box-shadow: 0 22px 34px -18px color-mix(in srgb, var(--navy-deep) 70%, transparent); }
+  .offer-frame:hover, .offer-frame:focus-within { z-index: 5; --star-border-track: var(--hover-border, color-mix(in srgb, var(--yellow) 48%, transparent)) !important; }
+  .offer-frame:hover > .rb-box, .offer-frame:focus-within > .rb-box { transform: translateY(var(--hover-lift, -3px)) scale(var(--hover-scale, 1.012)); }
+  .offer-frame:hover .offer { box-shadow: var(--hover-shadow); }
 }
-.offer-frame:active { transform: scale(0.985); }
-@media (prefers-reduced-motion: reduce) { .offer-frame, .offer-frame:hover, .offer-frame:active { transform: none; } }
+.offer-frame:active > .rb-box { transform: scale(0.985); }
+@media (prefers-reduced-motion: reduce) { .offer-frame > .rb-box, .offer-frame:hover > .rb-box, .offer-frame:active > .rb-box { transform: none; } }
 
 /* ---------- screen sizes: phones keep tight gutters, big screens get a wider page and slightly larger type ---------- */
 @media (min-width: 1400px) { .main, .wrap { max-width: 1240px; } }

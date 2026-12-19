@@ -1,33 +1,61 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
+import {
+  THEME_CHANGE_EVENT,
+  THEME_STORAGE_KEY,
+  applyTheme,
+  getSavedTheme,
+  resolveTheme,
+} from "@/lib/theme";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /*
- * Public pages (sign-in, code entry, terms, privacy) stay light, whatever theme was chosen last, so nothing is hard
- * to read there. The landing page has its own light/dark button and keeps the saved choice. Inside the app the saved
- * choice applies as well. The first script in the page head does the same thing before the first paint; this keeps it
- * right when moving between pages without a reload.
+ * Keeps document.documentElement.dataset.theme and colorScheme unified across every route
+ * (landing, login, verify-otp, team, and signed-in panels): saved preference first, OS/system
+ * prefers-color-scheme fallback when none is stored.
  */
-export const isPublicPath = (p: string) =>
-  ["/login", "/verify-otp", "/terms", "/privacy"].some((x) => p === x || p.startsWith(`${x}/`));
-
-export const isTeamPath = (p: string) => p === "/team" || p.startsWith("/team/");
-
 export default function ThemeGate() {
   const path = usePathname() ?? "/";
-  useEffect(() => {
-    let saved: string | null = null;
-    try {
-      saved = localStorage.getItem("boardprep.theme");
-    } catch {
-      /* no saved choice */
-    }
-    if (isTeamPath(path)) {
-      document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
-    } else {
-      document.documentElement.dataset.theme = !isPublicPath(path) && saved === "dark" ? "dark" : "light";
-    }
+
+  useIsomorphicLayoutEffect(() => {
+    applyTheme(resolveTheme());
   }, [path]);
+
+  useEffect(() => {
+    const syncFromSource = () => {
+      applyTheme(resolveTheme());
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === THEME_STORAGE_KEY) {
+        syncFromSource();
+      }
+    };
+
+    const mql = typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+
+    const onSystemChange = () => {
+      // Only track OS theme live when the user has not explicitly saved a preference.
+      if (getSavedTheme() === null) {
+        syncFromSource();
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    document.addEventListener(THEME_CHANGE_EVENT, syncFromSource);
+    mql?.addEventListener("change", onSystemChange);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener(THEME_CHANGE_EVENT, syncFromSource);
+      mql?.removeEventListener("change", onSystemChange);
+    };
+  }, []);
+
   return null;
 }
