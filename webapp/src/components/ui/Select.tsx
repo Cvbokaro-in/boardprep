@@ -139,6 +139,19 @@ export default function Select({
 
   useLayoutEffect(() => {
     if (!open) return;
+    // While scrolling, move the menu directly instead of rendering again for every scroll event.
+    let frame = 0;
+    const follow = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const r = triggerRef.current?.getBoundingClientRect();
+        const menu = menuRef.current;
+        if (!r || !menu) return;
+        menu.style.left = `${r.left}px`;
+        if (menu.classList.contains("is-up")) menu.style.bottom = `${window.innerHeight - r.top + 6}px`;
+        else menu.style.top = `${r.bottom + 6}px`;
+      });
+    };
     const onMove = () => place();
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
@@ -146,11 +159,12 @@ export default function Select({
       setOpen(false);
     };
     window.addEventListener("resize", onMove);
-    window.addEventListener("scroll", onMove, true);
+    window.addEventListener("scroll", follow, true);
     document.addEventListener("pointerdown", onDown, true);
     return () => {
       window.removeEventListener("resize", onMove);
-      window.removeEventListener("scroll", onMove, true);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", follow, true);
       document.removeEventListener("pointerdown", onDown, true);
     };
   }, [open, place]);

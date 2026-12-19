@@ -1,3 +1,4 @@
+import "server-only";
 import { backendSupabaseConfigured, getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { requireAdminAccess } from "./adminUsers";

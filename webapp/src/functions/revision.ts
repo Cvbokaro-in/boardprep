@@ -1,3 +1,4 @@
+import "server-only";
 import { recordStudyActivity } from "../services/activityService";
 import { hasAdminSession } from "../config/adminKey";
 import {
@@ -7,7 +8,7 @@ import {
   supabaseIsConfigured,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
-import { asObject, fail, ok, okPublicRead, toResponse, type BackendRequest, type BackendResponse } from "./http";
+import { asObject, fail, ok, okPrivateRead, requireSignedIn, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { RevisionService, verifyStreamQuery } from "../services/revisionService";
 
 /** Literal tokens the local 009 demo session sends as its bearer token. */
@@ -78,6 +79,7 @@ export async function requireRevisionViewer(req: BackendRequest): Promise<{ user
 export async function handleRevisionSheets(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method === "GET") {
+      await requireSignedIn(req);
       const rawClass = req.query?.classLevel ? Number(req.query.classLevel) : undefined;
       const classLevel = rawClass === 10 || rawClass === 12 ? rawClass : undefined;
       const subjectId = req.query?.subjectId?.trim() || undefined;
@@ -90,7 +92,7 @@ export async function handleRevisionSheets(req: BackendRequest): Promise<Backend
         subjectSlug,
         chapterSlug,
       });
-      return okPublicRead({ sheets });
+      return okPrivateRead({ sheets });
     }
 
     if (req.method === "POST") {

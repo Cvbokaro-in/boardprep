@@ -171,7 +171,8 @@ async function fetchRevisionSheetsUncached(filters?: {
     if (filters?.classLevel) params.set("classLevel", String(filters.classLevel));
     if (filters?.subjectId) params.set("subjectId", filters.subjectId);
     const qs = params.toString();
-    const res = await fetch(qs ? `/api/revision?${qs}` : "/api/revision");
+    const token = await getAccessToken();
+    const res = await fetch(qs ? `/api/revision?${qs}` : "/api/revision", token ? { headers: { Authorization: `Bearer ${token}` } } : {});
     if (res.ok) {
       const json = (await res.json().catch(() => ({}))) as { sheets?: RevisionSheetItem[] };
       if (Array.isArray(json.sheets)) {

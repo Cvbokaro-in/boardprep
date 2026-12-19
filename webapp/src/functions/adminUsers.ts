@@ -1,3 +1,4 @@
+import "server-only";
 import { cleanReason, MIN_REASON_LENGTH } from "../config/suspension";
 import { applySuspension } from "./suspension";
 import type { User } from "@supabase/supabase-js";
@@ -15,6 +16,7 @@ import {
   asObject,
   fail,
   ok,
+  requireId,
   toResponse,
   type BackendRequest,
   type BackendResponse,
@@ -1338,7 +1340,7 @@ export async function handleAdminUsers(
 
     if (method === "PATCH" || method === "PUT") {
       const id = String(body.id ?? body.userId ?? req.query?.id ?? "").trim();
-      if (!id) return fail(400, "User ID is required.");
+      requireId(id, "user id");
 
       const rawRole = body.role !== undefined ? String(body.role).trim() : undefined;
       const role =
@@ -1434,9 +1436,7 @@ export async function handleAdminUsers(
           ""
       ).trim();
 
-      if (!userId) {
-        return fail(400, "User ID is required.");
-      }
+      requireId(userId, "user id");
 
       if (action === "reset_progress") {
         const res = await resetUserProgress(userId);

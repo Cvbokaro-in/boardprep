@@ -1,4 +1,6 @@
-import { bearerToken, HttpError, verifyStudentToken, type VerifiedUser } from "../config/supabaseAdmin";
+import "server-only";
+import { hasAdminSession } from "../config/adminKey";
+import { backendSupabaseConfigured, bearerToken, HttpError, verifyStudentToken, type VerifiedUser } from "../config/supabaseAdmin";
 
 /** Framework-free request/response shapes so handlers can be called from Next.js routes or tests. */
 export type BackendRequest = {
@@ -15,11 +17,8 @@ export type BackendResponse = {
   headers?: Record<string, string>;
 };
 
-export const PRIVATE_READ_CACHE_CONTROL =
-  "private, max-age=15, stale-while-revalidate=60";
-
-export const PUBLIC_SHARED_CACHE_CONTROL =
-  "public, s-maxage=60, stale-while-revalidate=300";
+/** Anything about a signed-in person. Never kept by a proxy, or by the browser of a shared computer after signing out. */
+export const PRIVATE_READ_CACHE_CONTROL = "private, no-store";
 
 export const ok = (
   body: unknown,
@@ -33,7 +32,7 @@ export const ok = (
   ...(headers ? { headers } : {}),
 });
 
-/** Attaches `Cache-Control: private, max-age=15, stale-while-revalidate=60` for user-specific read endpoints. */
+/** Attaches `Cache-Control: private, no-store` for user-specific read endpoints. */
 export const okPrivateRead = (
   body: unknown,
   status = 200,
@@ -44,33 +43,6 @@ export const okPrivateRead = (
     ...(headers ?? {}),
   });
 
-/** Attaches `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` for shared read-heavy endpoints. */
-export const okPublicRead = (
-  body: unknown,
-  status = 200,
-  headers?: Record<string, string>
-): BackendResponse =>
-  ok(body, status, PUBLIC_SHARED_CACHE_CONTROL, {
-    "Cache-Control": PUBLIC_SHARED_CACHE_CONTROL,
-    ...(headers ?? {}),
-  });
-
-export const withCacheControl = (
-  res: BackendResponse,
-  mode: "private" | "public"
-): BackendResponse => {
-  const value =
-    mode === "public" ? PUBLIC_SHARED_CACHE_CONTROL : PRIVATE_READ_CACHE_CONTROL;
-  return {
-    ...res,
-    cacheControl: value,
-    headers: {
-      ...(res.headers ?? {}),
-      "Cache-Control": value,
-    },
-  };
-};
-
 export const fail = (status: number, error: string): BackendResponse => ({
   status,
   body: { error },
@@ -79,6 +51,23 @@ export const fail = (status: number, error: string): BackendResponse => ({
 
 export function authenticate(req: BackendRequest): Promise<VerifiedUser> {
   return verifyStudentToken(bearerToken(req.headers["authorization"]));
+}
+
+/**
+ * School content (notices, papers, test names, the daily question) is for signed-in people only. Throws 401 or 403 otherwise.
+ * Without a database (offline local use) there is nobody to check against.
+ */
+export async function requireSignedIn(req: BackendRequest): Promise<void> {
+  if (!backendSupabaseConfigured || hasAdminSession(req.headers["cookie"])) return;
+  await authenticate(req);
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Checks an id before it goes anywhere near a query. */
+export function requireId(value: unknown, name = "id"): string {
+  const id = typeof value === "string" ? value.trim() : "";
+  if (!UUID.test(id)) throw new HttpError(400, `A valid ${name} is required.`);
+  return id;
 }
 
 export function asObject(body: unknown): Record<string, unknown> {

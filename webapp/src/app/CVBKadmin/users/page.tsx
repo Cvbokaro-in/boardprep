@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ALL_SUBJECT_NAMES } from "@/lib/subjects";
 import TeacherClasses from "@/components/admin/TeacherClasses";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -7,9 +8,11 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
-import SuspendDialog from "@/components/SuspendDialog";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+
+/* Opened rarely, so its code is fetched the first time it is needed. */
+const SuspendDialog = dynamic(() => import("@/components/SuspendDialog"), { ssr: false });
 
 type UserRole = "student" | "teacher" | "admin";
 

@@ -1,3 +1,4 @@
+import "server-only";
 import {
   getSupabaseAdmin,
   HttpError,
@@ -13,6 +14,7 @@ import {
   resolveDoubt,
   discardDoubt,
   memoryDoubts,
+  isUuid,
   type DoubtStatus,
 } from "../services/doubtService";
 import { RATE_LIMIT_MAX } from "../services/tutorService";
@@ -135,8 +137,6 @@ export async function requireTeacherOrAdmin(
 
 const COLUMNS =
   "id, student_id, class_level, subject_id, text, status, answer, answered_by, created_at, answered_at";
-const isIdValid = (s: unknown): s is string =>
-  typeof s === "string" && s.trim().length > 0;
 
 function computeIsOverdue(status: string, createdAtMs: number): boolean {
   const isPending = status === "open" || status === "pending";
@@ -489,7 +489,7 @@ export async function handleAdminDoubts(
     if (method === "PATCH" || method === "PUT") {
       const body = asObject(req.body);
       const id = typeof body.id === "string" ? body.id.trim() : "";
-      if (!isIdValid(id)) return fail(400, "Doubt id is not valid.");
+      if (!isUuid(id)) return fail(400, "Doubt id is not valid.");
 
       const isDiscard =
         body.action === "discard" || body.status === "discarded";
@@ -575,7 +575,7 @@ export async function handleAdminDoubts(
       const id = String(
         body.id ?? req.query?.id ?? ""
       ).trim();
-      if (!isIdValid(id)) return fail(400, "Doubt id is not valid.");
+      if (!isUuid(id)) return fail(400, "Doubt id is not valid.");
 
       const isPermanent =
         body.action === "delete" ||

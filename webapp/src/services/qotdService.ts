@@ -1,3 +1,4 @@
+import "server-only";
 import { fenceStudentAnswer, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";

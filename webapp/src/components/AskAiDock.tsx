@@ -36,6 +36,7 @@ export default function AskAiDock() {
   const [pending, setPending] = useState<{ id: number; text: string } | null>(null);
   const [picked, setPicked] = useState<{ text: string; x: number; y: number } | null>(null);
   const chip = useRef<{ range: Range; text: string } | null>(null);
+  const chipButton = useRef<HTMLButtonElement>(null);
 
   const isAdmin = session.role === "admin" || Boolean(session.admin);
   const isAdminAssistant = isAdmin && path.startsWith("/CVBKadmin");
@@ -87,7 +88,15 @@ export default function AskAiDock() {
       }
       const x = Math.min(Math.max(r.left + r.width / 2, 80), window.innerWidth - 80);
       const y = r.top < 70 ? r.bottom + 54 : r.top - 10;
-      setPicked({ text, x, y: Math.min(y, viewBottom - 8) });
+      const top = Math.min(y, viewBottom - 8);
+      // Already on screen for this text: move it directly instead of rendering again on every scroll frame.
+      const button = chipButton.current;
+      if (button && button.dataset.text === text) {
+        button.style.left = `${x}px`;
+        button.style.top = `${top}px`;
+        return;
+      }
+      setPicked({ text, x, y: top });
     };
 
     const check = () => {
@@ -156,7 +165,7 @@ export default function AskAiDock() {
   return (
     <>
       {picked && !open && (
-        <button type="button" className="ask-chip" style={{ left: picked.x, top: picked.y }} onMouseDown={(e) => e.preventDefault()} onClick={() => ask(picked.text)}>
+        <button ref={chipButton} data-text={picked.text} type="button" className="ask-chip" style={{ left: picked.x, top: picked.y }} onMouseDown={(e) => e.preventDefault()} onClick={() => ask(picked.text)}>
           Ask AI about this
         </button>
       )}

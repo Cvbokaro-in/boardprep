@@ -1,8 +1,11 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiCall, ApiError } from "@/lib/apiAuth";
-import SuspendDialog from "@/components/SuspendDialog";
+
+/* Opened rarely, so its code is fetched the first time it is needed. */
+const SuspendDialog = dynamic(() => import("@/components/SuspendDialog"), { ssr: false });
 
 type Student = {
   id: string;

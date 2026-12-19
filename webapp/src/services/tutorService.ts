@@ -1,3 +1,4 @@
+import "server-only";
 import { geminiInlinePart, type AiAttachment } from "./aiFiles";
 import { backendSupabaseConfigured, getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";

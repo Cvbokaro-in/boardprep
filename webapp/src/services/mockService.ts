@@ -1,3 +1,4 @@
+import "server-only";
 import { clampAnswer, fenceStudentAnswer, MAX_ANSWERS_PER_SUBMISSION, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";

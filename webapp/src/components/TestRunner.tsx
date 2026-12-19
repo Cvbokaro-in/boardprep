@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
-import { questionById, subjectById, testMarks } from "@/data/content";
+import { subjectById, testMarks } from "@/data/contentMeta";
 import { saveAttempt } from "@/lib/store";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/progress";
 import { getLocalCustomMockById, submitMockTest } from "@/lib/mocks";
@@ -42,8 +42,7 @@ export default function TestRunner({ test }: { test: Test }) {
   const baseQs =
     test.questions && test.questions.length > 0
       ? test.questions
-      : localCustom?.fullQuestions ??
-        test.questionIds.map(questionById).filter((q): q is Question => Boolean(q));
+      : localCustom?.fullQuestions ?? []; // fetchMockById has already filled in a built-in test's questions
 
   // The order questions are shown in. It starts as the teacher's order and is reshuffled when fullscreen is left.
   const [order, setOrder] = useState<string[] | null>(null);

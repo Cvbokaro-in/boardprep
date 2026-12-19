@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,7 +26,10 @@ import {
 import type { Test } from "@/lib/types";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import ScanAnswerDialog, { type AnswerAskItem, type GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
+import type { AnswerAskItem, GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
+
+/* Opened rarely, so its code is fetched the first time it is needed. */
+const ScanAnswerDialog = dynamic(() => import("@/components/teacher/ScanAnswerDialog"), { ssr: false });
 
 type DraftQuestion = {
   uid: string;

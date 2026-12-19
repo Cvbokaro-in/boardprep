@@ -1,3 +1,4 @@
+import "server-only";
 import { getSupabaseAdmin, HttpError, backendSupabaseConfigured } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
 
@@ -67,7 +68,6 @@ export function toDoubtRecord(r: Row): DoubtRecord {
 }
 
 const COLUMNS = "id, student_id, class_level, subject_id, text, status, answer, answered_by, created_at, answered_at";
-const isIdValid = (s: unknown): s is string => typeof s === "string" && s.trim().length > 0;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isUuid(val: unknown): val is string {
@@ -178,7 +178,7 @@ export async function deleteDoubt(
   id: unknown,
   role: string = "student"
 ): Promise<DoubtRecord[]> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }
@@ -198,7 +198,7 @@ export async function deleteDoubt(
 
 /** Answer & Resolve a doubt. Sets status to 'resolved', stores answer, responder ID and answered_at timestamp. */
 export async function resolveDoubt(responderId: string, id: unknown, answer: string): Promise<DoubtRecord> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }
@@ -223,7 +223,7 @@ export async function resolveDoubt(responderId: string, id: unknown, answer: str
 
 /** Discard / Dismiss a spam or invalid doubt. Sets status to 'discarded'. */
 export async function discardDoubt(responderId: string, id: unknown, reason?: string): Promise<DoubtRecord> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }

@@ -1,5 +1,8 @@
+import "server-only";
 import { backendSupabaseConfigured, bearerToken, getSupabaseAdmin, HttpError, verifyStudentToken } from "../config/supabaseAdmin";
 import { cleanReason, MIN_REASON_LENGTH, type SuspensionInfo } from "../config/suspension";
+import { clientIp } from "../lib/clientIp";
+import { hashKey, rateLimit } from "../lib/rateLimit";
 import { serverCache } from "../lib/serverCache";
 import { requireTeacherOrAdmin } from "./adminDoubts";
 import { fetchAll } from "./leaderboard";
@@ -88,16 +91,15 @@ async function statusByDetails(email: string, regNo: string): Promise<Suspension
   return toInfo((res.data as ProfileRow[] | null)?.[0]);
 }
 
-// --- a small per-address limit on the public lookup, so it cannot be used to guess accounts quickly ---
-const lookups = new Map<string, number[]>();
-function limitLookups(ip: string) {
-  const now = Date.now();
-  const recent = (lookups.get(ip) ?? []).filter((t) => now - t < 10 * 60_000);
-  if (recent.length >= 20) throw new HttpError(429, "Too many tries. Please wait a few minutes.");
-  lookups.set(ip, [...recent, now]);
-  if (lookups.size > 5000) lookups.clear();
+/** A limit on the public lookup, so it cannot be used to guess accounts. Per email it is strict; per address it allows a whole school. */
+async function limitLookups(req: BackendRequest, email: string) {
+  const ip = clientIp(new Headers(Object.entries(req.headers).filter((h): h is [string, string] => typeof h[1] === "string")));
+  const checks = await Promise.all([
+    rateLimit(`lookup:email:${hashKey(email.trim().toLowerCase())}`, 10, 10 * 60),
+    rateLimit(`lookup:ip:${ip}`, 600, 10 * 60),
+  ]);
+  if (checks.some((c) => !c.ok)) throw new HttpError(429, "Too many tries. Please wait a few minutes.");
 }
-const addressOf = (req: BackendRequest) => (req.headers["x-real-ip"] || req.headers["x-forwarded-for"]?.split(",")[0] || "unknown").trim();
 
 // --- who may suspend whom ---
 async function teacherClassLabels(userId: string): Promise<Set<string> | null> {
@@ -156,7 +158,7 @@ export async function handleSuspension(req: BackendRequest): Promise<BackendResp
 
     const email = req.query?.email ?? "";
     const regNo = req.query?.regNo ?? "";
-    limitLookups(addressOf(req));
+    await limitLookups(req, email);
     return ok(await statusByDetails(email, regNo), 200, "no-store");
   } catch (err) {
     return toResponse(err);

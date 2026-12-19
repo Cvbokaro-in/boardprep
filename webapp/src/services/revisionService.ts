@@ -1,3 +1,4 @@
+import "server-only";
 import { SUBJECTS_BY_CLASS } from "../lib/subjects";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";

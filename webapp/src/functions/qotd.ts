@@ -1,3 +1,4 @@
+import "server-only";
 import { clampAnswer, qotdAnswerLimiter } from "../services/aiSafety";
 import { backendSupabaseConfigured, HttpError } from "../config/supabaseAdmin";
 import { requireTeacherOrAdmin } from "./adminDoubts";
@@ -12,7 +13,7 @@ import {
   updateQotd,
   type QotdInput,
 } from "../services/qotdService";
-import { asObject, authenticate, fail, ok, okPrivateRead, okPublicRead, toResponse, type BackendRequest, type BackendResponse } from "./http";
+import { asObject, authenticate, fail, ok, okPrivateRead, requireId, requireSignedIn, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 export async function handleQotd(req: BackendRequest): Promise<BackendResponse> {
   try {
@@ -31,12 +32,14 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
           return okPrivateRead({ questions });
         }
 
+        await requireSignedIn(req);
         // Student view: filter by class level and date (defaults to today)
         const classLevel = req.query?.class;
         const date = req.query?.date || getTodayDateString();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(400, "Dates look like 2026-12-20.");
         const subject = req.query?.subject;
         const questions = await listActiveQotd({ classLevel, date, subject });
-        return okPublicRead({ questions, date });
+        return okPrivateRead({ questions, date });
       }
 
       case "POST": {
@@ -57,7 +60,7 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
           qotdAnswerLimiter.check(askerId);
           if (!qotdId) return fail(400, "Missing Question of the Day ID (qotdId).");
 
-          const evaluation = await evaluateQotdAnswer(qotdId, studentAnswer);
+          const evaluation = await evaluateQotdAnswer(requireId(qotdId, "question id"), studentAnswer);
           return ok(evaluation);
         }
 
@@ -117,7 +120,7 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
           patchInput.options = null;
         }
 
-        const question = await updateQotd(id, patchInput);
+        const question = await updateQotd(requireId(id, "question id"), patchInput);
         return ok({ question });
       }
 
@@ -126,7 +129,7 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
         const id = String(req.query?.id || body.id || "");
         if (!id) return fail(400, "Missing question id.");
 
-        await deleteQotd(id);
+        await deleteQotd(requireId(id, "question id"));
         return ok({ success: true, deletedId: id });
       }
 

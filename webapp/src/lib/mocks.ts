@@ -303,7 +303,8 @@ export async function fetchMocks(
     cacheKey,
     async () => {
       try {
-        const res = await fetchWithTimeout(url, {}, 3500);
+        const token = await getAccessToken();
+        const res = await fetchWithTimeout(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {}, 3500);
         const json = (await res.json().catch(() => ({}))) as {
           tests?: Test[];
           subjects?: Subject[];
