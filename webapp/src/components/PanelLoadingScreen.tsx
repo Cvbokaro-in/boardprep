@@ -8,7 +8,7 @@ import Logo from "@/components/Logo";
 import { apiCall } from "@/lib/apiAuth";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
-import { loadAllDoubts, loadMyDoubts } from "@/lib/doubts";
+import { loadAllDoubts, loadDoubts } from "@/lib/doubts";
 import { fetchMocks, fetchResults } from "@/lib/mocks";
 import { loadStudentSection } from "@/lib/profile";
 import { loadStudentQotd, loadTeacherQotd } from "@/lib/qotd";
@@ -120,7 +120,7 @@ function buildPreloadTasks(panel: PanelLoadingScreenProps["panel"]): Array<() =>
       () =>
         Promise.allSettled([
           loadStudentSection(session.userId),
-          loadMyDoubts(),
+          loadDoubts(session.userId),
           apiCall("/api/leaderboard", undefined, { ttlMs: 120 * 1000 }),
         ]),
     ];
