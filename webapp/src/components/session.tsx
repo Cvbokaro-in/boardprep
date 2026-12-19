@@ -14,7 +14,7 @@ import AvatarMenu from "@/components/AvatarMenu";
 import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
-import PanelLoadingScreen from "@/components/PanelLoadingScreen";
+import PanelLoadingScreen, { hasPostLoginFlag } from "@/components/PanelLoadingScreen";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -78,6 +78,9 @@ export default function AppShell({
 
   const [mounted, setMounted] = useState(false);
   const [session, setSession] = useState<AppSession | null>(null);
+  const [preloaderBlocking, setPreloaderBlocking] = useState<boolean>(() =>
+    typeof window !== "undefined" ? hasPostLoginFlag() : false
+  );
 
   useEffect(() => {
     if (!authIsLive) return;
@@ -181,8 +184,13 @@ export default function AppShell({
 
   return (
     <>
-      <PanelLoadingScreen panel={role} pathname={pathname} ready={isSessionReady} />
-      {!isSessionReady || !session ? (
+      <PanelLoadingScreen
+        panel={role}
+        pathname={pathname}
+        ready={isSessionReady}
+        onBlockingChange={setPreloaderBlocking}
+      />
+      {!isSessionReady || !session || preloaderBlocking ? (
         <div className="panel-hydration-shell" aria-busy="true" />
       ) : (
         <SessionContext.Provider value={session}>
