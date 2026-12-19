@@ -13,25 +13,25 @@ const features = [
   {
     title: "Real CBSE papers",
     desc: "Previous-year papers for Class 10 and 12, organized by year and subject, ready on any phone.",
-    img: "/landing/pyqs-preview.webp",
+    img: "pyqs",
     w: 1200,
     h: 750,
-    alt: "BoardPrep Previous-year papers screen showing CBSE year folders and Class 10 papers",
+    alt: "BoardPrep Previous-year papers screen showing CBSE year folders, the 2023 subjects and Class 10 papers",
     tag: "PYQs",
   },
   {
     title: "Timed mock tests",
     desc: "Full papers under exam conditions with a live countdown timer, marked the moment you submit.",
-    img: "/landing/mock-test-preview.webp",
+    img: "mock-test",
     w: 1200,
     h: 750,
-    alt: "BoardPrep full-screen timed mock test showing countdown timer, question palette, and MCQ card",
+    alt: "BoardPrep Mock tests screen with subject folders and the Science tests, each showing questions, marks and time",
     tag: "Exam mode",
   },
   {
     title: "Ask the AI tutor",
     desc: "Stuck on a concept or numerical? Open Ask AI from any screen and get step-by-step explanations.",
-    img: "/landing/ai-tutor-preview.webp",
+    img: "ai-tutor",
     w: 1517,
     h: 948,
     alt: "BoardPrep Ask AI tutor panel open over the Previous-year papers page, with a glowing particle orb and prompt bar",
@@ -40,7 +40,7 @@ const features = [
   {
     title: "Doubts, answered by teachers",
     desc: "Pick your subject, post where you got stuck, and your teacher replies right there—nothing gets lost.",
-    img: "/landing/doubts-preview.webp",
+    img: "doubts",
     w: 1200,
     h: 750,
     alt: "BoardPrep Doubts screen with subject selector pills and doubt submission form",
@@ -131,15 +131,20 @@ export default function HomePage() {
 
         <figure className="arc-app arc-wrap" aria-label="BoardPrep student study dashboard">
           <div className="arc-app-shot">
-            <Image
-              src="/landing/dashboard-preview.webp"
-              width={1890}
-              height={945}
-              quality={90}
-              priority
-              sizes="(max-width: 960px) 100vw, 1150px"
-              alt="BoardPrep student dashboard showing Question of the Day, practice cards, and Ask AI"
-            />
+            {(["dark", "light"] as const).map((t) => (
+              <Image
+                key={t}
+                className={`shot-${t}`}
+                src={`/landing/dashboard-preview-${t}.webp`}
+                width={1890}
+                height={945}
+                quality={90}
+                loading="eager"
+                fetchPriority="high"
+                sizes="(max-width: 960px) 100vw, 1150px"
+                alt="BoardPrep student dashboard showing Question of the Day, practice cards, and Ask AI"
+              />
+            ))}
           </div>
         </figure>
       </section>
@@ -155,14 +160,18 @@ export default function HomePage() {
             {features.map((f) => (
               <article key={f.title} className="arc-card" data-arc>
                 <div className="arc-viz shot">
-                  <Image
-                    src={f.img}
-                    width={f.w}
-                    height={f.h}
-                    quality={90}
-                    sizes="(max-width: 960px) 100vw, 640px"
-                    alt={f.alt}
-                  />
+                  {(["dark", "light"] as const).map((t) => (
+                    <Image
+                      key={t}
+                      className={`shot-${t}`}
+                      src={`/landing/${f.img}-preview-${t}.webp`}
+                      width={f.w}
+                      height={f.h}
+                      quality={90}
+                      sizes="(max-width: 960px) 100vw, 640px"
+                      alt={f.alt}
+                    />
+                  ))}
                 </div>
                 <div className="arc-card-foot">
                   <div>
