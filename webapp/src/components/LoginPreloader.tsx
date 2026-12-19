@@ -22,7 +22,7 @@ const EXIT_FADE_MS = 260;
 const LOGIN_PREFETCH_ROUTES = [
   "/verify-otp",
   "/student/dashboard",
-  "/proffesor",
+  "/teacher",
   "/CVBKadmin",
   "/",
 ];
