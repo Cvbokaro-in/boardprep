@@ -163,7 +163,6 @@ export async function fetchRevisionSheets(
     async () => fetchRevisionSheetsUncached(filters),
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );

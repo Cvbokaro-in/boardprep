@@ -170,6 +170,7 @@ function RevisionViewerContent() {
 
         {!loading && signedUrl && (
           <iframe
+            loading="lazy"
             src={signedUrl.startsWith("data:") ? signedUrl : `${signedUrl}#view=FitH`}
             style={{
               width: "100%",

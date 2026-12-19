@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Figtree } from "next/font/google";
+import localFont from "next/font/local";
 import OfflineGate from "@/components/OfflineGate";
 import EntryIntro from "@/components/EntryIntro";
 import RegisterSW from "@/components/RegisterSW";
@@ -15,11 +15,26 @@ import "@/styles/effects.css";
 import "@/styles/polish.css";
 import "@/styles/ask-dock.css";
 import "@/styles/intro-video.css";
+import "@/styles/panel-loader.css";
 import "@/styles/responsive.css";
 
-// Placeholder fonts until the Dx Brutalist heading font file is added to public/fonts.
-const heading = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-heading" });
-const body = Figtree({ subsets: ["latin"], variable: "--font-body" });
+const heading = localFont({
+  src: [
+    { path: "../../public/fonts/bricolage-latin-base.woff2", weight: "200 800" },
+    { path: "../../public/fonts/bricolage-latin.woff2", weight: "200 800" },
+    { path: "../../public/fonts/bricolage-latin-ext.woff2", weight: "200 800" },
+  ],
+  variable: "--font-heading",
+  display: "swap",
+});
+const body = localFont({
+  src: [
+    { path: "../../public/fonts/figtree-latin.woff2", weight: "300 900" },
+    { path: "../../public/fonts/figtree-latin-ext.woff2", weight: "300 900" },
+  ],
+  variable: "--font-body",
+  display: "swap",
+});
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -42,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="boardprep-theme"
           dangerouslySetInnerHTML={{
             __html:
-              "try{var P=location.pathname,pub=/^\\/(login|verify-otp|team|terms|privacy)(\\/|$)/.test(P),saved=localStorage.getItem('boardprep.theme');document.documentElement.dataset.theme=pub||saved!=='dark'?'light':'dark';var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
+              "try{var P=location.pathname,pub=/^\\/(login|verify-otp|terms|privacy)(\\/|$)/.test(P),isTeam=/^\\/team(\\/|$)/.test(P),saved=localStorage.getItem('boardprep.theme');document.documentElement.dataset.theme=isTeam?(saved==='light'?'light':'dark'):(pub||saved!=='dark'?'light':'dark');var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
           }}
         />
         <script

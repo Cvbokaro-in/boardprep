@@ -172,6 +172,7 @@ function ViewerContent() {
 
         {!loading && signedUrl && (
           <iframe
+            loading="lazy"
             src={`${signedUrl}#view=FitH`}
             style={{
               width: "100%",

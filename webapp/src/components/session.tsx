@@ -14,21 +14,7 @@ import AvatarMenu from "@/components/AvatarMenu";
 import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
-import LatticeLoader from "@/components/reactbits/LatticeLoader/LatticeLoader";
-
-/* Shows the spinner only if loading takes longer than a moment, so a quick page load has no splash at all. */
-function DelayedLoader() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setShow(true), 700);
-    return () => window.clearTimeout(t);
-  }, []);
-  return (
-    <div className="center-page" aria-busy="true">
-      {show && <LatticeLoader label="Loading" pattern="spiral" color="var(--yellow)" />}
-    </div>
-  );
-}
+import PanelLoadingScreen from "@/components/PanelLoadingScreen";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -170,15 +156,21 @@ export default function AppShell({
     };
   }, [role, pathname, router]);
 
-  if (!mounted || !session) {
-    return <DelayedLoader />;
-  }
+  const isSessionReady = mounted && Boolean(session);
 
   const logout = () => {
     cachedVerifiedSession = null;
     signOut();
     router.replace("/login");
   };
+
+  if (!isSessionReady || !session) {
+    return (
+      <>
+        <PanelLoadingScreen panel={role} pathname={pathname} ready={false} />
+      </>
+    );
+  }
 
   const isAdminUser = session.role === "admin" || Boolean(session.admin);
   const isTeacherUser = session.role === "teacher";
@@ -195,8 +187,10 @@ export default function AppShell({
     pathname === "/CVBKadmin";
 
   return (
-    <SessionContext.Provider value={session}>
-      <div className="app">
+    <>
+      <PanelLoadingScreen panel={role} pathname={pathname} ready />
+      <SessionContext.Provider value={session}>
+        <div className="app">
         <header className="topbar">
           <Link
             href={homeHref}
@@ -274,7 +268,8 @@ export default function AppShell({
         {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
           <ResumeBar userId={session.userId} />
         )}
-      </div>
-    </SessionContext.Provider>
+        </div>
+      </SessionContext.Provider>
+    </>
   );
 }

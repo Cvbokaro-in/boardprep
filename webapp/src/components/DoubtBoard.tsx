@@ -53,7 +53,9 @@ export default function DoubtBoard() {
 
     fetchDoubts(false);
 
-    const interval = setInterval(() => fetchDoubts(true), 60_000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") fetchDoubts(false);
+    }, 120_000);
     const onFocus = () => {
       if (document.visibilityState === "visible") fetchDoubts(false);
     };

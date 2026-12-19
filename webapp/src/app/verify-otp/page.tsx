@@ -51,6 +51,9 @@ export default function VerifyOtpPage() {
       return;
     }
     const session = getSession();
+    try {
+      sessionStorage.setItem("showPostLoginLoader", "true");
+    } catch {}
     router.replace(homeForRole(session?.role));
   }
 

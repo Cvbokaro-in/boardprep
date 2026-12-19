@@ -57,8 +57,8 @@ export default function TeacherHomePage() {
     ]);
 
     const interval = setInterval(() => {
-      if (!cancelled) void refreshDoubts(true);
-    }, 60_000);
+      if (!cancelled && document.visibilityState === "visible") void refreshDoubts(false);
+    }, 120_000);
 
     let channel: any = null;
     if (supabaseConfigured) {

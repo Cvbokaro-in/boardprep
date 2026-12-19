@@ -120,7 +120,6 @@ export async function loadStudentQotd(
       },
       {
         ttlMs: 180 * 1000,
-        staleTtlMs: 30 * 60 * 1000,
         onUpdate,
       }
     );
@@ -161,7 +160,6 @@ export async function loadTeacherQotd(
       },
       {
         ttlMs: 180 * 1000,
-        staleTtlMs: 30 * 60 * 1000,
         onUpdate,
       }
     );

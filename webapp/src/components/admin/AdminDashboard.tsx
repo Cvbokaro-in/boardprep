@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getAccessToken } from "@/lib/apiAuth";
+import { getCached, swrFetch } from "@/lib/clientCache";
 import Icon from "@/components/Icon";
 
 type DashboardMetrics = {
@@ -11,55 +12,88 @@ type DashboardMetrics = {
   dateUtc: string;
 };
 
+const ADMIN_METRICS_CACHE_KEY = "admin:dashboard:metrics";
+
+async function fetchAdminMetrics(): Promise<DashboardMetrics> {
+  const token = await getAccessToken();
+  const response = await fetch("/api/admin/dashboard", {
+    cache: "no-store",
+    credentials: "same-origin",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  let result: unknown;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid dashboard response.");
+  }
+
+  if (!response.ok) {
+    const message =
+      result && typeof result === "object" && "error" in result &&
+      typeof result.error === "string"
+        ? result.error
+        : "Could not load dashboard metrics.";
+    throw new Error(message);
+  }
+  if (
+    !result ||
+    typeof result !== "object" ||
+    !("totalUsers" in result) ||
+    typeof result.totalUsers !== "number" ||
+    !Number.isSafeInteger(result.totalUsers) ||
+    !("aiQueriesToday" in result) ||
+    typeof result.aiQueriesToday !== "number" ||
+    !Number.isSafeInteger(result.aiQueriesToday) ||
+    !("dateUtc" in result) ||
+    typeof result.dateUtc !== "string"
+  ) {
+    throw new Error("The server returned incomplete dashboard metrics.");
+  }
+  return {
+    totalUsers: result.totalUsers,
+    aiQueriesToday: result.aiQueriesToday,
+    dateUtc: result.dateUtc,
+  };
+}
+
 export default function AdminDashboard() {
-  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(() => {
+    const direct = getCached<DashboardMetrics>(ADMIN_METRICS_CACHE_KEY);
+    if (direct) return direct;
+    const preloaded = getCached<unknown>("api:/api/admin/dashboard");
+    if (
+      preloaded &&
+      typeof preloaded === "object" &&
+      "totalUsers" in preloaded &&
+      typeof preloaded.totalUsers === "number" &&
+      "aiQueriesToday" in preloaded &&
+      typeof preloaded.aiQueriesToday === "number" &&
+      "dateUtc" in preloaded &&
+      typeof preloaded.dateUtc === "string"
+    ) {
+      return {
+        totalUsers: preloaded.totalUsers,
+        aiQueriesToday: preloaded.aiQueriesToday,
+        dateUtc: preloaded.dateUtc,
+      };
+    }
+    return null;
+  });
+  const [loading, setLoading] = useState(!metrics);
   const [error, setError] = useState("");
 
-  const loadMetrics = useCallback(async () => {
+  const loadMetrics = useCallback(async (forceNetwork = false) => {
     setLoading(true);
     setError("");
     try {
-      const token = await getAccessToken();
-      const response = await fetch("/api/admin/dashboard", {
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const data = await swrFetch<DashboardMetrics>(ADMIN_METRICS_CACHE_KEY, fetchAdminMetrics, {
+        ttlMs: 60 * 1000,
+        persist: false,
+        forceNetwork,
+        onUpdate: (fresh) => setMetrics(fresh),
       });
-      let result: unknown;
-      try {
-        result = await response.json();
-      } catch {
-        throw new Error("The server returned an invalid dashboard response.");
-      }
-
-      if (!response.ok) {
-        const message =
-          result && typeof result === "object" && "error" in result &&
-          typeof result.error === "string"
-            ? result.error
-            : "Could not load dashboard metrics.";
-        throw new Error(message);
-      }
-      if (
-        !result ||
-        typeof result !== "object" ||
-        !("totalUsers" in result) ||
-        typeof result.totalUsers !== "number" ||
-        !Number.isSafeInteger(result.totalUsers) ||
-        !("aiQueriesToday" in result) ||
-        typeof result.aiQueriesToday !== "number" ||
-        !Number.isSafeInteger(result.aiQueriesToday) ||
-        !("dateUtc" in result) ||
-        typeof result.dateUtc !== "string"
-      ) {
-        throw new Error("The server returned incomplete dashboard metrics.");
-      }
-      setMetrics({
-        totalUsers: result.totalUsers,
-        aiQueriesToday: result.aiQueriesToday,
-        dateUtc: result.dateUtc,
-      });
+      setMetrics(data);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load dashboard metrics.");
     } finally {
@@ -68,7 +102,7 @@ export default function AdminDashboard() {
   }, []);
 
   useEffect(() => {
-    void loadMetrics();
+    void loadMetrics(false);
   }, [loadMetrics]);
 
   return (
@@ -82,7 +116,7 @@ export default function AdminDashboard() {
           <button
             type="button"
             className="btn btn-ghost"
-            onClick={() => void loadMetrics()}
+            onClick={() => void loadMetrics(true)}
             disabled={loading}
           >
             Refresh

@@ -59,7 +59,7 @@ export default function AnnouncementsPage() {
         setAnnouncements(synced);
         setLoading(false);
       }
-    }, true).then((list) => {
+    }, false).then((list) => {
       if (!cancelled) {
         setAnnouncements(list);
         setLoading(false);
@@ -75,8 +75,10 @@ export default function AnnouncementsPage() {
     window.addEventListener(ANNOUNCEMENTS_SYNC_EVENT, onLocalSync);
 
     const interval = setInterval(() => {
-      if (!cancelled) void refreshAnnouncements(true);
-    }, 60_000);
+      if (!cancelled && document.visibilityState === "visible") {
+        void refreshAnnouncements(false);
+      }
+    }, 120_000);
 
     let channel: any = null;
     if (supabaseConfigured) {

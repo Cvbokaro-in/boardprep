@@ -53,6 +53,9 @@ export default function LoginForm() {
       return;
     }
     if (result.direct) {
+      try {
+        sessionStorage.setItem("showPostLoginLoader", "true");
+      } catch {}
       router.replace(homeForRole(getSession()?.role));
       return;
     }

@@ -35,8 +35,8 @@ function scopedKey(key: string): string {
 
 /** Default fresh window: 2.5 minutes (150_000 ms). */
 export const DEFAULT_FRESH_TTL_MS = 150 * 1000;
-/** Default max stale window: 30 minutes (1_800_000 ms) so revisiting after 2-3 mins always has cached data. */
-export const DEFAULT_STALE_TTL_MS = 30 * 60 * 1000;
+/** Default max stale window: 24 hours so returning visits always render instantaneously from localStorage while SWR silently refreshes. */
+export const DEFAULT_STALE_TTL_MS = 24 * 60 * 60 * 1000;
 /** Minimum interval between background revalidations for the same key unless forced (10 seconds). */
 const DEFAULT_MIN_REVALIDATE_MS = 10 * 1000;
 
@@ -75,9 +75,8 @@ const lastRevalidateAttempt = new Map<string, number>();
 const MEMORY_ONLY_PREFIXES = [
   "auth:",
   "admin:",
-  "profile:",
   "profile:user:",
-  "results:",
+  "results:id:",
   "attempt:",
   "attempts:",
   "doubts:",
@@ -87,13 +86,24 @@ const MEMORY_ONLY_PREFIXES = [
   "revision:pdf:",
 ];
 
+/* Safe non-sensitive user-scoped UI/summary prefixes allowed to persist in localStorage (wiped on logout). */
+const PERSIST_ALLOWLIST_PREFIXES = [
+  "profile:section:",
+  "results:list",
+];
+
 function logicalKey(scoped: string): string {
   const i = scoped.indexOf(":");
   return i === -1 ? scoped : scoped.slice(i + 1);
 }
 
-const isMemoryOnly = (scoped: string) =>
-  MEMORY_ONLY_PREFIXES.some((p) => logicalKey(scoped).startsWith(p));
+const isMemoryOnly = (scoped: string) => {
+  const logical = logicalKey(scoped);
+  if (PERSIST_ALLOWLIST_PREFIXES.some((p) => logical === p || logical.startsWith(p))) {
+    return false;
+  }
+  return MEMORY_ONLY_PREFIXES.some((p) => logical.startsWith(p));
+};
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
