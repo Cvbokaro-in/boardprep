@@ -11,7 +11,7 @@
   cursor: pointer;
   line-height: 1.3;
   /* keep the chevron clear of the border, whatever inline padding the page set */
-  padding-right: 0.95rem !important;
+  padding-right: 0.7rem !important;
   background-image: none !important;
   -webkit-appearance: none;
   appearance: none;
@@ -37,7 +37,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  margin-left: 0.25rem;
+  margin-left: 0.1rem;
   opacity: 0.7;
   transition: transform 0.18s ease, opacity 0.15s;
 }
