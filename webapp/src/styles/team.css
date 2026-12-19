@@ -430,27 +430,37 @@ html:has(.tm-page) body { background: #0b0908; }
   .ly-slot { margin-left: calc(var(--w) * var(--row-gap)); padding-top: var(--row-y); }
 }
 
-/* ---------- phone: one wire, swiped sideways ---------- */
+/* ---------- phone: stack cards one by one vertically ---------- */
 @media (max-width: 767.98px) {
   .ly-stage {
-    overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    overscroll-behavior-x: contain;
+    overflow: visible;
   }
-  .ly-stage::-webkit-scrollbar { display: none; }
   .ly-rack {
-    --w: 232px;
+    --w: min(296px, calc(100vw - 3rem));
     display: flex;
-    width: calc(var(--w) * var(--total));
-    padding: 1.25rem calc(var(--w) * 0.2) 7rem; /* room to pull a card down */
-    margin-bottom: -3rem;
-    overflow: clip; /* glows must not widen the swipe track */
+    flex-direction: column;
+    align-items: center;
+    gap: 1.75rem;
+    width: 100%;
+    padding: 1.25rem 1.25rem 3rem;
+    margin-bottom: 0;
+    overflow: visible;
   }
-  .ly-wire.is-all { top: 1.25rem; }
-  .ly-slot { scroll-snap-align: center; }
-  .ly-micro { justify-content: center; text-align: center; }
+  .ly-wire.is-all,
+  .ly-row-wire {
+    display: none;
+  }
+  .ly-slot {
+    --card: var(--w);
+    --drop: 18px;
+    width: var(--card);
+    margin-left: 0;
+    padding-top: 0;
+  }
+  .ly-micro {
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 /* keep the last words clear of the fixed theme button */
