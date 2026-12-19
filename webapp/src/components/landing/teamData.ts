@@ -42,10 +42,22 @@ export const initialsOf = (name: string) => {
  * HTML, needs no measuring, and cannot drift away from the drawn curve.
  */
 export const WIRE_PATH = "M 0,18 Q 640,68 1280,18";
+/** Straight ends that carry the rope on to the edges of screens wider than the rack. */
+export const WIRE_TAILS = "M -1920,-132 L 0,18 M 1280,18 L 3200,-132";
 export const wireY = (t: number) => (1 - t) ** 2 * 18 + 2 * (1 - t) * t * 68 + t ** 2 * 18;
 
 /** Thread from the wire down to each clip, in card widths. Uneven on purpose. */
 const THREADS = [0.14, 0.34, 0.2, 0.37, 0.17, 0.32];
+
+/** The same curve as points, with extra sag added: what the rope looks like while someone pulls a card. */
+export function WIRE_POINTS(sag: (t: number) => number) {
+  let d = "";
+  for (let i = 0; i <= 64; i++) {
+    const t = i / 64;
+    d += `${i ? "L" : "M"}${t * 1280} ${(wireY(t) + sag(t)).toFixed(2)}`;
+  }
+  return d;
+}
 
 export const RESTING_TILTS = [-3.5, 2.5, -1.2, 2.8, -2.4, 3.2] as const;
 export const SCALES = PEOPLE.map((p) => (p.mentor ? 1.08 : 1));
@@ -62,12 +74,20 @@ function hang(from: number, to: number, margin: number) {
     x += SCALES[i];
   }
   const total = x + margin;
-  return { total, ys: centres.map((c) => wireY(c / total)) };
+  const ts = centres.map((c) => c / total);
+  return { total, ts, ys: ts.map(wireY) };
 }
 
 const all = hang(0, 6, 0.2); // desktop: one wire
 const rowA = hang(0, 3, 0.2); // tablet: two wires of three
 const rowB = hang(3, 6, 0.2);
+
+/** Which badges share a rope, and where along it (0 to 1) each one hangs. */
+export const ONE_ROW = [{ members: [0, 1, 2, 3, 4, 5], t: all.ts }];
+export const TWO_ROWS = [
+  { members: [0, 1, 2], t: rowA.ts },
+  { members: [3, 4, 5], t: rowB.ts },
+];
 
 /** Wire lengths in card widths, read by team.css. */
 export const TOTALS = { all: all.total, row: Math.max(rowA.total, rowB.total), rowA: rowA.total, rowB: rowB.total };

@@ -1,12 +1,11 @@
 import Logo from "@/components/Logo";
 
 /*
- * What both loading screens show: the owl on an orange tile (like the portraits on /team), the name and a progress bar.
- * Pass `progress` (0 to 100) to drive the bar; without it the bar fills by itself in CSS. Styles: panel-loader.css.
+ * What the loading screen between sign-in and the dashboard shows: the owl on an orange tile (like the portraits on /team), the
+ * name and a progress bar (0 to 100). Styles: panel-loader.css. The landing page has its own opening clip, EntryIntro.
  */
-export default function LoaderStage({ progress }: { progress?: number }) {
-  const driven = progress !== undefined;
-  const pct = driven ? Math.max(0, Math.min(100, progress)) : 0;
+export default function LoaderStage({ progress }: { progress: number }) {
+  const pct = Math.max(0, Math.min(100, progress));
   return (
     <div className="bp-stage">
       <div className="bp-tile">
@@ -16,18 +15,14 @@ export default function LoaderStage({ progress }: { progress?: number }) {
         Board<span>Prep</span>
       </p>
       <div
-        className={`bp-track${driven ? "" : " is-auto"}`}
-        {...(driven
-          ? {
-              role: "progressbar",
-              "aria-valuemin": 0,
-              "aria-valuemax": 100,
-              "aria-valuenow": Math.round(pct),
-              "aria-label": "Loading progress",
-            }
-          : {})}
+        className="bp-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(pct)}
+        aria-label="Loading progress"
       >
-        <i style={driven ? { transform: `scaleX(${pct / 100})` } : undefined} />
+        <i style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );

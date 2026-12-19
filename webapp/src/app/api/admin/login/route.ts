@@ -10,7 +10,7 @@ import {
   signAdminToken,
 } from "@/config/adminKey";
 import { isDevShortcutAllowed } from "@/config/supabaseAdmin";
-import { verifyTurnstile } from "@/config/turnstile";
+import { verifyHuman } from "@/config/humanCheck";
 import { clientIp } from "@/lib/clientIp";
 import { guard } from "@/lib/requestGuard";
 
@@ -37,9 +37,9 @@ export const POST = guard("adminLogin", async (req: Request) => {
     key?: unknown;
     demo?: unknown;
     demoRole?: unknown;
-    token?: unknown;
+    proof?: unknown;
   };
-  const human = await verifyTurnstile(body.token, ip);
+  const human = await verifyHuman(body.proof);
   if (!human.ok) return NextResponse.json({ error: human.error }, { status: human.status, headers: noStore });
 
   // The 009 / 003 demo admin login is decided at run time by the server, never by a value baked

@@ -1,18 +1,18 @@
 "use client";
 
-import { memo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import { animate, motion, useMotionValue, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { motion, useMotionValue, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
+import type { LanyardPhysics } from "@/components/landing/lanyardPhysics";
 import TeamOwl, { tileOf } from "@/components/landing/TeamOwl";
 import { RESTING_TILTS, SCALES, SLOTS, type TeamPerson } from "@/components/landing/teamData";
 
 const DROP = { type: "spring", stiffness: 120, damping: 14 } as const;
 const FLIP = { type: "spring", stiffness: 150, damping: 19 } as const;
-const PENDULUM = { type: "spring", stiffness: 75, damping: 5.5, mass: 1 } as const;
 const FOLLOW = { stiffness: 220, damping: 24, mass: 0.5 };
-const LEAN = { stiffness: 70, damping: 8, mass: 1 };
 const MAX_TILT = 6; // degrees of 3D tilt under the pointer
-const MAX_LEAN = 4.5; // degrees the pass leans away from the pointer
-const MAX_KICK = 115; // degrees per second a fast pointer can knock it
+const MAX_LEAN = 0.075; // radians the pass leans away from the pointer
+const DRAG_PX = 6; // less than this is a click
+const HOLD_MS = 170; // on touch, hold this long to pick a pass up; a quicker swipe scrolls
 
 /* A stylized QR mark: three finder squares plus a fixed pattern per person. Decorative, it does not scan. */
 const QR_SIZE = 15;
@@ -34,19 +34,26 @@ function qrPath(seed: number) {
 
 const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
 
-type Props = { person: TeamPerson; index: number; highlighted: boolean };
+type Props = { person: TeamPerson; index: number; highlighted: boolean; physics: LanyardPhysics };
 
 /*
- * One ID pass on its thread. Two hinges: the knot on the wire (swing) and the clip on the card (hinge).
+ * One ID pass on its thread. Grab it and it follows the pointer on an elastic lanyard; let go and it swings and bounces
+ * (lanyardPhysics.ts moves the thread, the card and the rope). Hovering or tapping flips it.
  * A fixed, invisible button covers the card's resting place and takes every pointer and key event, so a card that is
  * swinging or turning edge-on never slips out from under the pointer and flickers.
- * Pointer moves only write motion values. React renders on enter, leave, focus and click.
+ * Pointer moves never render React; it renders on enter, leave, focus, click, grab and release.
  */
-function LanyardBadge({ person, index, highlighted }: Props) {
+function LanyardBadge({ person, index, highlighted, physics }: Props) {
   const [raised, setRaised] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [held, setHeld] = useState(false);
   const box = useRef<DOMRect | null>(null);
+  const hit = useRef<HTMLButtonElement>(null);
+  const place = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const thread = useRef<SVGPathElement>(null);
+  const press = useRef({ id: -1, x: 0, y: 0, timer: 0, grabbed: false, dragged: false });
   const still = useReducedMotionConfig();
 
   const px = useMotionValue(0);
@@ -59,28 +66,89 @@ function LanyardBadge({ person, index, highlighted }: Props) {
   const foilBackX = useTransform(sx, [-0.5, 0.5], ["20%", "-20%"]); // the back face is mirrored
   const foilY = useTransform(sy, [-0.5, 0.5], ["-16%", "16%"]);
 
-  const kick = useMotionValue(0);
-  const lean = useSpring(useTransform(px, [-0.5, 0.5], [-MAX_LEAN, MAX_LEAN]), LEAN);
-  const swing = useTransform([kick, lean], ([k, l]: number[]) => k + l);
-  const lag = useTransform(kick, (k) => k * 0.4); // the card trails its thread
-
-  const up = raised || highlighted;
+  const up = raised || held || highlighted;
   const slot = SLOTS[index];
   const tilt = RESTING_TILTS[index];
   const photo = person.photo && !photoFailed ? person.photo : null;
   const num = String(person.n).padStart(2, "0");
   const bioId = `badge-bio-${person.n}`;
 
-  /* Passing over a pass knocks it the way the pointer was going. */
-  const knock = (e: PointerEvent) => {
-    if (still) return;
-    animate(kick, 0, { ...PENDULUM, velocity: clamp(kick.getVelocity() - e.movementX * 5, MAX_KICK) });
+  useEffect(() => {
+    if (!place.current || !body.current || !thread.current) return;
+    return physics.add(index, { place: place.current, body: body.current, thread: thread.current });
+  }, [physics, index]);
+
+  /* Once a finger has picked the pass up, its moves must not scroll the page. React's own touch handlers cannot stop that. */
+  useEffect(() => {
+    const el = hit.current;
+    if (!el) return;
+    const onTouchMove = (e: TouchEvent) => {
+      if (press.current.grabbed && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener("touchmove", onTouchMove, { passive: false });
+    const p = press.current;
+    return () => {
+      el.removeEventListener("touchmove", onTouchMove);
+      window.clearTimeout(p.timer);
+    };
+  }, []);
+
+  const settle = () => {
+    px.set(0);
+    py.set(0);
+    physics.lean(index, 0);
   };
   const track = (e: PointerEvent) => {
     const r = box.current;
     if (!r || still || e.pointerType !== "mouse") return;
-    px.set(clamp((e.clientX - r.left) / r.width - 0.5, 0.5));
+    const x = clamp((e.clientX - r.left) / r.width - 0.5, 0.5);
+    px.set(x);
     py.set(clamp((e.clientY - r.top) / r.height - 0.5, 0.5));
+    physics.lean(index, x * 2 * MAX_LEAN);
+  };
+
+  const grab = () => {
+    const p = press.current;
+    p.grabbed = true;
+    setHeld(true);
+    settle();
+    physics.grab(index, p.x, p.y);
+  };
+  const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
+    const p = press.current;
+    p.dragged = false;
+    if (still || e.button !== 0 || p.id !== -1) return;
+    Object.assign(p, { id: e.pointerId, x: e.clientX, y: e.clientY, grabbed: false });
+    if (e.pointerType === "mouse") {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      grab();
+    } else {
+      p.timer = window.setTimeout(() => {
+        p.dragged = true; // a hold is not a tap, even if the finger never moves
+        navigator.vibrate?.(8);
+        grab();
+      }, HOLD_MS);
+    }
+  };
+  const onPointerMove = (e: PointerEvent<HTMLButtonElement>) => {
+    const p = press.current;
+    if (e.pointerId !== p.id) return track(e);
+    const far = Math.hypot(e.clientX - p.x, e.clientY - p.y) > DRAG_PX;
+    if (p.grabbed) {
+      if (far) p.dragged = true;
+      physics.move(index, e.clientX, e.clientY);
+    } else if (far) {
+      window.clearTimeout(p.timer); // a swipe: leave it to the page
+    }
+  };
+  const onPointerEnd = (e: PointerEvent<HTMLButtonElement>) => {
+    const p = press.current;
+    if (e.pointerId !== p.id) return;
+    window.clearTimeout(p.timer);
+    if (p.grabbed) physics.release(index);
+    p.id = -1;
+    p.grabbed = false;
+    setHeld(false);
   };
 
   const face = (uid: string) =>
@@ -109,29 +177,37 @@ function LanyardBadge({ person, index, highlighted }: Props) {
       className={`ly-slot${person.mentor ? " is-mentor" : ""}${up ? " is-up" : ""}${up || flipped ? " is-lit" : ""}`}
       style={style}
     >
-      <div className="ly-place">
+      <div className="ly-place" ref={place}>
         <button
           type="button"
-          className="ly-hit"
+          ref={hit}
+          className={`ly-hit${held ? " is-held" : ""}`}
           aria-pressed={flipped}
           aria-label={`${person.name}, ${person.role}. Flip badge`}
           aria-describedby={bioId}
-          onClick={() => setFlipped((f) => !f)}
+          onClick={() => {
+            if (press.current.dragged) press.current.dragged = false; // the end of a drag, not a click
+            else setFlipped((f) => !f);
+          }}
           onPointerEnter={(e) => {
             if (e.pointerType !== "mouse") return;
             box.current = e.currentTarget.getBoundingClientRect();
             setRaised(true);
             setFlipped(true);
-            knock(e);
+            if (!still) physics.knock(index, e.movementX);
           }}
-          onPointerMove={track}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onLostPointerCapture={onPointerEnd}
+          onContextMenu={(e) => press.current.id !== -1 && e.preventDefault()}
           onPointerLeave={(e) => {
-            px.set(0);
-            py.set(0);
             setRaised(false);
             if (e.pointerType !== "mouse") return;
+            settle();
             setFlipped(false);
-            knock(e);
+            if (!still) physics.knock(index, e.movementX);
           }}
           onFocus={(e) => e.currentTarget.matches(":focus-visible") && setRaised(true)}
           onBlur={() => setRaised(false)}
@@ -143,10 +219,10 @@ function LanyardBadge({ person, index, highlighted }: Props) {
           transition={{ ...DROP, delay: index * 0.07 }}
           aria-hidden="true"
         >
-          <motion.div className="ly-hang" style={{ rotate: swing }}>
             <div className="ly-hang ly-sway">
               <span className="ly-thread" />
-              <motion.div className="ly-hang" style={{ rotate: lag }}>
+              <svg className="ly-thread-live"><path ref={thread} /></svg>
+              <div className="ly-hang ly-body" ref={body}>
                 <motion.div
                   className="ly-hang"
                   initial={{ rotate: tilt }}
@@ -219,9 +295,8 @@ function LanyardBadge({ person, index, highlighted }: Props) {
                     <circle className="ly-clip-pin" cx="9" cy="7" r="1.300" />
                   </svg>
                 </motion.div>
-              </motion.div>
+              </div>
             </div>
-          </motion.div>
         </motion.div>
         <span className="ly-knot" aria-hidden="true" />
       </div>

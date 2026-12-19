@@ -61,6 +61,8 @@ async function checkLimits(req: Request, name: PolicyName): Promise<LimitResult 
   const policy: { limit: number | null; ipLimit: number; windowSec: number } = POLICIES[name];
   const override = name === "auth" ? Number(process.env.RATE_LIMIT_AUTH_PER_IP) : 0;
   const ip = clientIp(req.headers);
+  // While developing, signing in again and again is normal.
+  if (name === "adminLogin" && process.env.NODE_ENV === "development") return null;
   const checks = [rateLimit(`${name}:ip:${ip}`, override > 0 ? Math.floor(override) : policy.ipLimit, policy.windowSec)];
   if (policy.limit !== null) {
     // Ids inside the path are folded together, so walking through /api/mocks/1, /2, /3 counts as one route.

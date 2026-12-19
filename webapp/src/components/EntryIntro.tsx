@@ -1,20 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import LoaderStage from "@/components/LoaderStage";
 
 const KEY = "boardprep.entry";
-const SHOW_MS = 2100; // matches the bar's fill time in panel-loader.css
-const FADE_MS = 320;
 
 /*
- * The opening screen, shown once per browser session, in the visitor's theme. It is plain HTML and CSS, so it paints with the page
- * and downloads nothing extra. It is left out for people who ask for less motion, in lite mode, and on the offline page. A small
- * script in app/layout.tsx marks those cases before the page paints (data-entry-seen), and a CSS timer in intro-video.css
- * removes it even if scripts never run.
+ * A small popup that plays the BoardPrep owl clip (the BoardPrep intro, sped up, about 4.5 seconds) the first time the site is opened in a
+ * browser session, and then the site is there. It cannot be dismissed early, so it is short. It is also left out for people who ask
+ * for less motion, in lite mode, and on the offline page. A small script in app/layout.tsx marks those cases before the
+ * page paints (data-entry-seen), and a CSS timer in intro-video.css removes it even if scripts never run.
  */
 export default function EntryIntro() {
   const [open, setOpen] = useState(true);
+  const [armed, setArmed] = useState(false);
   const [closing, setClosing] = useState(false);
   const done = useRef(false);
 
@@ -25,7 +23,7 @@ export default function EntryIntro() {
       sessionStorage.setItem(KEY, "1");
     } catch {}
     setClosing(true);
-    window.setTimeout(() => setOpen(false), FADE_MS);
+    window.setTimeout(() => setOpen(false), 260);
   }, []);
 
   useEffect(() => {
@@ -34,16 +32,29 @@ export default function EntryIntro() {
       setOpen(false);
       return;
     }
-    /* The screen has been up since first paint, so count from then, but let it be seen for a moment on slow loads. */
-    const wait = Math.max(500, SHOW_MS - performance.now());
-    const timer = window.setTimeout(close, wait);
-    return () => window.clearTimeout(timer);
+    /* Do not fetch the clip for visits that will never show it; start it once the page is interactive. */
+    setArmed(true);
+    const limit = window.setTimeout(close, 6000); // safety: never keep the site waiting if the clip stalls
+    return () => window.clearTimeout(limit);
   }, [close]);
 
   if (!open) return null;
   return (
-    <div className={`entry-intro bp-loader${closing ? " is-closing" : ""}`} aria-hidden="true">
-      <LoaderStage />
+    <div className={`entry-intro${closing ? " is-closing" : ""}`} role="dialog" aria-label="BoardPrep" aria-hidden="true">
+      <div className="entry-card">
+        {armed && (
+          <video
+            src="/media/entry.mp4"
+            poster="/media/entry-poster.jpg"
+            autoPlay
+            muted
+            playsInline
+            preload="auto"
+            onEnded={close}
+            onError={close}
+          />
+        )}
+      </div>
     </div>
   );
 }

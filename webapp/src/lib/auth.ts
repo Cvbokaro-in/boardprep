@@ -114,18 +114,17 @@ function writePending(p: Pending) {
   }
 }
 
-/** Gets a fresh Turnstile token. Each token works once, so every check asks for its own. "" when Turnstile is not set up. */
-export type GetToken = () => Promise<string>;
-const noToken: GetToken = async () => "";
+/** Gives a fresh answer for the bot check (components/useHumanCheck.ts). Each one works once. */
+export type GetProof = () => Promise<string>;
 
 const CHECK_FAILED = "The security check did not finish. Reload the page and try again.";
 const UNREACHABLE = "We could not reach the server. Check your connection and try again.";
 
 /** Runs the bot check and asks the server whether this email may go on (see app/api/auth/otp). Returns an error text or null. */
-async function passGate(step: "request" | "verify", email: string, getToken: GetToken): Promise<string | null> {
-  let token: string;
+async function passGate(step: "request" | "verify", email: string, getProof: GetProof): Promise<string | null> {
+  let proof: string;
   try {
-    token = await getToken();
+    proof = await getProof();
   } catch {
     return CHECK_FAILED;
   }
@@ -133,7 +132,7 @@ async function passGate(step: "request" | "verify", email: string, getToken: Get
     const res = await fetch("/api/auth/otp", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ step, email, token }),
+      body: JSON.stringify({ step, email, proof }),
     });
     if (res.ok) return null;
     const json = (await res.json().catch(() => ({}))) as { error?: string };
@@ -146,20 +145,20 @@ async function passGate(step: "request" | "verify", email: string, getToken: Get
 export async function requestOtp(
   rawEmail: string,
   rawRegNo: string,
-  getToken: GetToken = noToken
+  getProof: GetProof
 ): Promise<SignInResult> {
   const email = rawEmail.trim();
   const regNo = rawRegNo.trim();
   if (email === ADMIN_CODE || regNo === ADMIN_CODE || email === ADMIN_CODE_ALT || regNo === ADMIN_CODE_ALT) {
     // The server decides whether the local demo login is enabled (runtime flag),
     // so a production build cannot grant admin just because it contains this code.
-    return demoAdminSignIn(getToken);
+    return demoAdminSignIn(getProof);
   }
   if (email === STUDENT_CODE || regNo === STUDENT_CODE) {
-    return demoRoleSignIn("student", getToken);
+    return demoRoleSignIn("student", getProof);
   }
   if (email === TEACHER_CODE || regNo === TEACHER_CODE) {
-    return demoRoleSignIn("teacher", getToken);
+    return demoRoleSignIn("teacher", getProof);
   }
   const typed = rawEmail.trim();
   if (
@@ -167,7 +166,7 @@ export async function requestOtp(
     typed.length >= ADMIN_KEY_MIN &&
     !/\s/.test(typed)
   ) {
-    return adminKeySignIn(typed, getToken);
+    return adminKeySignIn(typed, getProof);
   }
   const checked = validate(rawEmail, rawRegNo);
   if (!checked.ok) return checked;
@@ -178,14 +177,14 @@ export async function requestOtp(
         "BoardPrep is not connected to its database. Please tell the person who manages it.",
     };
   }
-  return requestLive(checked.email, checked.regNo, getToken);
+  return requestLive(checked.email, checked.regNo, getProof);
 }
 
 /** Types 009: the server confirms the demo login is enabled and sets the admin cookie. */
-async function demoAdminSignIn(getToken: GetToken): Promise<SignInResult> {
-  let token: string;
+async function demoAdminSignIn(getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
   try {
-    token = await getToken();
+    proof = await getProof();
   } catch {
     return { ok: false, error: CHECK_FAILED };
   }
@@ -193,7 +192,7 @@ async function demoAdminSignIn(getToken: GetToken): Promise<SignInResult> {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ demo: true, token }),
+      body: JSON.stringify({ demo: true, proof }),
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -226,10 +225,10 @@ async function demoAdminSignIn(getToken: GetToken): Promise<SignInResult> {
  * data is touched. The account sends a fixed "student" / "teacher" bearer token that the
  * backend only accepts under the same server-side flag (see verifyStudentToken).
  */
-async function demoRoleSignIn(role: "student" | "teacher", getToken: GetToken): Promise<SignInResult> {
-  let token: string;
+async function demoRoleSignIn(role: "student" | "teacher", getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
   try {
-    token = await getToken();
+    proof = await getProof();
   } catch {
     return { ok: false, error: CHECK_FAILED };
   }
@@ -237,7 +236,7 @@ async function demoRoleSignIn(role: "student" | "teacher", getToken: GetToken): 
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ demoRole: role, token }),
+      body: JSON.stringify({ demoRole: role, proof }),
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -275,10 +274,10 @@ async function demoRoleSignIn(role: "student" | "teacher", getToken: GetToken): 
   return saved.ok ? { ok: true, direct: true } : saved;
 }
 
-async function adminKeySignIn(key: string, getToken: GetToken): Promise<SignInResult> {
-  let token: string;
+async function adminKeySignIn(key: string, getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
   try {
-    token = await getToken();
+    proof = await getProof();
   } catch {
     return { ok: false, error: CHECK_FAILED };
   }
@@ -286,7 +285,7 @@ async function adminKeySignIn(key: string, getToken: GetToken): Promise<SignInRe
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key, token }),
+      body: JSON.stringify({ key, proof }),
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -359,7 +358,7 @@ async function fetchSuspension(who: { token: string } | { email: string; regNo: 
   }
 }
 
-async function requestLive(email: string, regNo: string, getToken: GetToken): Promise<SignInResult> {
+async function requestLive(email: string, regNo: string, getProof: GetProof): Promise<SignInResult> {
   const now = Date.now();
   const before = readPending();
   const same = before?.email === email ? before : null;
@@ -380,7 +379,7 @@ async function requestLive(email: string, regNo: string, getToken: GetToken): Pr
       };
     }
   }
-  const refused = await passGate("request", email, getToken);
+  const refused = await passGate("request", email, getProof);
   if (refused) return { ok: false, field: "email", error: refused };
   // A suspended account is told why, instead of getting a code it could not use.
   const suspension = await fetchSuspension({ email, regNo });
@@ -408,19 +407,10 @@ async function requestLive(email: string, regNo: string, getToken: GetToken): Pr
         "We could not match that email and registration number / Employee ID. Check both, or ask your school.",
     };
   }
-  // Supabase checks its own token when its CAPTCHA setting is on, and ignores it when it is off.
-  const send = async (shouldCreateUser: boolean) =>
-    sb.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser, data: { reg_no: regNo }, captchaToken: (await getToken()) || undefined },
-    });
-  let sent: Awaited<ReturnType<typeof send>>;
-  try {
-    sent = await send(false);
-    if (sent.error && sent.error.status !== 429) sent = await send(true);
-  } catch {
-    return { ok: false, error: CHECK_FAILED };
-  }
+  const send = (shouldCreateUser: boolean) =>
+    sb.auth.signInWithOtp({ email, options: { shouldCreateUser, data: { reg_no: regNo } } });
+  let sent = await send(false);
+  if (sent.error && sent.error.status !== 429) sent = await send(true);
   if (sent.error) {
     return {
       ok: false,
@@ -462,7 +452,7 @@ function nameFromEmail(email: string) {
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "Student";
 }
 
-export async function verifyOtp(code: string, getToken: GetToken = noToken): Promise<Result> {
+export async function verifyOtp(code: string, getProof: GetProof): Promise<Result> {
   if (!authIsLive) {
     return {
       ok: false,
@@ -470,13 +460,13 @@ export async function verifyOtp(code: string, getToken: GetToken = noToken): Pro
         "BoardPrep is not connected to its database. Please tell the person who manages it.",
     };
   }
-  return verifyLive(code, getToken);
+  return verifyLive(code, getProof);
 }
 
-async function verifyLive(code: string, getToken: GetToken): Promise<Result> {
+async function verifyLive(code: string, getProof: GetProof): Promise<Result> {
   const pending = readPending();
   if (!pending) return { ok: false, error: "Start again and request a new code." };
-  const refused = await passGate("verify", pending.email, getToken);
+  const refused = await passGate("verify", pending.email, getProof);
   if (refused) return { ok: false, error: refused };
   const sb = supabase();
   const { data, error } = await sb.auth.verifyOtp({

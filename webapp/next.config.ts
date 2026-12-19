@@ -70,7 +70,7 @@ for (const [key, value] of Object.entries(process.env)) {
 
 const isDev = process.env.NODE_ENV !== "production";
 
-// Supabase is the only third-party origin the browser sends data to (Turnstile, below, only runs the sign-in check). Auth, storage and realtime
+// Supabase is the only third-party origin the browser talks to. Auth, storage and realtime
 // (websocket) all live under the project origin, so a wildcard keeps custom domains working.
 const supabaseOrigin = (() => {
   try {
@@ -90,9 +90,6 @@ const connectSources = [
   ...(isDev ? ["ws:", "http://localhost:*"] : []),
 ];
 
-// Cloudflare Turnstile (sign-in bot check) loads a script and runs its challenge in a frame.
-const turnstileOrigin = "https://challenges.cloudflare.com";
-
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
@@ -100,12 +97,12 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   "form-action 'self'",
   // Next.js injects small inline bootstrap scripts; 'unsafe-eval' is only needed by the dev compiler.
-  `script-src 'self' 'unsafe-inline' ${turnstileOrigin}${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "font-src 'self' data:",
   `connect-src ${connectSources.join(" ")}`,
-  `frame-src 'self' blob: data: ${turnstileOrigin} https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  `frame-src 'self' blob: data: https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
