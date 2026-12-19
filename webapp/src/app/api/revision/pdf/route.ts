@@ -3,11 +3,12 @@ import { handleRevisionPdf, requireRevisionViewer } from "@/functions/revision";
 import { toResponse } from "@/functions/http";
 import { RevisionService } from "@/services/revisionService";
 import { toBackendRequest, toNextResponse } from "@/lib/nextAdapter";
+import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = guard("read", async (req: Request) => {
   const backendReq = await toBackendRequest(req);
   const url = new URL(req.url);
 
@@ -60,10 +61,10 @@ export async function GET(req: Request) {
   }
 
   return NextResponse.redirect(new URL(targetUrl, req.url), 302);
-}
+});
 
-export async function POST(req: Request) {
+export const POST = guard("write", async (req: Request) => {
   const backendReq = await toBackendRequest(req);
   const res = await handleRevisionPdf(backendReq);
   return NextResponse.json(res.body, { status: res.status, headers: { "Cache-Control": "no-store" } });
-}
+});
