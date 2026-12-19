@@ -119,6 +119,24 @@ export type GetProof = () => Promise<string>;
 
 const CHECK_FAILED = "The security check did not finish. Reload the page and try again.";
 const UNREACHABLE = "We could not reach the server. Check your connection and try again.";
+const AUTH_REQUEST_TIMEOUT_MS = 30_000;
+
+export async function withAuthTimeout<T>(request: Promise<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("Sign-in request timed out.")),
+          AUTH_REQUEST_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+}
 
 /** Runs the bot check and asks the server whether this email may go on (see app/api/auth/otp). Returns an error text or null. */
 async function passGate(step: "request" | "verify", email: string, getProof: GetProof): Promise<string | null> {

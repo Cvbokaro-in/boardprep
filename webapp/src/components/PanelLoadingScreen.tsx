@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import LoaderStage from "@/components/LoaderStage";
+import Logo from "@/components/Logo";
 import { apiCall } from "@/lib/apiAuth";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
