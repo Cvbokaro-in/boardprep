@@ -94,9 +94,6 @@ export function ensureRootEnvLoaded(): void {
 export function getPublicRuntimeEnv(): Record<string, string> {
   ensureRootEnvLoaded();
   return {
-    // Public by design: it only tells Cloudflare which site is asking. The matching secret stays on the server.
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY:
-      (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || process.env.TURNSTILE_SITE_KEY || "").trim(),
     NEXT_PUBLIC_SUPABASE_URL:
       (process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL || "").trim(),
     NEXT_PUBLIC_SUPABASE_ANON_KEY:

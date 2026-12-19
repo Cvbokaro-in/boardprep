@@ -39,6 +39,9 @@ table { max-width: 100%; }
   a, button, summary, label, select, [role="button"], [role="menuitem"], input, textarea { touch-action: manipulation; }
   /* A finger needs about 44px. */
   button, .btn, .chip-btn, [role="menuitem"], select, .menu a { min-height: 44px; }
+  /* Round and square icon buttons grow both ways, or not at all: a taller circle is an oval. */
+  .avatar { width: 40px; height: 40px; min-height: 0; }
+  button.prompt-bar__send { width: 44px; height: 44px; border-radius: 12px; }
   /* A tap leaves :hover stuck on until the next tap, so lift and glow effects are switched off on touch. */
   *:hover { transform: none !important; filter: none !important; }
   .offer-frame:hover, .offer:hover, .pf-cell:hover, .orb:hover, .lb-row:hover, .btn:hover { transform: none !important; box-shadow: none; }
@@ -54,6 +57,19 @@ table { max-width: 100%; }
   .main { padding-left: 0.85rem; padding-right: 0.85rem; }
   /* Long words and URLs wrap instead of stretching a card. */
   .main, .card { overflow-wrap: anywhere; }
+  /* Admin sections sit two to a row instead of filling a whole screen with one long list. */
+  .tch-chips.adm-module-nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .tch-chips.adm-module-nav .tch-chip { width: 100%; min-width: 0; padding-inline: 0.7rem; white-space: normal; text-align: left; line-height: 1.2; }
+  /* Two or three short class filters share one row. */
+  .tch-chips.adm-class-filter,
+  .tch-chips.adm-class-chips { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 0.4rem; }
+  .tch-chips.adm-class-filter .tch-chip,
+  .tch-chips.adm-class-chips .tch-chip { width: 100%; min-width: 0; justify-content: center; padding-inline: 0.5rem; }
+  .tch-chips.adm-class-filter .tch-chip-count { display: none; }
+  /* The AI page fills the screen; teachers have the hub heading above it, so it gets less. */
+  .tch .ai-page { height: calc(100dvh - var(--topbar-h, 68px) - 14.5rem); min-height: 19rem; }
+  /* A search box and its checkbox each take a full line. */
+  .tch-content > .row > .input { flex: 1 1 100%; max-width: none !important; }
   /* Wide data tables scroll inside their own box. */
   .table-wrap, .tch-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 }

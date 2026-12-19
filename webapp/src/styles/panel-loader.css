@@ -1,8 +1,7 @@
 /* Full-screen theme-aware post-login loading screen & hydration backdrop.
    Loaded globally in app/layout.tsx so styles apply immediately on frame 0
    matching document.documentElement.dataset.theme:
-   .bp-loader is the look shared by this screen and the opening screen (EntryIntro): the landing page's
-   grid and ember glow, the owl on an orange tile, the name, and an ember progress bar. */
+   .bp-loader is its look: the landing page's grid and ember glow, the owl on an orange tile, the name, and an ember progress bar. */
 
 .panel-hydration-shell {
   position: fixed;
@@ -32,7 +31,7 @@
   pointer-events: auto;
 }
 
-/* ---------- the shared look ---------- */
+/* ---------- the look ---------- */
 .bp-loader {
   --bp-bg: #0b0908;
   --bp-ink: #f6e7d6;
@@ -130,12 +129,10 @@
   transform-origin: left center;
   will-change: transform;
 }
-.bp-track.is-auto i { animation: bp-fill 2.1s cubic-bezier(0.3, 0.2, 0.2, 1) both; }
 
 @keyframes bp-drop { from { opacity: 0; transform: translateY(-26px) rotate(-7deg) scale(0.9); } }
 @keyframes bp-rise { from { opacity: 0; transform: translateY(10px); } }
 @keyframes bp-breathe { from { opacity: 0.6; transform: scale(0.92); } to { opacity: 1; transform: scale(1.06); } }
-@keyframes bp-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 html[data-lite="1"] .bp-stage::before { animation: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -72,13 +72,19 @@ Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), whic
 The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
 falls back to the address.
 
-### What must be switched on in the Supabase dashboard
+### The sign-in bot check
+
+Sign-in and code entry carry the answer to a small puzzle that the browser solves in the background (`webapp/src/config/humanCheck.ts`,
+`webapp/src/lib/pow.ts`). The puzzle is signed by the server, works once and expires after 10 minutes. It needs no account and no keys.
+It stops simple scripts and makes bulk attempts costly, but it cannot tell a determined attacker from a person the way a service
+like Turnstile can. The rate limits above are the real cap.
+
+### Supabase dashboard
 
 Supabase Auth sends and checks the codes, and its address and anon key are public. A script can therefore skip this site, and every
-limit above, and call Supabase directly. Only Supabase can stop that:
+limit above, and call Supabase directly. Only Supabase's own settings apply there:
 
-- **Authentication -> Attack Protection -> CAPTCHA:** enable it, choose Turnstile, paste the same secret as `TURNSTILE_SECRET_KEY`.
-  Deploy the app with its Turnstile keys first, otherwise nobody can request a code.
+- **Authentication -> Attack Protection -> CAPTCHA:** leave it **off**. The app sends no CAPTCHA token, so turning it on stops every sign-in.
 - **Authentication -> Providers -> Email:** set OTP expiry to 300 seconds (the screen promises 5 minutes; the default is an hour).
 - **Authentication -> Rate Limits:** keep the OTP and token verification limits as low as the school allows.
 

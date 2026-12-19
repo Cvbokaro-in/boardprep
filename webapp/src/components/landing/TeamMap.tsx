@@ -1,17 +1,19 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
 import { MotionConfig } from "motion/react";
 import { useLite } from "@/lib/lite";
 import LanyardBadge from "@/components/landing/LanyardBadge";
 import TeamGroupPhoto from "@/components/landing/TeamGroupPhoto";
-import { PEOPLE, TOTALS, WIRE_PATH } from "@/components/landing/teamData";
+import { LanyardPhysics } from "@/components/landing/lanyardPhysics";
+import { ONE_ROW, PEOPLE, TOTALS, TWO_ROWS, WIRE_PATH, WIRE_TAILS } from "@/components/landing/teamData";
 
 /* The wire. Its viewBox is stretched sideways only: the box is always 96px tall, so 1 unit down is 1px on screen. */
-function Wire({ className }: { className: string }) {
+function Wire({ className, cord }: { className: string; cord: Ref<SVGPathElement> }) {
   return (
     <svg className={`ly-wire ${className}`} viewBox="0 0 1280 96" preserveAspectRatio="none" aria-hidden="true">
-      <path className="ly-wire-cord" d={WIRE_PATH} vectorEffect="non-scaling-stroke" />
+      <path className="ly-wire-cord" d={WIRE_TAILS} vectorEffect="non-scaling-stroke" />
+      <path ref={cord} className="ly-wire-cord" d={WIRE_PATH} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -28,16 +30,40 @@ const rackStyle = {
 export default function TeamMap() {
   const [activeId, setActiveId] = useState<number | null>(null);
   const lite = useLite();
+  const [physics] = useState(() => new LanyardPhysics());
+  const wires = useRef<Array<SVGPathElement | null>>([null, null, null]); // the shared one, then the two tablet rows
 
-  const row = (from: number, total: number) => (
+  /* Tell the physics which badges share a rope, now and whenever the screen changes. */
+  useEffect(() => {
+    const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1279.98px)");
+    const arrange = () => {
+      const rows = tablet.matches ? TWO_ROWS : ONE_ROW;
+      physics.layout(rows.map((row, i) => ({ ...row, wire: wires.current[tablet.matches ? i + 1 : 0] })));
+    };
+    arrange();
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return; // phones resize when the address bar slides away
+      width = window.innerWidth;
+      arrange();
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      physics.rest();
+    };
+  }, [physics]);
+
+  const row = (from: number, total: number, wire: number) => (
     <ul className="ly-row" style={{ "--this-total": total } as CSSProperties}>
-      <li className="ly-row-wire" role="presentation"><Wire className="is-row" /></li>
+      <li className="ly-row-wire" role="presentation"><Wire className="is-row" cord={(el) => { wires.current[wire] = el; }} /></li>
       {PEOPLE.slice(from, from + 3).map((p, i) => (
         <LanyardBadge
           key={p.n}
           person={p}
           index={from + i}
           highlighted={activeId === p.n}
+          physics={physics}
         />
       ))}
     </ul>
@@ -61,16 +87,16 @@ export default function TeamMap() {
 
         <div className="ly-stage">
           <div className="ly-rack" style={rackStyle}>
-            <Wire className="is-all" />
-            {row(0, TOTALS.rowA)}
-            {row(3, TOTALS.rowB)}
+            <Wire className="is-all" cord={(el) => { wires.current[0] = el; }} />
+            {row(0, TOTALS.rowA, 1)}
+            {row(3, TOTALS.rowB, 2)}
           </div>
         </div>
 
         <div className="ly-wrap">
           <div className="ly-micro">
             <span>THE PEOPLE MAKE THE WORK.</span>
-            <span>HOVER TO SHIMMER · CLICK / TAP TO FLIP</span>
+            <span><span className="ly-for-mouse">HOVER TO FLIP · GRAB TO SWING</span><span className="ly-for-touch">TAP TO FLIP · HOLD TO SWING</span></span>
           </div>
         </div>
       </section>

@@ -8,11 +8,11 @@ import { getChallenge, getSession, requestOtp, verifyOtp } from "@/lib/auth";
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
-import { useTurnstile } from "@/components/Turnstile";
+import { useHumanCheck } from "@/components/useHumanCheck";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
-  const turnstile = useTurnstile();
+  const getProof = useHumanCheck();
   const [info, setInfo] = useState<ReturnType<typeof getChallenge>>(null);
   const [ready, setReady] = useState(false);
   const [code, setCode] = useState("");
@@ -41,7 +41,7 @@ export default function VerifyOtpPage() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await verifyOtp(code, turnstile.getToken);
+    const result = await verifyOtp(code, getProof);
     setBusy(false);
     if (!result.ok && result.suspended) {
       setSuspended(result.suspended);
@@ -62,7 +62,7 @@ export default function VerifyOtpPage() {
   async function resend() {
     if (!info || busy) return;
     setBusy(true);
-    const result = await requestOtp(info.email, info.regNo, turnstile.getToken);
+    const result = await requestOtp(info.email, info.regNo, getProof);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
@@ -113,8 +113,6 @@ export default function VerifyOtpPage() {
           </p>
         )}
       </label>
-
-      {turnstile.widget}
 
       <button className="auth-btn" type="submit" disabled={code.length !== len || busy}>
         {busy ? "Checking" : "Verify and continue"}
