@@ -49,7 +49,7 @@ function canAccessRoute(
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
-    pathname.startsWith("/proffesor") ||
+    pathname.startsWith("/professor") ||
     pathname.startsWith("/CVBKadmin")
   ) {
     return false;
@@ -72,7 +72,7 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isTeacherRoute = pathname.startsWith("/proffesor");
+  const isTeacherRoute = pathname.startsWith("/professor");
   const isAdminRoute = pathname.startsWith("/CVBKadmin");
   const isTeacherView = isTeacherRoute;
 
@@ -117,7 +117,7 @@ export default function AppShell({
       if (!canAccessRoute(cachedVerifiedSession.session, role, pathname)) {
         router.replace(
           cachedVerifiedSession.session.role === "teacher"
-            ? "/proffesor/dashboard"
+            ? "/professor/dashboard"
             : "/student/dashboard"
         );
       } else {
@@ -147,7 +147,7 @@ export default function AppShell({
         };
         if (!canAccessRoute(active, role, pathname)) {
           router.replace(
-            active.role === "teacher" ? "/proffesor/dashboard" : "/student/dashboard"
+            active.role === "teacher" ? "/professor/dashboard" : "/student/dashboard"
           );
         } else {
           setSession(active);
@@ -173,13 +173,13 @@ export default function AppShell({
   const homeHref = isAdminUser
     ? "/CVBKadmin"
     : isTeacherUser
-    ? "/proffesor/dashboard"
+    ? "/professor/dashboard"
     : "/student/dashboard";
 
   const isDashboardHome =
     pathname === "/student/dashboard" ||
-    pathname === "/proffesor" ||
-    pathname === "/proffesor/dashboard" ||
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard" ||
     pathname === "/CVBKadmin";
 
   return (
@@ -205,43 +205,9 @@ export default function AppShell({
               </Link>
               <div className="top-right">
                 {isAdminUser && (
-                  <nav
-                    className="tch-nav-switcher"
-                    aria-label="Dashboard Switcher"
-                  >
-                    {isTeacherView ? (
-                      <Link
-                        href="/student/dashboard"
-                        className="btn btn-ghost small"
-                      >
-                        <span className="tch-nav-label">
-                          Student<span className="btn-label-extra">&nbsp;View</span>
-                        </span>
-                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
-                      </Link>
-                    ) : (
-                      <Link
-                        href="/proffesor"
-                        className="btn btn-ghost small"
-                      >
-                        <span className="tch-nav-label">
-                          Teacher<span className="btn-label-extra">&nbsp;View</span>
-                        </span>
-                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
-                      </Link>
-                    )}
-                    {isAdminUser && !isAdminRoute && (
-                      <Link
-                        href="/CVBKadmin"
-                        className="btn btn-ghost small"
-                      >
-                        <span className="tch-nav-label">
-                          Admin<span className="btn-label-extra">&nbsp;Panel</span>
-                        </span>
-                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
-                      </Link>
-                    )}
-                  </nav>
+                  <span className="view-badge" title="Switch views from your account menu">
+                    {isAdminRoute ? "Admin" : isTeacherView ? "Teacher view" : "Student view"}
+                  </span>
                 )}
                 <span className="hi">Hi, {session.displayName}</span>
                 {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
@@ -258,7 +224,7 @@ export default function AppShell({
               <main className="main">
                 {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
                   <Link
-                    href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
+                    href={isTeacherUser ? "/professor/dashboard" : "/student/dashboard"}
                     className="back"
                   >
                     <span

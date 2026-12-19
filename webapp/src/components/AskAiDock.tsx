@@ -49,7 +49,7 @@ export default function AskAiDock() {
 
   const hidden =
     path.startsWith("/student/ai-chat") ||
-    path.startsWith("/proffesor/ai-chat") ||
+    path.startsWith("/professor/ai-chat") ||
     path.startsWith("/student/tests/");
 
   function ask(raw: string) {
@@ -167,7 +167,7 @@ export default function AskAiDock() {
         <section className="ask-sheet ask-sheet-chat" role="dialog" aria-modal="true" aria-label="Ask the AI tutor">
           <header className="ask-head slim">
             <Link
-              href={isAdminAssistant ? "/proffesor/ai-chat?assistant=admin" : isTeacher ? "/proffesor/ai-chat" : "/student/ai-chat"}
+              href={isAdminAssistant ? "/professor/ai-chat?assistant=admin" : isTeacher ? "/professor/ai-chat" : "/student/ai-chat"}
               className="ask-full"
               onClick={() => setOpen(false)}
             >

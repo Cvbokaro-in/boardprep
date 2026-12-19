@@ -13,6 +13,7 @@ import { deadlineOnThisClock, sessionCall, type SessionState } from "@/lib/mockS
 import { signOutSuspended } from "@/lib/auth";
 import { AUTO_SUSPENDED_BY, MAX_MOCK_WARNINGS } from "@/config/suspension";
 import type { Question, Test } from "@/lib/types";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (s: number) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -494,22 +495,19 @@ export default function TestRunner({ test }: { test: Test }) {
       )}
 
       {confirming && (
-        <div className="modal-wrap" role="dialog" aria-modal="true">
-          <div className="card" style={{ maxWidth: 440 }}>
-            <h2>Submit this test?</h2>
-            <p className="muted">
-              You have answered {Object.values(answers).filter((v) => v && v.trim() !== "").length} of {qs.length} questions.
-            </p>
-            <div className="row" style={{ gap: "0.5rem", marginTop: "1rem" }}>
-              <button className="btn btn-primary" onClick={submit} disabled={submitting}>
-                {submitting ? "Evaluating with AI..." : "Yes, submit"}
-              </button>
-              <button className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={submitting}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Submit this test?"
+          confirmLabel="Yes, submit"
+          busyLabel="Evaluating with AI..."
+          busy={submitting}
+          onCancel={() => setConfirming(false)}
+          onConfirm={submit}
+        >
+          <p>
+            You have answered {Object.values(answers).filter((v) => v && v.trim() !== "").length} of {qs.length} questions.
+            You cannot change your answers after submitting.
+          </p>
+        </ConfirmDialog>
       )}
     </div>
   );
