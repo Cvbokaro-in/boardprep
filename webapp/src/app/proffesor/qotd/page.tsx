@@ -16,6 +16,7 @@ import {
   type QotdInput,
   type QotdQuestion,
 } from "@/lib/qotd";
+import Select from "@/components/ui/Select";
 
 export default function QotdPage() {
   const { sel } = useClassChoice();
@@ -326,7 +327,7 @@ export default function QotdPage() {
           <label htmlFor="subject-filter" style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--ink-soft)" }}>
             Subject:
           </label>
-          <select
+          <Select
             id="subject-filter"
             className="tch-input"
             style={{ width: "auto", minWidth: "140px", padding: "0.35rem 0.75rem", fontSize: "0.88rem" }}
@@ -339,7 +340,7 @@ export default function QotdPage() {
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -580,7 +581,7 @@ export default function QotdPage() {
                       </button>
                     </div>
                   ) : (
-                    <select
+                    <Select
                       id="form-subject"
                       className="tch-input"
                       value={formSubject}
@@ -591,7 +592,7 @@ export default function QotdPage() {
                           {s}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </div>
 
@@ -599,7 +600,7 @@ export default function QotdPage() {
                   <label className="tch-label" htmlFor="form-class" style={{ margin: "0 0 0.25rem" }}>
                     Class Level
                   </label>
-                  <select
+                  <Select
                     id="form-class"
                     className="tch-input"
                     value={formClassLevel}
@@ -607,7 +608,7 @@ export default function QotdPage() {
                   >
                     <option value="10">Class 10</option>
                     <option value="12">Class 12</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
 

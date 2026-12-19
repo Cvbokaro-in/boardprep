@@ -23,6 +23,7 @@ import { loadStudentQotd } from "@/lib/qotd";
 import { loadStudentSection } from "@/lib/profile";
 import { fetchMocks, fetchResults, findTestTitleById, getCachedResults, getInitialMockById } from "@/lib/mocks";
 import type { Attempt } from "@/lib/types";
+import Select from "@/components/ui/Select";
 
 const CardDoodle = dynamic(() => import("@/components/CardDoodle"), { ssr: false });
 
@@ -212,7 +213,7 @@ export default function StudyPage() {
           >
             <label className="sd-preview-label">
               Preview class
-              <select
+              <Select
                 className="sd-preview-select"
                 aria-label="Choose student preview class"
                 value={classLevel}
@@ -220,11 +221,11 @@ export default function StudyPage() {
               >
                 <option value={10}>Class 10</option>
                 <option value={12}>Class 12</option>
-              </select>
+              </Select>
             </label>
             <label className="sd-preview-label">
               Preview section
-              <select
+              <Select
                 className="sd-preview-select"
                 aria-label="Choose student preview section"
                 value={previewSection}
@@ -241,7 +242,7 @@ export default function StudyPage() {
                 {["A", "B", "C", "D"].map((section) => (
                   <option key={section} value={section}>Section {section}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         )}

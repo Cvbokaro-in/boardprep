@@ -5,6 +5,7 @@ import Icon from "@/components/Icon";
 import { apiCall } from "@/lib/apiAuth";
 import type { LeaderEntry, LeaderboardData } from "@/functions/leaderboard";
 import "@/styles/leaderboard.css";
+import Select from "@/components/ui/Select";
 
 /* Section and whole-class rankings. Flame = days in a row (15 minutes a day), bolt = points. Each board shows a few rows around you; the arrows reveal people above and below. */
 
@@ -132,16 +133,16 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
         <div className="lb-pick">
           <label>
             Class
-            <select className="tch-input" value={level} onChange={(e) => { setLevel(Number(e.target.value) as 10 | 12); setSection(""); }}>
+            <Select className="tch-input" value={level} onChange={(e) => { setLevel(Number(e.target.value) as 10 | 12); setSection(""); }}>
               <option value={10}>Class 10</option>
               <option value={12}>Class 12</option>
-            </select>
+            </Select>
           </label>
           <label>
             Section
-            <select className="tch-input" value={data.section} onChange={(e) => setSection(e.target.value)}>
+            <Select className="tch-input" value={data.section} onChange={(e) => setSection(e.target.value)}>
               {data.sections.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            </Select>
           </label>
         </div>
       )}

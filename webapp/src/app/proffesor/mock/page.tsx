@@ -23,6 +23,7 @@ import {
   MIN_MOCK_QUESTIONS,
 } from "@/lib/mocks";
 import type { Test } from "@/lib/types";
+import Select from "@/components/ui/Select";
 
 type DraftQuestion = {
   uid: string;
@@ -481,7 +482,7 @@ export default function MockUploadPage() {
                 <label className="tch-label" htmlFor="mock-subject">
                   Subject
                 </label>
-                <select
+                <Select
                   id="mock-subject"
                   className="tch-input"
                   value={currentSubject?.id ?? subjectId}
@@ -492,14 +493,14 @@ export default function MockUploadPage() {
                       {s.name} (Class {s.classLevel})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="mock-chapter">
                   Primary Chapter / Topic
                 </label>
-                <select
+                <Select
                   id="mock-chapter"
                   className="tch-input"
                   value={chapterId}
@@ -510,7 +511,7 @@ export default function MockUploadPage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -888,11 +889,11 @@ export default function MockUploadPage() {
                 ))}
               </div>
               <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
-                <select className="tch-input" aria-label="Question type" value={aiKind} onChange={(e) => setAiKind(e.target.value as typeof aiKind)}>
+                <Select className="tch-input" aria-label="Question type" value={aiKind} onChange={(e) => setAiKind(e.target.value as typeof aiKind)}>
                   <option value="mixed">MCQ and subjective</option>
                   <option value="mcq">MCQ only</option>
                   <option value="subjective">Subjective only</option>
-                </select>
+                </Select>
                 <input
                   className="tch-input"
                   type="number"

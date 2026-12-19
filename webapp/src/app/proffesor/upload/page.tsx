@@ -27,6 +27,7 @@ import {
   type RevisionSheetItem,
 } from "@/lib/revisionClient";
 import type { Test } from "@/lib/types";
+import Select from "@/components/ui/Select";
 
 type DraftQuestion = {
   uid: string;
@@ -496,7 +497,7 @@ export default function UploadPage() {
                 <label className="tch-label" htmlFor="rev-subject">
                   Subject
                 </label>
-                <select
+                <Select
                   id="rev-subject"
                   className="tch-input"
                   value={currentRevSubject?.id ?? revSubjectId}
@@ -507,14 +508,14 @@ export default function UploadPage() {
                       {s.name} (Class {s.classLevel})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="rev-chapter">
                   Chapter
                 </label>
-                <select
+                <Select
                   id="rev-chapter"
                   className="tch-input"
                   value={revChapterSlug}
@@ -525,7 +526,7 @@ export default function UploadPage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -703,7 +704,7 @@ export default function UploadPage() {
                 <label className="tch-label" htmlFor="mock-subject">
                   Subject
                 </label>
-                <select
+                <Select
                   id="mock-subject"
                   className="tch-input"
                   value={currentSubject?.id ?? subjectId}
@@ -714,14 +715,14 @@ export default function UploadPage() {
                       {s.name} (Class {s.classLevel})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="mock-chapter">
                   Primary Chapter / Topic
                 </label>
-                <select
+                <Select
                   id="mock-chapter"
                   className="tch-input"
                   value={chapterId}
@@ -732,7 +733,7 @@ export default function UploadPage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 

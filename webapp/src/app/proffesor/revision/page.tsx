@@ -14,6 +14,7 @@ import {
   uploadRevisionSheet,
   type RevisionSheetItem,
 } from "@/lib/revisionClient";
+import Select from "@/components/ui/Select";
 
 export default function RevisionUploadPage() {
   const session = useSession();
@@ -226,7 +227,7 @@ export default function RevisionUploadPage() {
                 <label className="tch-label" htmlFor="rev-subject">
                   Subject
                 </label>
-                <select
+                <Select
                   id="rev-subject"
                   className="tch-input"
                   value={currentRevSubject?.id ?? revSubjectId}
@@ -237,14 +238,14 @@ export default function RevisionUploadPage() {
                       {s.name} (Class {s.classLevel})
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="rev-chapter">
                   Chapter
                 </label>
-                <select
+                <Select
                   id="rev-chapter"
                   className="tch-input"
                   value={revChapterSlug}
@@ -255,7 +256,7 @@ export default function RevisionUploadPage() {
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
 
