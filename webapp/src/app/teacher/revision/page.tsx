@@ -19,7 +19,7 @@ export default function RevisionUploadPage() {
   const session = useSession();
   const { sel } = useClassChoice();
   const teacherSubject = useTeacherSubject();
-  const basePrefix = "/proffesor";
+  const basePrefix = "/teacher";
 
   // Class level: strictly Class 10 or Class 12 (no section option — given to all students of the class)
   const [classLevel, setClassLevel] = useState<10 | 12>(() =>

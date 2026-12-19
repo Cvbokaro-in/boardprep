@@ -153,8 +153,20 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       {
-        source: "/:file(.*\\.(?:webp|png|jpg|svg|woff2))",
-        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+        source: "/api/announcements",
+        headers: [{ key: "Cache-Control", value: "public, max-age=60, stale-while-revalidate=300" }],
+      },
+      {
+        source: "/api/qotd",
+        headers: [{ key: "Cache-Control", value: "public, max-age=60, stale-while-revalidate=300" }],
+      },
+      {
+        source: "/media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/:file(.*\\.(?:webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|pdf))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

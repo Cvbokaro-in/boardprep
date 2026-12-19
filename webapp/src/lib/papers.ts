@@ -36,7 +36,6 @@ export async function fetchPapers(onUpdate?: (papers: Paper[]) => void): Promise
     },
     {
       ttlMs: 3 * 60 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );

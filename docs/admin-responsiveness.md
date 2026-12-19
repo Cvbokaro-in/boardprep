@@ -121,16 +121,16 @@ chips depending on available width, leaving an awkward cluster.
 | `webapp/src/styles/teacher.css` | Shared topbar switcher sizing, themed pill buttons, mobile containment |
 | `webapp/src/styles/globals.css` | Global orange scrollbars, overflow clipping |
 | `webapp/src/components/admin/AdminShell.tsx` | Left-aligned long admin titles |
-| `webapp/src/app/CVBKadmin/users/page.tsx` | Class filter modifier and mobile-friendly controls |
-| `webapp/src/app/CVBKadmin/storage/page.tsx` | Class filter modifier and mobile-friendly controls |
+| `webapp/src/app/admin/users/page.tsx` | Class filter modifier and mobile-friendly controls |
+| `webapp/src/app/admin/storage/page.tsx` | Class filter modifier and mobile-friendly controls |
 | `webapp/src/components/AdminDoubts.tsx` | Class filter modifier and mobile-friendly controls |
-| `webapp/src/app/CVBKadmin/curriculum/page.tsx` | Secondary button usage covered by the new theme styles |
+| `webapp/src/app/admin/curriculum/page.tsx` | Secondary button usage covered by the new theme styles |
 
 ## Verification checklist
 
 - `npm run typecheck` passes.
-- No horizontal overflow at 320px, 360px, or 390px on `/CVBKadmin`,
-  `/CVBKadmin/users`, `/CVBKadmin/curriculum`, `/CVBKadmin/storage`, and `/CVBKadmin/doubts`.
+- No horizontal overflow at 320px, 360px, or 390px on `/admin`,
+  `/admin/users`, `/admin/curriculum`, `/admin/storage`, and `/admin/doubts`.
 - The teacher and admin topbars stay on one row at 320px.
 - Admin module buttons are 46px tall and one per row at 360px and below.
 - Class filters are full-width rows at 540px and below.

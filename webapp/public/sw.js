@@ -15,8 +15,8 @@ if (self.location.hostname === "localhost" || self.location.hostname === "127.0.
  * - Never intercepts or blocks `/api/*` requests on slow network timeouts; `clientCache.ts` handles API SWR & deduplication cleanly.
  * - Uses Stale-While-Revalidate for public page navigations with offline fallback.
  */
-const STATIC_CACHE = "boardprep-static-v6";
-const PAGE_CACHE = "boardprep-pages-v6";
+const STATIC_CACHE = "boardprep-static-v7";
+const PAGE_CACHE = "boardprep-pages-v7";
 const OFFLINE = "/offline";
 
 // Freshness window: 3 minutes; max stale window: 30 minutes
@@ -37,6 +37,7 @@ self.addEventListener("install", (event) => {
           files.add("/mascot-idea.webp");
           files.add("/mascot-idea-head.webp");
           files.add("/avatar-default.webp");
+          files.add("/login-bg.webp");
           // the logo and the intro clip, so the offline screen can play it with no connection
           files.add("/logo-owl.webp");
           files.add("/logo-owl-anim.webp");
@@ -162,12 +163,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. Immutable static assets & .webp images: Cache-First
+  // 1. Immutable static assets, fonts & images: Cache-First
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/_next/image") ||
     url.pathname.startsWith("/public/") ||
-    /\.(webp|png|jpg|jpeg|svg|woff2)$/.test(url.pathname)
+    /\.(webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf)$/.test(url.pathname)
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {

@@ -21,7 +21,14 @@ export default function LandingFx() {
 
     // Header line after scrolling
     const top = root.querySelector<HTMLElement>(".land-top");
-    const onScroll = () => top?.classList.toggle("scrolled", window.scrollY > 8);
+    let scrollFrame = 0;
+    const onScroll = () => {
+      if (scrollFrame) return;
+      scrollFrame = window.requestAnimationFrame(() => {
+        scrollFrame = 0;
+        top?.classList.toggle("scrolled", window.scrollY > 8);
+      });
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
 
@@ -94,6 +101,7 @@ export default function LandingFx() {
 
     return () => {
       cancelled = true;
+      if (scrollFrame) window.cancelAnimationFrame(scrollFrame);
       window.removeEventListener("scroll", onScroll);
       io?.disconnect();
       ctx?.revert();

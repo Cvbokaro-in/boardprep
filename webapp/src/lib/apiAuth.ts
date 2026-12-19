@@ -144,6 +144,13 @@ async function rawNetworkFetch<T>(
     return null;
   }
 
+  // Temporary server failures should degrade to existing cache/fallback data instead of
+  // becoming an uncaught ApiError. Authentication and other 4xx responses keep their
+  // existing contract and handling.
+  if (res.status >= 500) {
+    return null;
+  }
+
   const json = (await res.json().catch(() => ({}))) as { error?: string } & T;
   if (!res.ok) {
     throw new ApiError(res.status, json.error ?? "Request failed. Please try again.");

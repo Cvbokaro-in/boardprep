@@ -66,13 +66,32 @@ export default function StudentAnnouncements({
 
     fetchAnnouncements();
 
-    const interval = setInterval(fetchAnnouncements, 60_000);
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") void fetchAnnouncements();
+    }, 120_000);
 
-    const onSync = () => {
-      fetchAnnouncements();
+    const onSync = (e: Event) => {
+      const detail = (e as CustomEvent<Announcement[]>).detail;
+      if (Array.isArray(detail)) {
+        if (!cancelled) {
+          setAnnouncements(filterAnnouncements(detail, classLevel, pinnedOnly));
+          setLoading(false);
+        }
+        return;
+      }
+      if (!cancelled) {
+        setAnnouncements(filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly));
+        setLoading(false);
+      }
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "boardprep.announcements.v1" && !cancelled) {
+        setAnnouncements(filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly));
+        setLoading(false);
+      }
     };
     window.addEventListener(ANNOUNCEMENTS_SYNC_EVENT, onSync);
-    window.addEventListener("storage", onSync);
+    window.addEventListener("storage", onStorage);
 
     let channel: any = null;
     if (supabaseConfigured) {
@@ -92,7 +111,7 @@ export default function StudentAnnouncements({
       cancelled = true;
       clearInterval(interval);
       window.removeEventListener(ANNOUNCEMENTS_SYNC_EVENT, onSync);
-      window.removeEventListener("storage", onSync);
+      window.removeEventListener("storage", onStorage);
       if (channel) {
         try {
           supabase().removeChannel(channel);

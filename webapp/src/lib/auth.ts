@@ -672,7 +672,15 @@ function clearLocal() {
     sessionStorage.removeItem(SUSPENDED_CHECK_KEY);
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const k = sessionStorage.key(i);
-      if (k && k.startsWith("boardprep.annPopup.")) sessionStorage.removeItem(k);
+      if (
+        k &&
+        (k.startsWith("boardprep.annPopup.") ||
+          k.startsWith("boardprep.panel-route.") ||
+          k === "boardprep.panel-login-transition" ||
+          k === "showPostLoginLoader")
+      ) {
+        sessionStorage.removeItem(k);
+      }
     }
   } catch {
     /* nothing to clear */

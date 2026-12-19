@@ -1,6 +1,5 @@
 import "@/styles/login.css";
 import Logo from "@/components/Logo";
-import ArcBlocks from "@/components/landing/ArcBlocks";
 
 export default function AuthShell({
   title,
@@ -13,8 +12,6 @@ export default function AuthShell({
 }) {
   return (
     <div className="center-page auth-page" style={{ position: "relative" }}>
-      <div className="auth-grid" aria-hidden="true" />
-      <ArcBlocks />
       <form className="auth-card" onSubmit={onSubmit} noValidate style={{ position: "relative", zIndex: 1 }}>
         <div className="auth-head">
           <p className="auth-brand">

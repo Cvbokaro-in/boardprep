@@ -136,13 +136,23 @@ export function loadLocalAnnouncements(): Announcement[] {
   }
 }
 
-export function saveLocalAnnouncements(items: Announcement[]) {
+export function saveLocalAnnouncements(
+  items: Announcement[],
+  invalidate = true,
+  emitEvent = invalidate
+) {
   if (typeof window === "undefined") return;
   try {
     const sorted = sortAnnouncements(items.map(normalizeAnnouncementItem));
     localStorage.setItem(LOCAL_ANNOUNCEMENTS_KEY, JSON.stringify(sorted));
-    invalidateClientCache("announcements:", "api:/api/announcements");
-    window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: sorted }));
+    if (invalidate) {
+      invalidateClientCache("announcements:", "api:/api/announcements");
+    }
+    // Only broadcast on real mutations (create/update/delete); broadcasting on read-syncs
+    // caused listeners like StudentAnnouncements to re-fetch in a repeated loop.
+    if (emitEvent) {
+      window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: sorted }));
+    }
   } catch {
     // ignore storage quota errors
   }
@@ -184,7 +194,6 @@ export async function loadStudentAnnouncements(
     async () => loadStudentAnnouncementsUncached(classLevel),
     {
       ttlMs: 150 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -201,7 +210,7 @@ async function loadStudentAnnouncementsUncached(classLevel?: number | string): P
     if (res && Array.isArray(res.announcements)) {
       combined = mergeAnnouncements(res.announcements, local);
       if (res.announcements.length > 0) {
-        saveLocalAnnouncements(combined);
+        saveLocalAnnouncements(combined, false);
       }
     } else {
       const direct = await fetchDirectFromSupabase();
@@ -237,7 +246,6 @@ export async function loadAllAnnouncements(
     async () => loadAllAnnouncementsUncached(forceNetwork),
     {
       ttlMs: 150 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
       forceNetwork,
     }
@@ -256,7 +264,7 @@ async function loadAllAnnouncementsUncached(forceNetwork = false): Promise<Annou
         ? sortAnnouncements(res.announcements.map(normalizeAnnouncementItem))
         : mergeAnnouncements(res.announcements, local);
       if (merged.length > 0 || res.announcements.length === 0) {
-        saveLocalAnnouncements(merged);
+        saveLocalAnnouncements(merged, false);
       }
       return merged;
     }
@@ -267,7 +275,7 @@ async function loadAllAnnouncementsUncached(forceNetwork = false): Promise<Annou
   const direct = await fetchDirectFromSupabase();
   if (direct) {
     const merged = mergeAnnouncements(direct, local);
-    saveLocalAnnouncements(merged);
+    saveLocalAnnouncements(merged, false);
     return merged;
   }
 
