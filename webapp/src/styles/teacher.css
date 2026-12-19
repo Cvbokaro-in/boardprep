@@ -1069,9 +1069,6 @@
   white-space: nowrap;
 }
 
-/* used as a filter button, it must not fall back to the browser's grey */
-button.tch-tag { background: transparent; color: inherit; font-family: inherit; cursor: pointer; }
-
 .tch-tag.ok {
   background: color-mix(in srgb, var(--sage) 32%, transparent);
   border-color: color-mix(in srgb, var(--sage) 60%, transparent);

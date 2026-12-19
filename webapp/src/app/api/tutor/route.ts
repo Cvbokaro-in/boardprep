@@ -1,19 +1,25 @@
+import { NextResponse } from "next/server";
 import { handleTutor } from "@/functions/tutor";
 import { toBackendRequest, toNextResponse } from "@/lib/nextAdapter";
-import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = guard("read", async (req: Request) => {
+export async function GET(req: Request) {
   return toNextResponse(await handleTutor(await toBackendRequest(req)), req);
-});
+}
 
-export const POST = guard("ai", async (req: Request) => {
-  return toNextResponse(await handleTutor(await toBackendRequest(req)), req);
-}, { maxBytes: 6 * 1024 * 1024, tooBig: "That file is too big. Keep it under 4 MB." });
+// One photo or PDF of up to 4 MB is about 5.4 MB once encoded.
+const MAX_BODY_BYTES = 6 * 1024 * 1024;
 
-export const DELETE = guard("write", async (req: Request) => {
+export async function POST(req: Request) {
+  if (Number(req.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) {
+    return NextResponse.json({ error: "That file is too big. Keep it under 4 MB." }, { status: 413 });
+  }
   return toNextResponse(await handleTutor(await toBackendRequest(req)), req);
-});
+}
+
+export async function DELETE(req: Request) {
+  return toNextResponse(await handleTutor(await toBackendRequest(req)), req);
+}
 

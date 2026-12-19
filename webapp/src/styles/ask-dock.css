@@ -1,6 +1,7 @@
 /* Floating Ask AI button, its panel, and the "Ask AI about this" chip (components/AskAiDock.tsx). */
 
 .ask-dock { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 60; display: flex; flex-direction: column; align-items: flex-end; gap: 0.6rem; }
+@media (max-width: 800px) { .ask-dock { bottom: calc(5.2rem + env(safe-area-inset-bottom)); } } /* above the bottom tab bar */
 
 .ask-fab {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 52px; min-width: 52px; padding: 0 1.1rem 0 0.95rem; border: 0; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 700;

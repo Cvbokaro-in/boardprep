@@ -1,65 +1,98 @@
-/* BoardPrep /team: ID passes hanging from one wire. Sits on the .arc tokens from arc.css, dark and light.
-   The geometry (totals, gaps, heights on the wire) comes from components/landing/teamData.ts. */
+/* BoardPrep /team page — Hanging Reflective Metal ID Badge Showcase.
+   Built directly on top of .arc design tokens from arc.css so both dark (default)
+   and light themes match the landing page seamlessly. */
 
-/* ---------- theme tokens ---------- */
+/* ---------- scoped theme tokens ---------- */
 .tm-page {
   --ly-bg: #0b0908;
-  --ly-grid: rgba(246, 231, 214, 0.04);
-  --ly-glow-a: rgba(234, 90, 21, 0.13);
-  --ly-glow-b: rgba(233, 150, 80, 0.06);
-  --ly-accent: #ff732e;
-  --ly-accent-2: #ff8a4d;
-  --ly-strong: #ffffff;
-  --ly-card: linear-gradient(165deg, #221c18 0%, #171310 55%, #1b1613 100%);
-  --ly-card-line: rgba(246, 225, 204, 0.15);
-  --ly-card-top: rgba(255, 240, 224, 0.14);
-  --ly-shadow: 0 26px 44px -20px rgba(0, 0, 0, 0.95), 0 8px 16px -8px rgba(0, 0, 0, 0.6);
-  --ly-aura: rgba(234, 90, 21, 0.34);
-  --ly-mentor-line: rgba(255, 115, 46, 0.62);
-  --ly-mentor-card: linear-gradient(165deg, #33200f 0%, #1c1410 48%, #20160f 100%);
-  --ly-tile-line: rgba(246, 225, 204, 0.13);
-  --ly-cord: #8d857d;
-  --ly-metal: #cfc8c0;
-  --ly-round: #f6e7d6;
-  --ly-round-ink: #15110d;
-  --ly-back-card: linear-gradient(160deg, #8f3c12 0%, #5c260d 46%, #35170a 100%);
-  --ly-back-line: rgba(255, 190, 145, 0.34);
-  --ly-foil:
-    radial-gradient(30% 24% at 50% 50%, rgba(255, 226, 196, 0.22), transparent),
-    linear-gradient(118deg, transparent 26%, rgba(255, 115, 46, 0.26) 38%, rgba(255, 210, 160, 0.3) 50%, rgba(234, 90, 21, 0.26) 62%, transparent 74%);
+  --ly-grid: rgba(246, 231, 214, 0.042);
+  --ly-glow-a: rgba(234, 90, 21, 0.16);
+  --ly-glow-b: rgba(233, 188, 141, 0.1);
+  --ly-card-bg: linear-gradient(158deg, #1b1715 0%, #12100f 52%, #181412 100%);
+  --ly-card-bg-back: linear-gradient(158deg, #171311 0%, #100e0d 56%, #161210 100%);
+  --ly-card-border: rgba(255, 255, 255, 0.12);
+  --ly-card-highlight: rgba(255, 244, 232, 0.16);
+  --ly-card-shadow: 0 24px 48px -18px rgba(0, 0, 0, 0.88), 0 8px 18px -10px rgba(0, 0, 0, 0.72);
+  --ly-card-shadow-hover: 0 34px 66px -18px rgba(0, 0, 0, 0.94), 0 0 42px -12px rgba(255, 94, 26, 0.36);
+  --ly-mentor-border: rgba(255, 94, 26, 0.44);
+  --ly-mentor-bg:
+    radial-gradient(95% 58% at 50% 0%, rgba(255, 94, 26, 0.2), transparent 72%),
+    linear-gradient(158deg, #211814 0%, #14100d 52%, #1d1511 100%);
+  --ly-mentor-shadow:
+    0 28px 58px -18px rgba(0, 0, 0, 0.92),
+    0 0 38px -12px rgba(255, 94, 26, 0.42);
+  --ly-accent: #ff5e1a;
+  --ly-active-dot: #34d399;
+  --ly-slot-bg: #050404;
+  --ly-slot-border: rgba(255, 255, 255, 0.16);
+  --ly-cord-top: #2a2422;
+  --ly-cord-mid: #1a1614;
+  --ly-cord-bot: #0d0b0a;
+  --ly-cord-sheen-top: rgba(255, 232, 210, 0.18);
+  --ly-cord-sheen-mid: rgba(255, 224, 198, 0.1);
+  --ly-cord-sheen-bot: rgba(255, 200, 160, 0.14);
+  --ly-cord-edge: rgba(234, 90, 21, 0.34);
+  --ly-cord-edge-mentor: rgba(255, 115, 46, 0.62);
+  --ly-cord-shadow: rgba(0, 0, 0, 0.56);
+  --ly-knot-a: #2e2825;
+  --ly-knot-b: #13100e;
+  --ly-ceiling-line: linear-gradient(90deg, transparent, rgba(246, 231, 214, 0.16) 16%, rgba(246, 231, 214, 0.22) 50%, rgba(246, 231, 214, 0.16) 84%, transparent);
+  --ly-portrait-bg: radial-gradient(75% 65% at 50% 28%, rgba(255, 94, 26, 0.14), transparent 74%), #0d0b0a;
+  --ly-qr-fill: rgba(246, 231, 214, 0.86);
+  --ly-tag-bg: rgba(255, 255, 255, 0.055);
+  --ly-tag-border: rgba(255, 255, 255, 0.11);
   background: var(--ly-bg);
 }
+
 :root[data-theme="light"] .tm-page {
-  --ly-bg: #faf7f2;
-  --ly-grid: rgba(60, 40, 22, 0.055);
-  --ly-glow-a: rgba(241, 96, 31, 0.08);
-  --ly-glow-b: rgba(255, 190, 140, 0.14);
-  --ly-accent: #b23f0a;
-  --ly-accent-2: #e2560f;
-  --ly-strong: #14110f;
-  --ly-card: linear-gradient(165deg, rgba(255, 255, 255, 0.98) 0%, rgba(255, 253, 249, 0.94) 100%);
-  --ly-card-line: rgba(60, 40, 22, 0.13);
-  --ly-card-top: #ffffff;
-  --ly-shadow: 0 24px 38px -20px rgba(72, 42, 18, 0.34), 0 6px 14px -8px rgba(72, 42, 18, 0.16);
-  --ly-aura: rgba(241, 96, 31, 0.24);
-  --ly-mentor-line: rgba(241, 96, 31, 0.6);
-  --ly-mentor-card: linear-gradient(165deg, #fff3ea 0%, #fffdfa 50%, #fff8f2 100%);
-  --ly-tile-line: rgba(60, 40, 22, 0.13);
-  --ly-cord: #a39b93;
-  --ly-metal: #7d7670;
-  --ly-round: #14110f;
-  --ly-round-ink: #ffffff;
-  --ly-back-card: linear-gradient(160deg, #ffd9bf 0%, #ffc29c 52%, #ffab79 100%);
-  --ly-back-line: rgba(140, 56, 14, 0.28);
-  --ly-foil:
-    radial-gradient(30% 24% at 50% 50%, rgba(255, 255, 255, 0.75), transparent),
-    linear-gradient(118deg, transparent 26%, rgba(255, 190, 146, 0.45) 38%, rgba(255, 246, 232, 0.8) 50%, rgba(255, 160, 105, 0.4) 62%, transparent 74%);
+  --ly-bg: #f8f6f2;
+  --ly-grid: rgba(20, 17, 15, 0.055);
+  --ly-glow-a: rgba(241, 96, 31, 0.13);
+  --ly-glow-b: rgba(255, 178, 128, 0.18);
+  --ly-card-bg: linear-gradient(158deg, #ffffff 0%, #f1ece4 54%, #faf7f2 100%);
+  --ly-card-bg-back: linear-gradient(158deg, #fcfaf6 0%, #eee8de 58%, #f7f3ec 100%);
+  --ly-card-border: rgba(20, 17, 15, 0.14);
+  --ly-card-highlight: rgba(255, 255, 255, 0.95);
+  --ly-card-shadow: 0 20px 42px -18px rgba(42, 24, 12, 0.24), 0 6px 14px -8px rgba(20, 17, 15, 0.14);
+  --ly-card-shadow-hover: 0 30px 56px -18px rgba(42, 24, 12, 0.34), 0 0 34px -12px rgba(241, 96, 31, 0.28);
+  --ly-mentor-border: rgba(241, 96, 31, 0.48);
+  --ly-mentor-bg:
+    radial-gradient(95% 58% at 50% 0%, rgba(241, 96, 31, 0.15), transparent 72%),
+    linear-gradient(158deg, #fffdfb 0%, #f6ede4 56%, #fffaf5 100%);
+  --ly-mentor-shadow:
+    0 24px 48px -18px rgba(42, 24, 12, 0.28),
+    0 0 30px -12px rgba(241, 96, 31, 0.32);
+  --ly-accent: #e04d0e;
+  --ly-active-dot: #10b981;
+  --ly-slot-bg: #dfd7cb;
+  --ly-slot-border: rgba(20, 17, 15, 0.2);
+  --ly-cord-top: #4c423c;
+  --ly-cord-mid: #2d2622;
+  --ly-cord-bot: #181412;
+  --ly-cord-sheen-top: rgba(255, 255, 255, 0.26);
+  --ly-cord-sheen-mid: rgba(255, 240, 226, 0.14);
+  --ly-cord-sheen-bot: rgba(255, 215, 185, 0.18);
+  --ly-cord-edge: rgba(224, 77, 14, 0.38);
+  --ly-cord-edge-mentor: rgba(224, 77, 14, 0.68);
+  --ly-cord-shadow: rgba(20, 17, 15, 0.24);
+  --ly-knot-a: #4f453f;
+  --ly-knot-b: #1e1916;
+  --ly-ceiling-line: linear-gradient(90deg, transparent, rgba(20, 17, 15, 0.14) 16%, rgba(20, 17, 15, 0.2) 50%, rgba(20, 17, 15, 0.14) 84%, transparent);
+  --ly-portrait-bg: radial-gradient(75% 65% at 50% 28%, rgba(241, 96, 31, 0.12), transparent 74%), #ebe4da;
+  --ly-qr-fill: rgba(20, 17, 15, 0.84);
+  --ly-tag-bg: rgba(20, 17, 15, 0.05);
+  --ly-tag-border: rgba(20, 17, 15, 0.12);
   background: var(--ly-bg);
 }
+
 html:has(.tm-page),
-html:has(.tm-page) body { background: #0b0908; }
+html:has(.tm-page) body {
+  background: #0b0908;
+}
 :root[data-theme="light"]:has(.tm-page),
-:root[data-theme="light"]:has(.tm-page) body { background: #faf7f2; }
+:root[data-theme="light"]:has(.tm-page) body {
+  background: #f8f6f2;
+}
 
 /* Active pill highlight inside the shared floating glass navbar */
 .arc-meet.is-active {
@@ -84,383 +117,829 @@ html:has(.tm-page) body { background: #0b0908; }
   color: #ffffff;
 }
 
-/* ---------- page shell ---------- */
+/* Shared container */
 .ly-wrap {
   position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 1400px;
+  max-width: 1280px;
   margin-inline: auto;
   padding-inline: 1.5rem;
 }
+@media (min-width: 768px) {
+  .ly-wrap {
+    padding-inline: 2.5rem;
+  }
+}
+
+/* ---------- Hero shell (NO overflow: hidden so 3D tilts/shadows/drags never clip) ---------- */
 .ly-hero {
   position: relative;
-  z-index: 1;
-  padding: 8rem 0 3rem; /* clears the floating navbar */
+  /* Generous clearance for the floating pill navbar: pt-32 md:pt-36 lg:pt-40 */
+  padding-top: 8rem;
+  padding-bottom: clamp(2.4rem, 4.8vw, 3.8rem);
+  isolation: isolate;
+}
+@media (min-width: 768px) {
+  .ly-hero {
+    padding-top: 9rem;
+  }
+}
+@media (min-width: 1024px) {
+  .ly-hero {
+    padding-top: 10rem;
+  }
 }
 .ly-hero-bg {
   position: absolute;
   inset: 0;
+  z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(52rem 30rem at 50% 24rem, var(--ly-glow-a), transparent 72%),
-    radial-gradient(44rem 26rem at 8% 0, var(--ly-glow-b), transparent 70%);
 }
-.ly-hero-bg::before {
-  content: "";
+.ly-grid {
   position: absolute;
   inset: 0;
   background-image:
     linear-gradient(var(--ly-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--ly-grid) 1px, transparent 1px);
-  background-size: 56px 56px;
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 96%);
-  mask-image: linear-gradient(180deg, #000 45%, transparent 96%);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 92% 85% at 50% 38%, #000 28%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 85% at 50% 38%, #000 28%, transparent 100%);
 }
-.ly-head { display: flex; flex-direction: column; gap: 1.4rem; }
-.ly-eyebrow,
-.ly-count {
+.ly-glow {
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.ly-glow-top {
+  width: min(760px, 95vw);
+  height: 420px;
+  top: -120px;
+  left: 6%;
+  background: radial-gradient(ellipse at center, var(--ly-glow-a) 0%, transparent 70%);
+}
+.ly-glow-wire {
+  width: min(860px, 100vw);
+  height: 480px;
+  top: 200px;
+  right: 4%;
+  background: radial-gradient(ellipse at center, var(--ly-glow-b) 0%, var(--ly-glow-a) 35%, transparent 72%);
+}
+
+/* ---------- Header Row ---------- */
+.ly-header-row {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin-bottom: clamp(1.35rem, 2.8vw, 2.2rem);
+}
+@media (min-width: 768px) {
+  .ly-header-row {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2.5rem;
+  }
+}
+.ly-header-left {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+.ly-eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  color: var(--mute);
-  font-size: 0.74rem;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-  white-space: nowrap;
-}
-.ly-eyebrow::before,
-.ly-count::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ember); }
-.ly-count::before { background: var(--ok); }
-.tm-page .ly-head h1 {
-  margin-top: 1rem;
-  max-width: 17ch;
-  font-size: clamp(2.4rem, 5vw, 4.1rem);
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
   font-weight: 700;
-  line-height: 1.03;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ly-accent);
+  background: rgba(255, 94, 26, 0.12);
+  border: 1px solid rgba(255, 94, 26, 0.34);
+}
+.ly-header-left h1 {
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: clamp(2.35rem, 5.1vw, 4.1rem);
+  font-weight: 700;
+  line-height: 1.05;
   letter-spacing: -0.03em;
-  color: var(--ly-strong);
+  max-width: 14ch;
+  color: var(--ink);
   text-wrap: balance;
 }
-.ly-head h1 span { display: block; color: var(--ly-accent-2); }
-.ly-head-side { display: flex; flex-direction: column; align-items: flex-start; gap: 0.9rem; max-width: 20rem; }
-.ly-head-side p { color: var(--ink2); line-height: 1.55; text-wrap: pretty; }
-.ly-nowrap { white-space: nowrap; }
-.ly-micro {
+.ly-header-right {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.82rem;
+  max-width: 20rem;
+}
+@media (min-width: 768px) {
+  .ly-header-right {
+    align-items: flex-end;
+    text-align: right;
+  }
+}
+.ly-header-right p {
+  font-size: 0.98rem;
+  line-height: 1.55;
   color: var(--mute);
+}
+.ly-count-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 94, 26, 0.35);
+  background: rgba(255, 94, 26, 0.06);
+  color: var(--sand);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.72rem;
   font-weight: 600;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+:root[data-theme="light"] .ly-count-pill {
+  background: rgba(241, 96, 31, 0.08);
+  color: #b23f0a;
 }
 
-/* ---------- hint under the rack: different words for a mouse and for a finger ---------- */
-.ly-for-touch { display: none; }
-@media (hover: none), (pointer: coarse) {
-  .ly-for-mouse { display: none; }
-  .ly-for-touch { display: inline; }
+/* ---------- Vertical Woven Rope Stage ---------- */
+.ly-stage-outer {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 2.8vw, 2.5rem);
+  padding-top: 0.75rem;
+  padding-bottom: 4.25rem;
+  min-height: 420px;
 }
 
-/* ---------- rack and wire ----------
-   --w is one card width. Everything on the rack is a multiple of it, so clips stay on the curve at any size. */
-.ly-stage { position: relative; z-index: 2; container-type: inline-size; }
-.ly-rack { position: relative; margin-inline: auto; }
-.ly-row { display: contents; }
-.ly-row-wire { display: none; }
-.ly-wire {
+.ly-stage-desktop,
+.ly-stage-tablet,
+.ly-stage-mobile {
+  display: none;
+}
+
+/* Sleek live main top rope (viewBox="0 0 1280 90", resting line at y = 14px) */
+.ly-main-rope {
+  position: absolute;
+  top: -14px;
+  left: 0;
+  width: 100%;
+  height: 90px;
+  pointer-events: none;
+  z-index: 4;
+  overflow: visible;
+}
+
+/* Ultra-subtle 1px hairline ceiling edge fading out cleanly (tablet/mobile fallback) */
+.ly-ceiling-line {
   position: absolute;
   top: 0;
   left: 0;
-  width: 100%;
-  height: 96px;
-  overflow: visible;
+  right: 0;
+  height: 1px;
+  background: var(--ly-ceiling-line);
   pointer-events: none;
-  fill: none;
+  z-index: 4;
 }
-.ly-wire-cord { stroke: var(--ly-cord); stroke-width: 2; }
 
-.ly-slot {
-  --card: calc(var(--w) * var(--s));
-  --u: calc(var(--card) / 200); /* type and spacing inside the card scale with it */
-  --drop: calc(var(--w) * var(--thread));
+/* Flexbox row guarantees ZERO horizontal overlap between Mentor and adjacent cards */
+.ly-desktop-row {
   position: relative;
-  z-index: 1;
-  flex: none;
-  width: var(--card);
-  margin-left: calc(var(--w) * var(--gap));
-  padding-top: var(--y); /* the wire's height at this badge */
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(0.875rem, 1.4vw, 1.375rem);
+  width: 100%;
 }
-.ly-slot.is-mentor { z-index: 2; }
-.ly-slot.is-up { z-index: 30; }
-.ly-place { position: relative; }
-.ly-knot {
+.ly-flex-slot {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 214px;
+  min-width: 0;
+}
+.ly-flex-slot.is-mentor-slot {
+  flex: 1.12 1 0;
+  max-width: 236px;
+}
+
+/* ---------- Vertical Hanging Cord & Tied Knot Attachment ---------- */
+.ly-anchor {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.ly-anchor.is-raised {
+  z-index: 30;
+}
+
+/* Subtle 6px recessed ceiling anchor dot where each vertical rope originates */
+.ly-ceiling-eyelet {
   position: absolute;
-  top: -3.5px;
+  top: 0;
   left: 50%;
+  transform: translate(-50%, -50%);
   width: 7px;
   height: 7px;
-  margin-left: -3.5px;
-  border-radius: 50%;
-  background: var(--ly-cord);
+  border-radius: 999px;
+  z-index: 8;
   pointer-events: none;
+  background: var(--ly-cord-mid);
+  border: 1px solid rgba(255, 232, 210, 0.2);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.ly-anchor.is-mentor .ly-ceiling-eyelet {
+  border-color: rgba(255, 94, 26, 0.65);
+  box-shadow: 0 0 8px rgba(255, 94, 26, 0.45);
 }
 
-/* ---------- hanging layers ---------- */
-.ly-hang { position: relative; transform-origin: 50% 0%; pointer-events: none; }
-.ly-thread,
-.ly-thread-live { position: absolute; top: 0; left: 50%; }
-.ly-thread { width: 1.6px; height: var(--drop); margin-left: -0.8px; background: var(--ly-cord); }
-/* the moving thread replaces the still one while the physics runs */
-.ly-thread-live { display: none; width: 1px; height: 1px; overflow: visible; fill: none; stroke: var(--ly-cord); stroke-width: 1.6; }
-.is-live .ly-thread { display: none; }
-.is-live .ly-thread-live { display: block; }
-.ly-body { margin-top: var(--drop); }
-.is-live .ly-body { will-change: transform; }
-.ly-sway { display: flow-root; } /* keeps .ly-body's margin inside, where the physics measures it */
-.ly-sway { animation: ly-sway calc(5.4s + var(--i) * 0.55s) ease-in-out calc(var(--i) * -1.7s) infinite alternate; }
-.ly-slot.is-up .ly-sway { animation-play-state: paused; }
-@keyframes ly-sway {
-  from { transform: rotate(-0.6deg); }
-  to { transform: rotate(0.6deg); }
-}
-.ly-clip {
+/* Dynamic curving vertical SVG lanyard cord */
+.ly-vert-rope {
   position: absolute;
-  top: -2px; /* the ring catches the end of the thread, the bar bites the card's edge */
+  top: 0;
   left: 50%;
-  width: 18px;
-  height: 16px;
-  margin-left: -9px;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 6;
 }
-.ly-clip-ring { fill: none; stroke: var(--ly-metal); stroke-width: 1.7; }
-.ly-clip-bar,
-.ly-clip-pin { fill: var(--ly-metal); }
 
-/* the real control: still, invisible, over the card's resting place */
-.ly-hit {
-  position: absolute;
-  z-index: 5;
-  top: calc(var(--drop) + 10px);
-  left: 0;
+.ly-card-drop {
+  position: relative;
   width: 100%;
-  aspect-ratio: 3 / 4.2;
-  padding: 0;
-  border: 0;
-  border-radius: calc(18 * var(--u));
-  background: none;
-  transform: rotate(var(--tilt));
-  transform-origin: 50% -10px;
+  z-index: 10;
+}
+
+.ly-drag-layer,
+.ly-pivot,
+.ly-sway {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.ly-drag-layer {
+  will-change: transform;
+}
+
+/* Sleek woven cord knot / ferrule threaded neatly at the punched pill slot rim */
+.ly-knot {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 10px;
+  height: 15px;
+  border-radius: 4px 4px 5px 5px;
+  z-index: 22;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 232, 210, 0.14) 0px,
+      rgba(255, 232, 210, 0.14) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(90deg, var(--ly-knot-b), var(--ly-knot-a) 52%, var(--ly-knot-b));
+  border: 1px solid rgba(255, 232, 210, 0.14);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 240, 224, 0.16);
+}
+.ly-knot.is-mentor {
+  border-color: rgba(255, 94, 26, 0.42);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.76), 0 0 8px rgba(255, 94, 26, 0.25);
+}
+
+/* ---------- 3D Perspective & Flip Container (NO overflow: hidden!) ---------- */
+.ly-persp {
+  position: relative;
+  z-index: 10;
+  margin-top: 0;
+  width: 100%;
+  aspect-ratio: 3 / 4.1;
+  perspective: 1200px;
   cursor: grab;
-  outline: none;
   user-select: none;
   -webkit-user-select: none;
-  -webkit-touch-callout: none;
+  border-radius: 18px;
+  outline: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y;
 }
-.ly-hit.is-held { cursor: grabbing; }
+@media (min-width: 768px) {
+  .ly-persp {
+    touch-action: none;
+  }
+}
+.ly-persp:active {
+  cursor: grabbing;
+}
+.ly-persp:focus-visible .ly-face {
+  box-shadow: 0 0 0 2px var(--ly-bg), 0 0 0 4px var(--ly-accent), var(--ly-card-shadow-hover);
+}
 
-/* ---------- the pass ---------- */
-.ly-pass { position: relative; top: 10px; margin-bottom: 10px; aspect-ratio: 3 / 4.2; perspective: 1200px; }
 .ly-tilt,
-.ly-flipper { position: absolute; inset: 0; transform-style: preserve-3d; }
-.ly-tilt { transform-origin: 50% 0; }
+.ly-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+/* ---------- Reflective Brushed Metal Card Faces ---------- */
 .ly-face {
   position: absolute;
   inset: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  padding: 2.2rem 0.9rem 0.85rem;
   display: flex;
   flex-direction: column;
-  padding: calc(15 * var(--u)) calc(13 * var(--u)) calc(12 * var(--u));
-  border-radius: calc(18 * var(--u));
-  border: 1px solid var(--ly-card-line);
-  background: var(--ly-card);
-  box-shadow: var(--ly-shadow), inset 0 1px 0 var(--ly-card-top);
-  color: var(--ink);
-  text-align: left;
-  overflow: hidden;
-  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background: var(--ly-card-bg);
+  border: 1px solid var(--ly-card-border);
+  box-shadow: var(--ly-card-shadow), inset 0 1px 0 var(--ly-card-highlight);
+  transition: box-shadow 0.28s ease, border-color 0.25s ease;
 }
-.ly-face > * { position: relative; }
-.ly-back { transform: rotateY(180deg); }
-.is-mentor .ly-face { background: var(--ly-mentor-card); border-color: var(--ly-mentor-line); }
-/* the back is BoardPrep orange: deep ember at night, peach by day */
-.ly-slot .ly-back { --ly-card-line: var(--ly-back-line); --mute: var(--ink2); --ink2: var(--ink); background: var(--ly-back-card); border-color: var(--ly-back-line); }
-.ly-hit:focus-visible ~ .ly-hang .ly-face { outline: 2px solid var(--ly-accent); outline-offset: 3px; }
+.ly-anchor.is-raised .ly-face {
+  border-color: rgba(255, 94, 26, 0.36);
+  box-shadow: var(--ly-card-shadow-hover), inset 0 1px 0 rgba(255, 232, 210, 0.24);
+}
+.ly-face.is-mentor {
+  padding: 2.3rem 1.05rem 0.95rem;
+  background: var(--ly-mentor-bg);
+  border-color: var(--ly-mentor-border);
+  box-shadow: var(--ly-mentor-shadow), inset 0 1px 0 rgba(255, 206, 166, 0.26);
+}
+.ly-anchor.is-raised .ly-face.is-mentor {
+  border-color: rgba(255, 115, 46, 0.78);
+  box-shadow: var(--ly-card-shadow-hover), 0 0 46px -10px rgba(255, 94, 26, 0.5), inset 0 1px 0 rgba(255, 224, 198, 0.3);
+}
 
-.ly-aura {
+.ly-back {
+  transform: rotateY(180deg);
+  background: var(--ly-card-bg-back);
+}
+.ly-back.is-mentor {
+  background: var(--ly-mentor-bg);
+}
+
+/* Punched pill-shaped slot hole centered at y = 14px (matching SLOT_OFFSET_Y = 14) */
+.ly-slot {
   position: absolute;
-  inset: -22%;
-  background: radial-gradient(closest-side, var(--ly-aura), transparent);
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--ly-slot-bg);
+  border: 1px solid var(--ly-slot-border);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.78);
+  z-index: 3;
 }
-.is-mentor .ly-aura { opacity: 0.7; }
-.is-up .ly-aura { opacity: 1; }
+:root[data-theme="light"] .ly-slot {
+  box-shadow: inset 0 2px 4px rgba(20, 17, 15, 0.28);
+}
 
-/* warm sheen: fills the whole card under its print, and slides with transforms only */
-.ly-face > .ly-foil { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; opacity: 0; transition: opacity 0.35s ease; }
-.ly-foil i { position: absolute; inset: -50%; background: var(--ly-foil); }
-.is-lit .ly-face > .ly-foil { opacity: 1; }
+/* Procedural horizontal brushed metal + fine SVG micro-grain (zero external request) */
+.ly-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.04;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.9) 0px,
+      rgba(255, 255, 255, 0.9) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
 
-.ly-meta {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 4px;
-  color: var(--mute);
-  font-size: max(9px, calc(9 * var(--u)));
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  white-space: nowrap;
+/* Pointer-driven sweeping diagonal specular reflection */
+.ly-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 6;
+  mix-blend-mode: screen;
 }
-.ly-meta svg,
-.ly-view svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-.ly-meta-mentor { display: inline-flex; align-items: center; gap: 4px; color: var(--ly-accent); font-weight: 700; }
-.ly-meta-mentor i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
-.ly-portrait {
-  flex: 1;
-  min-height: 0;
-  margin: calc(8 * var(--u)) 0 calc(10 * var(--u));
-  border-radius: calc(12 * var(--u));
-  background: var(--tile);
-  overflow: hidden;
+:root[data-theme="light"] .ly-sheen {
+  mix-blend-mode: soft-light;
 }
-.ly-portrait img,
-.ly-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.ly-owl { position: absolute; left: 0; bottom: 0; width: 100%; height: 94%; }
-.ly-id b {
-  display: block;
-  font-family: var(--font-heading), system-ui, sans-serif;
-  font-size: calc(19 * var(--u));
-  font-weight: 650;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  color: var(--ly-strong);
-}
-.ly-id span { display: block; margin-top: 2px; font-size: calc(12.4 * var(--u)); line-height: 1.3; color: var(--ink2); }
-.ly-view {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: calc(9 * var(--u));
-  padding-top: calc(8 * var(--u));
-  border-top: 1px solid var(--ly-card-line);
-  color: var(--ink);
-  font-size: max(9px, calc(9 * var(--u)));
-  font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.ly-view i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ly-round); color: var(--ly-round-ink); }
-.is-mentor .ly-view i { background: var(--ember); color: #fff; }
 
-/* back */
-.ly-back-head { display: flex; align-items: center; gap: calc(8 * var(--u)); margin-top: calc(9 * var(--u)); }
-.ly-avatar {
+/* Secondary edge glare / rim light tracing the border closest to the cursor */
+.ly-rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  z-index: 7;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  -webkit-mask-composite: xor;
+}
+
+.ly-face > *:not(.ly-slot):not(.ly-grain):not(.ly-sheen):not(.ly-rim) {
   position: relative;
-  flex: none;
-  width: calc(32 * var(--u));
-  height: calc(32 * var(--u));
-  border-radius: 50%;
-  background: var(--tile);
-  overflow: hidden;
+  z-index: 2;
 }
-.ly-back-head b {
-  display: block;
-  font-family: var(--font-heading), system-ui, sans-serif;
-  font-size: calc(14.5 * var(--u));
-  line-height: 1.15;
-  color: var(--ly-strong);
-}
-.ly-back-head div span { display: block; font-size: calc(10.6 * var(--u)); line-height: 1.3; color: var(--ink2); }
-.tm-page .ly-bio { margin-top: calc(8 * var(--u)); font-size: calc(11.4 * var(--u)); line-height: 1.35; color: var(--ink); }
-.tm-page .ly-bio.is-empty { color: var(--mute); }
-.ly-focus { margin-top: calc(9 * var(--u)); font-size: calc(10.8 * var(--u)); font-weight: 600; line-height: 1.3; }
-.ly-focus small {
-  display: block;
-  margin-bottom: calc(2 * var(--u));
-  color: var(--mute);
-  font-size: max(8.5px, calc(8.6 * var(--u)));
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-.ly-focus span { display: block; padding: calc(2.6 * var(--u)) 0; border-top: 1px solid var(--ly-card-line); }
-.ly-face > .ly-back-foot { /* pinned, so the QR can sit beside the last focus row when a bio runs long */
-  position: absolute;
-  inset: auto calc(13 * var(--u)) calc(12 * var(--u));
+
+/* ---------- Front Face Reflective Metadata Anatomy ---------- */
+.ly-front-top {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-end;
-  color: var(--mute);
-  font-size: max(9px, calc(9.6 * var(--u)));
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
+}
+.ly-verified {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.56rem;
   font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+}
+.ly-verified svg {
+  color: var(--sand);
+  opacity: 0.9;
+}
+.ly-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink2);
+}
+.ly-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--ly-active-dot);
+  box-shadow: 0 0 8px var(--ly-active-dot);
+}
+.ly-status.is-mentor {
+  color: var(--ly-accent);
+}
+.ly-status.is-mentor i {
+  background: var(--ly-accent);
+  box-shadow: 0 0 8px var(--ly-accent);
+}
+
+.ly-portrait {
+  position: relative;
+  width: 100%;
+  flex: 1 1 auto;
+  min-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ly-portrait-bg);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+}
+:root[data-theme="light"] .ly-portrait {
+  border-color: rgba(20, 17, 15, 0.09);
+}
+.ly-portrait.is-mentor {
+  border-color: rgba(255, 94, 26, 0.34);
+}
+.ly-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.ly-monogram {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.36rem;
+}
+.ly-monogram-ring {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 94, 26, 0.24);
+  background: radial-gradient(circle, rgba(255, 94, 26, 0.14), transparent 72%);
+  pointer-events: none;
+}
+.ly-face.is-mentor .ly-monogram-ring {
+  width: 78px;
+  height: 78px;
+  border-color: rgba(255, 94, 26, 0.42);
+}
+.ly-monogram-glyph {
+  position: relative;
+  z-index: 1;
+  color: var(--ly-accent);
+  display: grid;
+  place-items: center;
+}
+.ly-monogram-txt {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  line-height: 1;
+}
+.ly-face.is-mentor .ly-monogram-txt {
+  font-size: 1.2rem;
+}
+
+.ly-identity {
+  margin-top: 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+.ly-name {
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: clamp(0.95rem, 1.14vw, 1.12rem);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: normal;
+  overflow: visible;
+}
+.ly-face.is-mentor .ly-name {
+  font-size: clamp(1.06rem, 1.28vw, 1.26rem);
+}
+.ly-role {
+  font-size: clamp(0.72rem, 0.8vw, 0.8rem);
+  line-height: 1.28;
+  color: var(--mute);
+  white-space: normal;
+  overflow: visible;
+}
+.ly-face.is-mentor .ly-role {
+  color: var(--sand);
+  font-size: clamp(0.76rem, 0.86vw, 0.86rem);
+}
+
+.ly-front-actions {
+  margin-top: 0.62rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ly-flip-hint {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+  opacity: 0.68;
+  transition: opacity 0.22s ease, color 0.22s ease;
+}
+.ly-anchor.is-raised .ly-flip-hint {
+  opacity: 1;
+  color: var(--ly-accent);
+}
+
+/* ---------- Back Face Brushed Metal Reverse ---------- */
+.ly-back-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-bottom: 0.56rem;
+  border-bottom: 1px solid var(--line);
+}
+.ly-back-avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 94, 26, 0.16);
+  border: 1px solid rgba(255, 94, 26, 0.42);
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ly-back-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ly-back-title {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ly-back-title b {
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.16;
+  color: var(--ink);
+  white-space: normal;
+  overflow: visible;
+}
+.ly-back-title span {
+  font-size: 0.66rem;
+  line-height: 1.24;
+  color: var(--mute);
+  white-space: normal;
+  overflow: visible;
+}
+
+.ly-back-bio {
+  margin-top: 0.6rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ly-back-bio small {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ly-accent);
+}
+.ly-back-bio p {
+  margin-top: 0.3rem;
+  font-size: 0.68rem;
+  line-height: 1.45;
+  color: var(--ink2);
+}
+.ly-back-bio p.is-empty {
+  color: var(--mute);
+  font-style: italic;
+}
+
+.ly-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.48rem;
+}
+.ly-tags span {
+  padding: 0.14rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.54rem;
+  font-weight: 600;
+  color: var(--ink2);
+  background: var(--ly-tag-bg);
+  border: 1px solid var(--ly-tag-border);
+}
+
+.ly-back-foot {
+  margin-top: 0.56rem;
+  padding-top: 0.48rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ly-back-brand {
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--ink);
   line-height: 1.2;
 }
-.ly-qr { width: 34px; height: 34px; fill: var(--ly-strong); }
+.ly-qr {
+  flex: none;
+  fill: var(--ly-qr-fill);
+  padding: 3px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+}
+:root[data-theme="light"] .ly-qr {
+  background: rgba(20, 17, 15, 0.03);
+}
 
-/* ---------- desktop: six on one wire ---------- */
-@media (min-width: 1280px) {
-  .ly-rack {
-    --w: calc(min(100cqw, 1560px) / var(--total));
-    display: flex;
-    width: calc(var(--w) * var(--total));
-    margin-top: 1.5rem;
-    padding: 0 calc(var(--w) * 0.2) 3.75rem;
+/* ---------- Bottom Micro-Copy Row ---------- */
+.ly-micro-row {
+  margin-top: 0.85rem;
+  padding-top: 1.05rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+/* Desktop (>= 1200px): balanced non-overlapping Flexbox row with smooth vertical ropes */
+@media (min-width: 1200px) {
+  .ly-stage-desktop {
+    display: block;
+    position: relative;
+    width: 100%;
+    padding-bottom: 3rem;
+    min-height: 440px;
   }
 }
 
-/* ---------- tablet: three and three ---------- */
-@media (min-width: 768px) and (max-width: 1279.98px) {
-  .ly-rack { --w: calc(min(100cqw, 900px) / var(--row-total)); margin-top: 1.5rem; padding-bottom: 3.5rem; }
-  .ly-wire.is-all { display: none; }
-  .tm-page .ly-row { /* outranks the .arc ul reset */
+/* Tablet (768px - 1199px): balanced 3 + 3 hanging rows */
+@media (min-width: 768px) and (max-width: 1199px) {
+  .ly-stage-tablet {
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+    padding: 1.25rem 1.5rem 2.4rem;
+  }
+  .ly-stage-tablet .ly-anchor {
+    width: clamp(198px, 25vw, 224px);
+    flex: 0 0 auto;
+  }
+  .ly-stage-tablet .ly-anchor.is-mentor {
+    width: clamp(214px, 27vw, 240px);
+  }
+  .ly-tablet-row {
     position: relative;
     display: flex;
-    width: calc(var(--w) * var(--this-total));
-    margin-inline: auto;
-    padding-inline: calc(var(--w) * 0.2);
+    justify-content: center;
+    align-items: flex-start;
+    gap: clamp(1.2rem, 3.2vw, 2.5rem);
   }
-  .tm-page .ly-row + .ly-row { margin-top: 3rem; }
-  .ly-row-wire { display: block; position: absolute; inset: 0 0 auto; height: 96px; }
-  .ly-slot { margin-left: calc(var(--w) * var(--row-gap)); padding-top: var(--row-y); }
 }
 
-/* ---------- phone: one wire, swiped sideways ---------- */
-@media (max-width: 767.98px) {
-  .ly-stage {
+/* Mobile (< 768px): horizontal swipe scroll-snap gallery */
+@media (max-width: 767px) {
+  .ly-stage-mobile {
+    display: block;
     overflow-x: auto;
-    overflow-y: hidden;
     scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    overscroll-behavior-x: contain;
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
   }
-  .ly-stage::-webkit-scrollbar { display: none; }
-  .ly-rack {
-    --w: 232px;
-    display: flex;
-    width: calc(var(--w) * var(--total));
-    padding: 1.25rem calc(var(--w) * 0.2) 7rem; /* room to pull a card down */
-    margin-bottom: -3rem;
-    overflow: clip; /* glows must not widen the swipe track */
+  .ly-stage-mobile::-webkit-scrollbar {
+    display: none;
   }
-  .ly-wire.is-all { top: 1.25rem; }
-  .ly-slot { scroll-snap-align: center; }
-  .ly-micro { justify-content: center; text-align: center; }
-}
-
-/* keep the last words clear of the fixed theme button */
-@media (min-width: 768px) and (max-width: 1560px) {
-  .ly-micro { padding-right: 3.25rem; }
-}
-@media (min-width: 768px) {
-  .ly-wrap { padding-inline: 2.5rem; }
-  .ly-hero { padding-top: 9rem; }
-  .ly-head { flex-direction: row; align-items: flex-end; justify-content: space-between; gap: 2.5rem; }
+  .ly-mobile-track {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+    padding-inline: 1.5rem;
+    min-width: 100%;
+  }
+  .ly-mobile-track .ly-anchor {
+    width: 222px;
+  }
+  .ly-mobile-track .ly-anchor.is-mentor {
+    width: 238px;
+  }
+  .ly-mobile-item {
+    scroll-snap-align: center;
+    flex: 0 0 auto;
+  }
+  .ly-micro-row {
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    justify-content: center;
+    text-align: center;
+  }
 }
 
 /* ---------- Group Photo Showcase Section Below ---------- */
@@ -828,18 +1307,17 @@ html:has(.tm-page) body { background: #0b0908; }
 }
 
 /* ---------- Reduced motion / Lite mode ---------- */
+html[data-lite="1"] .ly-sheen,
+html[data-lite="1"] .ly-rim,
 html[data-lite="1"] .tm-stage-lines {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
+  .ly-face,
   .tm-showcase-shell,
   .tm-node,
   .tm-pill,
   .tm-photo-img {
     transition: none;
   }
-}
-html[data-lite="1"] .ly-sway { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .ly-sway { animation: none; }
 }

@@ -7,7 +7,6 @@ import {
   verifyLoginToken,
 } from "@/config/loginCookie";
 import { bearerToken, HttpError, verifyStudentToken } from "@/config/supabaseAdmin";
-import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,14 +23,14 @@ const cookieOptions = (maxAge: number) => ({
 });
 
 /** Is this device still inside its 3 day sign-in window for this user? (`?uid=` is the signed-in user's id.) */
-export const GET = guard("session", async (req: Request) => {
+export async function GET(req: Request) {
   const uid = new URL(req.url).searchParams.get("uid") ?? "";
   const owner = verifyLoginToken(loginCookieValue(req.headers.get("cookie")));
   return NextResponse.json({ valid: Boolean(owner && uid && owner === uid) }, { headers: noStore });
-});
+}
 
 /** Called right after a successful sign-in. Needs the user's own access token, so a stranger cannot mint a cookie. */
-export const POST = guard("write", async (req: Request) => {
+export async function POST(req: Request) {
   try {
     const user = await verifyStudentToken(bearerToken(req.headers.get("authorization")));
     if (!UUID.test(user.userId)) {
@@ -44,11 +43,11 @@ export const POST = guard("write", async (req: Request) => {
     const status = err instanceof HttpError ? err.status : 500;
     return NextResponse.json({ error: status === 500 ? "Could not remember this sign-in." : "Sign in first." }, { status, headers: noStore });
   }
-});
+}
 
 /** Sign out: forget this device. */
-export const DELETE = guard("session", async () => {
+export async function DELETE() {
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   res.cookies.set(LOGIN_COOKIE, "", cookieOptions(0));
   return res;
-});
+}

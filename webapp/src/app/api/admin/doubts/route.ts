@@ -1,22 +1,21 @@
 import { handleAdminDoubts } from "@/functions/adminDoubts";
 import { toBackendRequest, toNextResponse } from "@/lib/nextAdapter";
-import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = guard("read", async (req: Request) => {
+export async function GET(req: Request) {
   return toNextResponse(await handleAdminDoubts(await toBackendRequest(req)), req);
-});
+}
 
-export const PATCH = guard("write", async (req: Request) => {
+export async function PATCH(req: Request) {
   return toNextResponse(await handleAdminDoubts(await toBackendRequest(req)), req);
-});
+}
 
-export const PUT = guard("write", async (req: Request) => {
+export async function PUT(req: Request) {
   return toNextResponse(await handleAdminDoubts(await toBackendRequest(req)), req);
-});
+}
 
-export const DELETE = guard("write", async (req: Request) => {
+export async function DELETE(req: Request) {
   return toNextResponse(await handleAdminDoubts(await toBackendRequest(req)), req);
-});
+}

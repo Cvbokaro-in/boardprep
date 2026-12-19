@@ -2,16 +2,15 @@ import { NextResponse } from "next/server";
 import { handleRevisionSheets, requireTeacherOrAdminForRevision } from "@/functions/revision";
 import { RevisionService } from "@/services/revisionService";
 import { toBackendRequest, toNextResponse } from "@/lib/nextAdapter";
-import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export const GET = guard("read", async (req: Request) => {
+export async function GET(req: Request) {
   return toNextResponse(await handleRevisionSheets(await toBackendRequest(req)), req);
-});
+}
 
-export const POST = guard("write", async (req: Request) => {
+export async function POST(req: Request) {
   const contentType = req.headers.get("content-type") || "";
 
   // Support multipart/form-data file uploads directly (after verifying teacher/admin access)
@@ -69,8 +68,8 @@ export const POST = guard("write", async (req: Request) => {
   }
 
   return toNextResponse(await handleRevisionSheets(await toBackendRequest(req)), req);
-}, { maxBytes: 52 * 1024 * 1024, tooBig: "PDF file size must be under 50 MB." });
+}
 
-export const DELETE = guard("write", async (req: Request) => {
+export async function DELETE(req: Request) {
   return toNextResponse(await handleRevisionSheets(await toBackendRequest(req)), req);
-});
+}

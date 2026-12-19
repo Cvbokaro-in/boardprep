@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { getPublicRuntimeEnv } from "@/config/rootEnv";
-import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Only this site's own pages may load it. Browsers label a script request with Sec-Fetch-Site, so a page on another
  * website cannot pull it in. This is a courtesy, not a lock: someone can still copy the value by hand.
  */
-export const GET = guard("session", async (req: Request) => {
+export function GET(req: Request) {
   const site = req.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") {
     return new NextResponse("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
@@ -28,4 +27,4 @@ export const GET = guard("session", async (req: Request) => {
       "X-Content-Type-Options": "nosniff",
     },
   });
-});
+}

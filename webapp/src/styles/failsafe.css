@@ -9,8 +9,6 @@
   box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--navy-deep) 60%, transparent);
 }
 .fs-art { position: relative; display: inline-block; margin-bottom: 0.4rem; }
-/* 92vw is wider than the card around it on a phone (intro-video.css sets it) */
-.fs-card .fs-art.has-video { width: min(30rem, 100%); }
 .fs-art img { display: block; height: clamp(150px, 34vw, 220px); width: auto; animation: fs-bob 4s ease-in-out infinite alternate; }
 .fs-art::after { /* soft floor shadow */
   content: ""; position: absolute; left: 12%; right: 12%; bottom: -4px; height: 12px; border-radius: 50%;
