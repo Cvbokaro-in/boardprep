@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import Logo from "@/components/Logo";
+import LoaderStage from "@/components/LoaderStage";
 import { apiCall } from "@/lib/apiAuth";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
@@ -296,7 +296,7 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
 
   const screen = (
     <motion.div
-      className="panel-loading-screen"
+      className="panel-loading-screen bp-loader"
       role="status"
       aria-live="polite"
       aria-busy="true"
@@ -320,22 +320,7 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
         animate={{ opacity: 1, scale: exiting ? 1.015 : 1 }}
         transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="panel-loading-logo">
-          <Logo size="splash" words={false} />
-        </div>
-        <div
-          className="panel-loading-track"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(progress)}
-          aria-label="Loading progress"
-        >
-          <div
-            className="panel-loading-bar"
-            style={{ transform: `scaleX(${Math.max(0, Math.min(1, progress / 100))})` }}
-          />
-        </div>
+        <LoaderStage progress={progress} />
       </motion.div>
     </motion.div>
   );

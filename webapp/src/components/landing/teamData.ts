@@ -1,0 +1,81 @@
+/* The people on /team, and where each badge hangs on the wire. */
+
+export type TeamPerson = {
+  n: number;
+  name: string;
+  role: string;
+  label: string; // short name used on the group photo tags
+  tags: readonly string[];
+  mentor?: boolean;
+  bio?: string; // the member's own words; the card says "Bio coming soon." until it is added
+  photo?: string; // optional portrait in /public/team/, e.g. "/team/virat.jpg"
+  x?: number; // position of the tag on the group photo, in percent
+  y?: number;
+};
+
+/** Left to right along the wire. The mentor takes the centre slot. */
+export const PEOPLE: readonly TeamPerson[] = [
+  { n: 1, name: "Bhargaw Kumar", role: "Frontend developer", label: "Frontend", tags: ["Frontend", "UI", "Next.js"], x: 26, y: 12 },
+  { n: 2, name: "Vaidik Dev Sen", role: "Database manager", label: "Database", tags: ["Database", "Schema", "SQL"], x: 40, y: 20 },
+  { n: 3, name: "Sourav Sarkar", role: "Mentor", label: "Mentor", mentor: true, tags: ["Mentor", "Guidance", "Review"], x: 50, y: 48 },
+  { n: 4, name: "Aditya Kumar", role: "Backend developer", label: "Backend", tags: ["Backend", "APIs", "Server"], x: 62, y: 20 },
+  { n: 5, name: "Pragyan Prakhar", role: "Bug and security tester", label: "Testing & security", tags: ["Testing", "Security", "QA"], x: 76, y: 12 },
+  {
+    n: 6,
+    name: "Virat Kumar",
+    role: "Performance & UI Systems",
+    label: "Performance & UI",
+    tags: ["Performance", "UI / Motion", "Caching"],
+    bio: "Optimizes site speed, caching systems, smooth motion, and cohesive dark-mode UI across BoardPrep so every dashboard feels instant on any device.",
+  },
+];
+
+/** First and last initial. */
+export const initialsOf = (name: string) => {
+  const parts = name.split(/\s+/).filter(Boolean);
+  return `${parts[0]?.[0] ?? ""}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase();
+};
+
+/*
+ * Wire geometry. Every horizontal size is a multiple of one card width (--w in team.css), so a badge's fraction t along
+ * the wire never changes when the screen does. The knot height y(t) is therefore a constant: it is right in the server
+ * HTML, needs no measuring, and cannot drift away from the drawn curve.
+ */
+export const WIRE_PATH = "M 0,18 Q 640,68 1280,18";
+export const wireY = (t: number) => (1 - t) ** 2 * 18 + 2 * (1 - t) * t * 68 + t ** 2 * 18;
+
+/** Thread from the wire down to each clip, in card widths. Uneven on purpose. */
+const THREADS = [0.14, 0.34, 0.2, 0.37, 0.17, 0.32];
+
+export const RESTING_TILTS = [-3.5, 2.5, -1.2, 2.8, -2.4, 3.2] as const;
+export const SCALES = PEOPLE.map((p) => (p.mentor ? 1.08 : 1));
+
+/* Space before each badge. Pairs whose tilts swing them together at the bottom get more, pairs that lean apart get less. */
+const GAPS = [0, 0.23, 0.08, 0.19, 0.08, 0.22];
+
+function hang(from: number, to: number, margin: number) {
+  let x = margin;
+  const centres: number[] = [];
+  for (let i = from; i < to; i++) {
+    if (i > from) x += GAPS[i];
+    centres.push(x + SCALES[i] / 2);
+    x += SCALES[i];
+  }
+  const total = x + margin;
+  return { total, ys: centres.map((c) => wireY(c / total)) };
+}
+
+const all = hang(0, 6, 0.2); // desktop: one wire
+const rowA = hang(0, 3, 0.2); // tablet: two wires of three
+const rowB = hang(3, 6, 0.2);
+
+/** Wire lengths in card widths, read by team.css. */
+export const TOTALS = { all: all.total, row: Math.max(rowA.total, rowB.total), rowA: rowA.total, rowB: rowB.total };
+
+export const SLOTS = PEOPLE.map((_, i) => ({
+  thread: THREADS[i],
+  gap: GAPS[i],
+  rowGap: i % 3 === 0 ? 0 : GAPS[i],
+  y: all.ys[i],
+  rowY: i < 3 ? rowA.ys[i] : rowB.ys[i - 3],
+}));

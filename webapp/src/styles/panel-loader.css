@@ -1,8 +1,8 @@
 /* Full-screen theme-aware post-login loading screen & hydration backdrop.
    Loaded globally in app/layout.tsx so styles apply immediately on frame 0
    matching document.documentElement.dataset.theme:
-   Dark theme -> solid obsidian (#000000 / var(--bg)) with warm cream progress bar.
-   Light theme -> warm paper (var(--bg)) with crisp dark progress bar. */
+   .bp-loader is the look shared by this screen and the opening screen (EntryIntro): the landing page's
+   grid and ember glow, the owl on an orange tile, the name, and an ember progress bar. */
 
 .panel-hydration-shell {
   position: fixed;
@@ -20,12 +20,6 @@
 }
 
 .panel-loading-screen {
-  --loader-bg: var(--bg, #000000);
-  --loader-fg: var(--ink, #f6e7d6);
-  --loader-track: rgba(255, 255, 255, 0.16);
-  --loader-bar: #f6e7d6;
-  --loader-logo-bg: rgba(255, 255, 255, 0.06);
-  --loader-logo-shadow: 0 12px 38px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -33,76 +27,121 @@
   z-index: 99999 !important;
   display: grid;
   place-items: center;
-  background: var(--loader-bg) !important;
-  color: var(--loader-fg);
   opacity: 1;
   isolation: isolate;
   pointer-events: auto;
 }
 
-:root[data-theme="light"] .panel-loading-screen {
-  --loader-bg: var(--bg, #fbf6f2);
-  --loader-fg: var(--ink, #111111);
-  --loader-track: rgba(0, 0, 0, 0.12);
-  --loader-bar: #111111;
-  --loader-logo-bg: #ffffff;
-  --loader-logo-shadow: 0 12px 38px rgba(0, 0, 0, 0.08);
+/* ---------- the shared look ---------- */
+.bp-loader {
+  --bp-bg: #0b0908;
+  --bp-ink: #f6e7d6;
+  --bp-accent: #ff8a4d;
+  --bp-grid: rgba(246, 231, 214, 0.045);
+  --bp-glow: rgba(234, 90, 21, 0.3);
+  --bp-halo: rgba(234, 90, 21, 0.34);
+  --bp-track: rgba(246, 231, 214, 0.14);
+  --bp-shadow: 0 26px 50px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+  color: var(--bp-ink);
+  background:
+    radial-gradient(60% 46% at 0% 100%, var(--bp-glow), transparent 72%),
+    radial-gradient(60% 46% at 100% 100%, var(--bp-glow), transparent 72%),
+    var(--bp-bg);
+}
+:root[data-theme="light"] .bp-loader {
+  --bp-bg: #fbf6f2;
+  --bp-ink: #14110f;
+  --bp-accent: #e2560f;
+  --bp-grid: rgba(60, 40, 22, 0.06);
+  --bp-glow: rgba(241, 96, 31, 0.16);
+  --bp-halo: rgba(241, 96, 31, 0.2);
+  --bp-track: rgba(60, 40, 22, 0.13);
+  --bp-shadow: 0 24px 44px -18px rgba(150, 62, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.bp-loader::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--bp-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(62% 62% at 50% 50%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(62% 62% at 50% 50%, #000 20%, transparent 100%);
 }
 
-.panel-loading-content {
-  width: min(240px, calc(100vw - 48px));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
+.bp-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+.bp-stage::before {
+  content: "";
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  width: 380px;
+  height: 380px;
+  margin: -190px 0 0 -190px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--bp-halo), transparent);
+  animation: bp-breathe 2.1s ease-in-out infinite alternate;
 }
-
-.panel-loading-logo {
-  width: 88px;
-  height: 88px;
+.bp-tile {
+  position: relative;
   display: grid;
   place-items: center;
-  border-radius: 22px;
-  background: var(--loader-logo-bg);
-  box-shadow: var(--loader-logo-shadow);
+  width: 124px;
+  height: 124px;
+  border-radius: 34px;
+  background: linear-gradient(160deg, #ffc59c 0%, #f58a4c 52%, #e2560f 100%);
+  box-shadow: var(--bp-shadow);
+  animation: bp-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
-
-.panel-loading-logo .logo-lockup {
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
+.bp-tile .logo-lockup .logo-mark,
+:root[data-theme="light"] .bp-tile .logo-lockup .logo-mark { width: auto; height: 112px; filter: none; }
+.bp-loader .bp-name {
+  position: relative;
+  margin: 22px 0 0;
+  font-family: var(--font-heading, var(--font-body)), system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--bp-ink);
+  animation: bp-rise 0.5s ease-out 0.16s both;
 }
-
-.panel-loading-logo .logo-mark {
-  width: 72px;
-  height: 72px !important;
-  object-fit: contain;
-}
-
-:root[data-theme="light"] .panel-loading-logo .logo-mark {
-  filter: none;
-}
-
-.panel-loading-track {
-  width: 100%;
+.bp-name span { color: var(--bp-accent); }
+.bp-track {
+  position: relative;
+  width: 188px;
   height: 4px;
+  margin-top: 24px;
   overflow: hidden;
   border-radius: 999px;
-  background: var(--loader-track);
+  background: var(--bp-track);
+  animation: bp-rise 0.5s ease-out 0.26s both;
 }
-
-.panel-loading-bar {
+.bp-track i {
+  display: block;
   width: 100%;
   height: 100%;
   border-radius: inherit;
-  background: var(--loader-bar);
+  background: linear-gradient(90deg, #ea5a15, #ffb169);
   transform-origin: left center;
   will-change: transform;
 }
+.bp-track.is-auto i { animation: bp-fill 2.1s cubic-bezier(0.3, 0.2, 0.2, 1) both; }
 
+@keyframes bp-drop { from { opacity: 0; transform: translateY(-26px) rotate(-7deg) scale(0.9); } }
+@keyframes bp-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes bp-breathe { from { opacity: 0.6; transform: scale(0.92); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes bp-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+html[data-lite="1"] .bp-stage::before { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .panel-loading-content {
-    transform: none !important;
-  }
+  .panel-loading-content { transform: none !important; }
+  .bp-stage::before,
+  .bp-tile,
+  .bp-loader .bp-name,
+  .bp-track { animation: none; }
 }
