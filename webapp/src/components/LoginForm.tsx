@@ -8,10 +8,12 @@ import { getSession, refreshSession, requestOtp, takeSuspendedNotice } from "@/l
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
+import { useTurnstile } from "@/components/Turnstile";
 import ShinyButton from "@/components/ui/shiny-button";
 
 export default function LoginForm() {
   const router = useRouter();
+  const turnstile = useTurnstile();
   const [email, setEmail] = useState("");
   const [regNo, setRegNo] = useState("");
   const [error, setError] = useState<{ field?: "email" | "regNo"; text: string } | null>(null);
@@ -41,7 +43,7 @@ export default function LoginForm() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await requestOtp(email, regNo);
+    const result = await requestOtp(email, regNo, turnstile.getToken);
     setBusy(false);
     if (!result.ok && result.suspended) {
       setSuspended(result.suspended);
@@ -117,6 +119,8 @@ export default function LoginForm() {
           </p>
         )}
       </label>
+
+      {turnstile.widget}
 
       <ShinyButton
         type="submit"

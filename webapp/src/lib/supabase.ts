@@ -37,6 +37,11 @@ function readPublicEnv(key: string, fallbackKey?: string): string {
   return "";
 }
 
+export const getTurnstileSiteKey = () =>
+  (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ||
+    (typeof window !== "undefined" ? window.__BOARDPREP_ENV__?.NEXT_PUBLIC_TURNSTILE_SITE_KEY : "") ||
+    "").trim();
+
 export function getPublicSupabaseConfig(): { url: string; anonKey: string } {
   const configuredUrl = readPublicEnv("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL");
   return {
