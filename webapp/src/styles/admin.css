@@ -47,14 +47,17 @@
 }
 
 .adm-quick-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
-  padding: 0.22rem 0.7rem;
+  padding: 0.26rem 0.8rem;
   border-radius: 999px;
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .adm-shell .adm-quick-switch:focus-visible,
@@ -79,9 +82,11 @@
   background: color-mix(in srgb, var(--ink) 8%, var(--surface));
 }
 
-.adm-quick-switch--student:hover {
+.adm-quick-switch--student:hover,
+.adm-quick-switch--student:focus-visible {
   border-color: var(--yellow);
-  background: color-mix(in srgb, var(--yellow) 16%, var(--surface));
+  background: var(--yellow);
+  color: var(--on-emerald, #000);
 }
 
 /* ==========================================================================

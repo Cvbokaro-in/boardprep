@@ -206,14 +206,20 @@ export default function AppShell({
                         href="/student/dashboard"
                         className="btn btn-ghost small"
                       >
-                        Student<span className="btn-label-extra"> View</span> →
+                        <span className="tch-nav-label">
+                          Student<span className="btn-label-extra">&nbsp;View</span>
+                        </span>
+                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
                       </Link>
                     ) : (
                       <Link
                         href="/proffesor"
                         className="btn btn-ghost small"
                       >
-                        Teacher<span className="btn-label-extra"> View</span> →
+                        <span className="tch-nav-label">
+                          Teacher<span className="btn-label-extra">&nbsp;View</span>
+                        </span>
+                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
                       </Link>
                     )}
                     {isAdminUser && !isAdminRoute && (
@@ -221,7 +227,10 @@ export default function AppShell({
                         href="/CVBKadmin"
                         className="btn btn-ghost small"
                       >
-                        Admin<span className="btn-label-extra"> Panel</span> →
+                        <span className="tch-nav-label">
+                          Admin<span className="btn-label-extra">&nbsp;Panel</span>
+                        </span>
+                        <span className="tch-nav-arrow" aria-hidden="true">→</span>
                       </Link>
                     )}
                   </nav>
