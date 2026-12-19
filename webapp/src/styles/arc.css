@@ -369,6 +369,14 @@ body:has(.arc) .bg-doodles { display: none; }
 }
 .arc-app:hover .arc-app-shot img { transform: scale(1.015); }
 
+/* Each screenshot comes in a dark and a light version; show the one that matches the theme. */
+.arc-app-shot img.shot-light,
+.arc-viz.shot img.shot-light { display: none; }
+:root[data-theme="light"] .arc-app-shot img.shot-dark,
+:root[data-theme="light"] .arc-viz.shot img.shot-dark { display: none; }
+:root[data-theme="light"] .arc-app-shot img.shot-light,
+:root[data-theme="light"] .arc-viz.shot img.shot-light { display: block; }
+
 /* ---------- sections ---------- */
 .arc-sec { padding: 6rem 0; }
 .arc-sec.tight { padding-bottom: 3rem; }

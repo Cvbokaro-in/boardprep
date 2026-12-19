@@ -204,9 +204,15 @@ export default function AppShell({
                 <Logo />
               </Link>
               <div className="top-right">
-                {isAdminUser && (
-                  <span className="view-badge" title="Switch views from your account menu">
-                    {isAdminRoute ? "Admin" : isTeacherView ? "Teacher view" : "Student view"}
+                {/* Admins only, and only in the admin and teacher areas: the student pages stay exactly as students see them */}
+                {isAdminUser && (isAdminRoute || isTeacherView) && (
+                  <span
+                    className={`view-badge ${isAdminRoute ? "is-admin" : "is-teacher"}`}
+                    title="You can switch views from your account menu"
+                  >
+                    <span className="view-badge-dot" aria-hidden="true" />
+                    <span className="view-badge-kicker">Viewing as</span>
+                    <span className="view-badge-role">{isAdminRoute ? "Admin" : "Teacher"}</span>
                   </span>
                 )}
                 <span className="hi">Hi, {session.displayName}</span>
