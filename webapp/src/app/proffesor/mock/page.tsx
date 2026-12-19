@@ -24,6 +24,7 @@ import {
 } from "@/lib/mocks";
 import type { Test } from "@/lib/types";
 import Select from "@/components/ui/Select";
+import ScanAnswerDialog, { type AnswerAskItem, type GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
 
 type DraftQuestion = {
   uid: string;
@@ -35,7 +36,15 @@ type DraftQuestion = {
   correctOptionIndex: number;
   sampleAnswer: string;
   explanation: string;
+  /** From a scanned paper with no answer marked: the teacher still has to set the answer. */
+  needsAnswer?: boolean;
+  /** The AI could not read part of this question clearly. */
+  unclear?: boolean;
+  suggestedOptionIndex?: number;
+  suggestedAnswer?: string;
 };
+
+type AiDrafted = Omit<DraftQuestion, "uid" | "chapterId" | "needsAnswer"> & { answerMissing?: boolean };
 
 function makeDraftQuestion(
   type: "mcq" | "short-answer" = "mcq",
@@ -154,7 +163,9 @@ export default function MockUploadPage() {
   // AI drafting: the teacher uploads photos or a PDF, the AI writes DRAFT questions, the teacher edits and publishes as usual.
   const aiInput = useRef<HTMLInputElement>(null);
   const [aiFiles, setAiFiles] = useState<{ mimeType: string; data: string; name: string }[]>([]);
+  const [aiMode, setAiMode] = useState<"scan" | "generate">("scan");
   const [aiKind, setAiKind] = useState<"mixed" | "mcq" | "subjective">("mixed");
+  const [askUids, setAskUids] = useState<string[] | null>(null);
   const [aiCount, setAiCount] = useState(10);
   const [aiNotes, setAiNotes] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -178,9 +189,10 @@ export default function MockUploadPage() {
     setAiMsg(null);
     try {
       const token = await getAccessToken();
-      const res = await apiCall<{ questions: Omit<DraftQuestion, "uid" | "chapterId">[] }>("/api/ai/draft-questions", token, {
+      const res = await apiCall<{ questions: AiDrafted[]; found?: number }>("/api/ai/draft-questions", token, {
         method: "POST",
         body: {
+          mode: aiMode,
           classLevel,
           subject: currentSubject?.name ?? teacherSubject,
           kind: aiKind,
@@ -190,29 +202,48 @@ export default function MockUploadPage() {
         },
         timeoutMs: 90_000,
       });
-      const drafted = (res?.questions ?? []).map((q) => {
+      const drafted: DraftQuestion[] = (res?.questions ?? []).map((q) => {
         const base = makeDraftQuestion(q.type, chapterId);
         const options = q.type === "mcq" ? q.options.slice(0, MAX_MCQ_OPTIONS) : base.options;
+        const sug = q.suggestedOptionIndex;
         return {
           ...base,
           text: q.text,
           marks: q.marks,
           options,
-          correctOptionIndex: Math.min(q.correctOptionIndex, options.length - 1),
+          // -1 means "no answer marked on the paper": no option is pre-selected
+          correctOptionIndex: q.correctOptionIndex < 0 ? -1 : Math.min(q.correctOptionIndex, options.length - 1),
           sampleAnswer: q.sampleAnswer,
           explanation: q.explanation,
+          needsAnswer: Boolean(q.answerMissing),
+          unclear: Boolean(q.unclear),
+          suggestedOptionIndex: sug != null && sug >= 0 && sug < options.length ? sug : undefined,
+          suggestedAnswer: q.suggestedAnswer || undefined,
         };
       });
       if (drafted.length === 0) {
         setAiMsg("The AI did not return any questions. Try a clearer photo.");
         return;
       }
-      setQuestions((prev) => {
-        const blank = prev.length === 1 && !prev[0].text.trim();
-        return [...(blank ? [] : prev), ...drafted].slice(0, MAX_MOCK_QUESTIONS);
-      });
+      const blank = questions.length === 1 && !questions[0].text.trim();
+      const kept = blank ? [] : questions;
+      const room = Math.max(0, MAX_MOCK_QUESTIONS - kept.length);
+      const added = drafted.slice(0, room);
+      setQuestions([...kept, ...added]);
       setAiFiles([]);
-      setAiMsg(`Added ${drafted.length} draft question${drafted.length === 1 ? "" : "s"} below. Read each one and fix anything wrong before you publish.`);
+      const left = drafted.length - added.length;
+      const missing = added.filter((q) => q.needsAnswer);
+      const unclear = added.filter((q) => q.unclear).length;
+      setAiMsg(
+        (aiMode === "scan"
+          ? `Scanned ${added.length} question${added.length === 1 ? "" : "s"} from the paper into the list below.`
+          : `Added ${added.length} draft question${added.length === 1 ? "" : "s"} below.`) +
+          (left > 0 ? ` ${left} more did not fit (a mock test holds up to ${MAX_MOCK_QUESTIONS}).` : "") +
+          (unclear > 0 ? ` ${unclear} could not be read clearly: check the wording of those.` : "") +
+          (missing.length > 0 ? ` ${missing.length} had no answer marked.` : "") +
+          " Read each one before you publish."
+      );
+      if (missing.length > 0) setAskUids(missing.map((q) => q.uid));
     } catch (err) {
       setAiMsg(err instanceof Error ? err.message : "The AI could not draft questions right now.");
     } finally {
@@ -226,9 +257,44 @@ export default function MockUploadPage() {
 
   function updateQuestion(idx: number, patch: Partial<DraftQuestion>) {
     setQuestions((prev) =>
-      prev.map((q, i) => (i === idx ? { ...q, ...patch } : q))
+      prev.map((q, i) => (i === idx ? withAnswerState({ ...q, ...patch }) : q))
     );
   }
+
+  /** A question stops "needing an answer" once it has one of the right kind. */
+  function withAnswerState(q: DraftQuestion): DraftQuestion {
+    if (!q.needsAnswer) return q;
+    const answered = q.type === "mcq" ? q.correctOptionIndex >= 0 : q.sampleAnswer.trim().length > 0;
+    return answered ? { ...q, needsAnswer: false } : q;
+  }
+
+  function saveAskedAnswers(answers: Record<string, GivenAnswer>) {
+    setQuestions((prev) =>
+      prev.map((q) => {
+        const a = answers[q.uid];
+        if (!a) return q;
+        return withAnswerState({
+          ...q,
+          ...(a.correctOptionIndex != null ? { correctOptionIndex: a.correctOptionIndex } : {}),
+          ...(a.sampleAnswer != null ? { sampleAnswer: a.sampleAnswer } : {}),
+        });
+      })
+    );
+    setAskUids(null);
+  }
+
+  const needAnswerCount = questions.filter((q) => q.needsAnswer).length;
+  const askItems: AnswerAskItem[] = (askUids ?? [])
+    .map((uid): AnswerAskItem | null => {
+      const idx = questions.findIndex((q) => q.uid === uid);
+      const q = questions[idx];
+      if (!q || !q.needsAnswer) return null;
+      return {
+        uid: q.uid, num: idx + 1, type: q.type, text: q.text, marks: q.marks, options: q.options, unclear: q.unclear,
+        suggestedOptionIndex: q.suggestedOptionIndex, suggestedAnswer: q.suggestedAnswer,
+      };
+    })
+    .filter((x): x is AnswerAskItem => x !== null);
 
   function addQuestion(type: "mcq" | "short-answer" = "mcq") {
     if (questions.length >= MAX_MOCK_QUESTIONS) return;
@@ -265,7 +331,8 @@ export default function MockUploadPage() {
         return {
           ...q,
           options: nextOptions,
-          correctOptionIndex: Math.max(0, nextCorrect),
+          correctOptionIndex: q.correctOptionIndex < 0 ? -1 : Math.max(0, nextCorrect),
+          suggestedOptionIndex: undefined,
         };
       })
     );
@@ -346,11 +413,19 @@ export default function MockUploadPage() {
           q.correctOptionIndex < 0 ||
           q.correctOptionIndex >= q.options.length
         ) {
-          setError(`Question ${num} (MCQ): Please select the correct option.`);
+          setError(
+            q.needsAnswer
+              ? `Question ${num} (MCQ): the scanned paper had no answer marked. Choose the correct option.`
+              : `Question ${num} (MCQ): Please select the correct option.`
+          );
           return;
         }
       } else {
         if (!q.sampleAnswer.trim()) {
+          if (q.needsAnswer) {
+            setError(`Question ${num} (Subjective): the scanned paper had no answer. Type the model answer.`);
+            return;
+          }
           setError(
             `Question ${num} (Subjective): Please type the correct answer so AI can evaluate student responses.`
           );
@@ -561,6 +636,94 @@ export default function MockUploadPage() {
             </div>
           </div>
 
+          {/* AI: scan a question paper, or write new questions from notes */}
+          <section className="tch-item" aria-label="Create questions with AI" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.75rem" }}>
+            <div>
+              <strong>Add questions from a photo or PDF</strong>
+              <small>
+                Up to 3 photos or PDFs, 4 MB each. Questions go into the list below as drafts. Nothing is published until you
+                check them and press Publish.
+              </small>
+            </div>
+
+            <div className="scan-mode" role="radiogroup" aria-label="What should the AI do">
+              <button type="button" role="radio" className="tch-chip" aria-pressed={aiMode === "scan"} aria-checked={aiMode === "scan"} onClick={() => setAiMode("scan")}>
+                Scan a question paper
+              </button>
+              <button type="button" role="radio" className="tch-chip" aria-pressed={aiMode === "generate"} aria-checked={aiMode === "generate"} onClick={() => setAiMode("generate")}>
+                Write new questions from notes
+              </button>
+            </div>
+
+            {aiMode === "scan" ? (
+              <div className="scan-guide">
+                <strong>Before you scan: use a clear photo with the questions and answers labelled</strong>
+                <ul>
+                  <li>Take a sharp, well-lit photo, straight on, with the whole page in frame (no blur, shadows or cut-off edges). A PDF works best.</li>
+                  <li>Number every question (Q1, Q2, ...) and label every option: (a), (b), (c), (d).</li>
+                  <li>Mark each MCQ answer: tick or circle the correct option, or write &quot;Ans: (b)&quot; under it. An answer key at the end also works.</li>
+                  <li>For subjective questions, write the model answer under the question, starting with &quot;Answer:&quot;.</li>
+                </ul>
+                <p className="scan-guide-note">
+                  Questions are copied as printed. If a question has no answer marked, it is still added and you will be asked for
+                  the answer before you can publish.
+                </p>
+              </div>
+            ) : (
+              <small className="muted">
+                The AI reads your notes or a chapter page and writes new questions with answers. Check every answer before publishing.
+              </small>
+            )}
+
+            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", alignItems: "center" }}>
+              <input ref={aiInput} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={pickAiFiles} />
+              <button type="button" className="btn btn-ghost" disabled={aiBusy} onClick={() => aiInput.current?.click()}>
+                {aiFiles.length ? "Change files" : "Choose photos or PDF"}
+              </button>
+              {aiFiles.map((f) => (
+                <span className="chip" key={f.name}>{f.name}</span>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
+              <Select
+                className="tch-input"
+                aria-label={aiMode === "scan" ? "Which questions to take" : "Question type"}
+                value={aiKind}
+                onChange={(e) => setAiKind(e.target.value as typeof aiKind)}
+                style={{ width: "auto", minWidth: "15rem" }}
+              >
+                <option value="mixed">{aiMode === "scan" ? "Objective and subjective" : "MCQ and subjective"}</option>
+                <option value="mcq">{aiMode === "scan" ? "Objective (MCQ) only" : "MCQ only"}</option>
+                <option value="subjective">Subjective only</option>
+              </Select>
+              {aiMode === "generate" && (
+                <input
+                  className="tch-input"
+                  type="number"
+                  min={1}
+                  max={20}
+                  aria-label="How many questions"
+                  value={aiCount}
+                  onChange={(e) => setAiCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
+                  style={{ maxWidth: "6rem" }}
+                />
+              )}
+              <input
+                className="tch-input"
+                aria-label="Notes for the AI"
+                placeholder={aiMode === "scan" ? "Optional, e.g. only Section A" : "Optional notes, e.g. only chapter 3"}
+                maxLength={500}
+                value={aiNotes}
+                onChange={(e) => setAiNotes(e.target.value)}
+                style={{ flex: "1 1 14rem", width: "auto" }}
+              />
+              <button type="button" className="btn" disabled={aiBusy || aiFiles.length === 0} onClick={draftWithAi}>
+                {aiBusy ? (aiMode === "scan" ? "Scanning the paper..." : "Reading the file...") : aiMode === "scan" ? "Scan paper" : "Draft with AI"}
+              </button>
+            </div>
+            {aiMsg && <p role="status" className="muted" style={{ margin: 0 }}>{aiMsg}</p>}
+          </section>
+
           {/* 3. Questions Builder (1 to 15 Questions Max) */}
           <div className="stack" style={{ gap: "0.85rem" }}>
             <div className="tch-item-top" style={{ padding: "0 0.2rem" }}>
@@ -583,6 +746,25 @@ export default function MockUploadPage() {
               </div>
             </div>
 
+            {needAnswerCount > 0 && (
+              <div className="scan-pending" role="status">
+                <span>
+                  <strong>
+                    {needAnswerCount === 1 ? "1 question still needs an answer" : `${needAnswerCount} questions still need an answer`}
+                  </strong>{" "}
+                  <span className="muted">The scanned paper had no answer marked for {needAnswerCount === 1 ? "it" : "them"}.</span>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ minHeight: "36px", padding: "0.25rem 0.9rem" }}
+                  onClick={() => setAskUids(questions.filter((q) => q.needsAnswer).map((q) => q.uid))}
+                >
+                  Answer them now
+                </button>
+              </div>
+            )}
+
             {questions.map((q, qIdx) => {
               const isMcq = q.type === "mcq";
               const ready = isMcq
@@ -590,7 +772,8 @@ export default function MockUploadPage() {
                     q.text.trim() &&
                       q.options.length >= MIN_MCQ_OPTIONS &&
                       q.options.length <= MAX_MCQ_OPTIONS &&
-                      q.options.every((o) => o.trim().length > 0)
+                      q.options.every((o) => o.trim().length > 0) &&
+                      q.correctOptionIndex >= 0
                   )
                 : Boolean(q.text.trim() && q.sampleAnswer.trim());
 
@@ -606,6 +789,8 @@ export default function MockUploadPage() {
                       {isMcq ? "MCQ" : "Subjective · AI Graded"}
                     </span>
                     {ready && <span className="tch-tag ok">Ready</span>}
+                    {q.needsAnswer && <span className="tch-tag need">Answer needed</span>}
+                    {q.unclear && <span className="tch-tag mid">Check the wording</span>}
                   </legend>
 
                   <div
@@ -844,6 +1029,26 @@ export default function MockUploadPage() {
                           );
                         })}
                       </div>
+                      {q.needsAnswer && (
+                        <div className="scan-sug-inline">
+                          <span>
+                            No answer was marked on the paper. Select the correct option above.
+                            {q.suggestedOptionIndex != null && (
+                              <> AI suggests <b>{String.fromCharCode(65 + q.suggestedOptionIndex)}</b>.</>
+                            )}
+                          </span>
+                          {q.suggestedOptionIndex != null && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ minHeight: "30px", padding: "0.15rem 0.7rem", fontSize: "0.8rem" }}
+                              onClick={() => updateQuestion(qIdx, { correctOptionIndex: q.suggestedOptionIndex })}
+                            >
+                              Use {String.fromCharCode(65 + q.suggestedOptionIndex)}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     /* Subjective Answer Input for AI Evaluation */
@@ -864,61 +1069,29 @@ export default function MockUploadPage() {
                       <small className="muted" style={{ display: "block", marginTop: "0.3rem" }}>
                         AI Evaluation: Student responses are analyzed for conceptual accuracy against your answer above and awarded proportional marks out of {q.marks}.
                       </small>
+                      {q.needsAnswer && (
+                        <div className="scan-sug-inline">
+                          <span>
+                            No answer was written on the paper. Type the model answer above.
+                            {q.suggestedAnswer && <> AI suggests: <b>{q.suggestedAnswer}</b></>}
+                          </span>
+                          {q.suggestedAnswer && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost"
+                              style={{ minHeight: "30px", padding: "0.15rem 0.7rem", fontSize: "0.8rem" }}
+                              onClick={() => updateQuestion(qIdx, { sampleAnswer: q.suggestedAnswer })}
+                            >
+                              Use suggestion
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </fieldset>
               );
             })}
-
-            {/* AI drafting from a photo or PDF */}
-            <section className="tch-item" aria-label="Create questions with AI" style={{ flexDirection: "column", alignItems: "stretch", gap: "0.7rem" }}>
-              <div>
-                <strong>Create questions with AI from a photo or PDF</strong>
-                <small>
-                  Upload up to 3 photos or PDFs (4 MB each). The AI writes draft questions into the list below. Nothing is published
-                  until you check them and press Publish.
-                </small>
-              </div>
-              <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", alignItems: "center" }}>
-                <input ref={aiInput} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={pickAiFiles} />
-                <button type="button" className="btn btn-ghost" disabled={aiBusy} onClick={() => aiInput.current?.click()}>
-                  Choose photos or PDF
-                </button>
-                {aiFiles.map((f) => (
-                  <span className="chip" key={f.name}>{f.name}</span>
-                ))}
-              </div>
-              <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
-                <Select className="tch-input" aria-label="Question type" value={aiKind} onChange={(e) => setAiKind(e.target.value as typeof aiKind)}>
-                  <option value="mixed">MCQ and subjective</option>
-                  <option value="mcq">MCQ only</option>
-                  <option value="subjective">Subjective only</option>
-                </Select>
-                <input
-                  className="tch-input"
-                  type="number"
-                  min={1}
-                  max={20}
-                  aria-label="How many questions"
-                  value={aiCount}
-                  onChange={(e) => setAiCount(Math.min(20, Math.max(1, Number(e.target.value) || 1)))}
-                  style={{ maxWidth: "6rem" }}
-                />
-                <input
-                  className="tch-input"
-                  aria-label="Notes for the AI"
-                  placeholder="Optional notes, e.g. only chapter 3"
-                  maxLength={500}
-                  value={aiNotes}
-                  onChange={(e) => setAiNotes(e.target.value)}
-                  style={{ flex: "1 1 14rem" }}
-                />
-                <button type="button" className="btn" disabled={aiBusy || aiFiles.length === 0} onClick={draftWithAi}>
-                  {aiBusy ? "Reading the file..." : "Draft with AI"}
-                </button>
-              </div>
-              {aiMsg && <p role="status" className="muted" style={{ margin: 0 }}>{aiMsg}</p>}
-            </section>
 
             {/* Add Question Bar (Max 15) */}
             <div
@@ -1054,6 +1227,10 @@ export default function MockUploadPage() {
       </section>
 
       {/* Confirmation Warning Modal */}
+      {askItems.length > 0 && (
+        <ScanAnswerDialog items={askItems} onSave={saveAskedAnswers} onLater={() => setAskUids(null)} />
+      )}
+
       {deleteCandidate && (
         <div
           role="dialog"
