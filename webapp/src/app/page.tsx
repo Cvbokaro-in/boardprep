@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import "@/styles/arc.css";
@@ -8,6 +9,11 @@ import ArcBlocks from "@/components/landing/ArcBlocks";
 import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
+
+export const metadata: Metadata = {
+  description:
+    "Built for CVians at Chinmaya Vidyalaya, Bokaro Steel City: CBSE previous-year papers, timed mock tests and revision for Class 10 and 12.",
+};
 
 const features = [
   {
@@ -50,7 +56,7 @@ const features = [
 
 const steps = [
   { n: "1", h: "Teachers publish", p: "A mock test, a revision sheet or the question of the day, for a class, in minutes. AI can draft questions from a photo or PDF." },
-  { n: "2", h: "Students practise", p: "Real papers and timed tests on any phone, with a daily streak and a class rank that reward showing up." },
+  { n: "2", h: "CVians practise", p: "Real papers and timed tests on any phone, with a daily streak and a class rank that reward showing up." },
   { n: "3", h: "The school sees progress", p: "Class averages, active students and weak chapters, as they happen." },
 ];
 
@@ -118,7 +124,7 @@ export default function HomePage() {
           </a>
           <h1 id="hero-h">Get ready for your board exam</h1>
           <p className="arc-lead">
-            BoardPrep is one platform where Class 10 and 12 students practise real CBSE papers every day, teachers publish
+            BoardPrep is one platform where CVians in Class 10 and 12 practise real CBSE papers every day, teachers publish
             tests in minutes, and school leaders see where every class stands.
           </p>
           <div className="arc-cta">
@@ -236,7 +242,7 @@ export default function HomePage() {
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
               <p>
                 Class 10 and Class 12 students and teachers sign in with their school email and registration number or Employee ID.
-                It was built by students of the school, with the guidance of a mentor.
+                It was built by CVians, for CVians, with a mentor, in a steel town.
               </p>
             </div>
           </div>
@@ -270,7 +276,7 @@ export default function HomePage() {
             <div><h4>Account</h4><Link href="/login">Log in</Link></div>
           </nav>
         </div>
-        <div className="arc-wrap arc-copy">© 2026 BoardPrep. Built at {SCHOOL}.</div>
+        <div className="arc-wrap arc-copy">© 2026 BoardPrep by CVians, {SCHOOL}.</div>
       </footer>
 
       <LandingThemeToggle />
