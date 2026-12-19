@@ -8,6 +8,7 @@ import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
 import SuspendDialog from "@/components/SuspendDialog";
+import Select from "@/components/ui/Select";
 
 type UserRole = "student" | "teacher" | "admin";
 
@@ -867,7 +868,7 @@ export default function AdminUsersPage() {
 
                       {/* Role Selector */}
                       <td>
-                        <select
+                        <Select
                           aria-label={`Role for ${u.full_name}`}
                           className="tch-input"
                           value={u.role}
@@ -890,7 +891,7 @@ export default function AdminUsersPage() {
                           <option value="student">Student</option>
                           <option value="teacher">Teacher</option>
                           <option value="admin">Admin</option>
-                        </select>
+                        </Select>
                       </td>
 
                       {/* Class Level Selector */}
@@ -932,7 +933,7 @@ export default function AdminUsersPage() {
                           <span>NULL</span>
                         ) : u.role === "teacher" ? (
                           <>
-                          <select
+                          <Select
                             aria-label={`Subject for teacher ${u.full_name}`}
                             className="tch-input"
                             value={u.subject ?? "Mathematics"}
@@ -955,11 +956,11 @@ export default function AdminUsersPage() {
                                 {sub}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                           <TeacherClasses teacherId={u.id} name={u.full_name} />
                           </>
                         ) : (
-                          <select
+                          <Select
                             aria-label={`Section for ${u.full_name}`}
                             className="tch-input"
                             value={u.section ?? "A"}
@@ -982,7 +983,7 @@ export default function AdminUsersPage() {
                                 Sec {sec}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         )}
                       </td>
 
@@ -1202,7 +1203,7 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-role" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Role <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <select
+                    <Select
                       id="add-role"
                       className="tch-input"
                       value={newRole}
@@ -1212,7 +1213,7 @@ export default function AdminUsersPage() {
                       <option value="student">Student</option>
                       <option value="teacher">Teacher</option>
                       <option value="admin">Administrator</option>
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
@@ -1222,7 +1223,7 @@ export default function AdminUsersPage() {
                     {newRole === "admin" ? (
                       <span>NULL</span>
                     ) : (
-                      <select
+                      <Select
                         id="add-class"
                         className="tch-input"
                         value={newClassLevel}
@@ -1231,7 +1232,7 @@ export default function AdminUsersPage() {
                       >
                         <option value={10}>Class 10</option>
                         <option value={12}>Class 12</option>
-                      </select>
+                      </Select>
                     )}
                   </div>
                 </div>
@@ -1241,7 +1242,7 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-subject" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Teaching Subject <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <select
+                    <Select
                       id="add-subject"
                       className="tch-input"
                       value={newSubject}
@@ -1253,14 +1254,14 @@ export default function AdminUsersPage() {
                           {sub}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 ) : newRole === "student" ? (
                   <div>
                     <label htmlFor="add-section" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Class Section
                     </label>
-                    <select
+                    <Select
                       id="add-section"
                       className="tch-input"
                       value={newSection}
@@ -1272,7 +1273,7 @@ export default function AdminUsersPage() {
                           Section {sec}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 ) : (
                   <div>

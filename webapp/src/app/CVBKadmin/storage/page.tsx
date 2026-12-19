@@ -5,6 +5,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import Select from "@/components/ui/Select";
 
 type RevisionItem = {
   id: string;
@@ -615,7 +616,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -627,7 +628,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -779,7 +780,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid-3">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -791,7 +792,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -941,7 +942,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -953,7 +954,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject ID / Name</label>

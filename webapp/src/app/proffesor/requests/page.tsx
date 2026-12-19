@@ -4,6 +4,7 @@ import { useState } from "react";
 import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
 import { CLASSES, className, useStored } from "@/components/teacher/teacher";
+import Select from "@/components/ui/Select";
 
 type Req = { id: string; kind: string; classId: string; note: string; at: number };
 
@@ -43,23 +44,23 @@ export default function RequestsPage() {
             <label className="tch-label" htmlFor="rq-kind">
               What
             </label>
-            <select id="rq-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <Select id="rq-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
               <option>Digital book</option>
               <option>PYQ paper</option>
               <option>Mock test</option>
-            </select>
+            </Select>
           </div>
           <div>
             <label className="tch-label" htmlFor="rq-class">
               For class
             </label>
-            <select id="rq-class" className="select" value={cls} onChange={(e) => setCls(e.target.value)}>
+            <Select id="rq-class" className="select" value={cls} onChange={(e) => setCls(e.target.value)}>
               {CLASSES.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
         <label className="tch-label" htmlFor="rq-note">

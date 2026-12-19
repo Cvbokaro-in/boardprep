@@ -17,6 +17,7 @@ import "@/styles/ask-dock.css";
 import "@/styles/intro-video.css";
 import "@/styles/panel-loader.css";
 import "@/styles/responsive.css";
+import "@/styles/select.css";
 
 const heading = localFont({
   src: [

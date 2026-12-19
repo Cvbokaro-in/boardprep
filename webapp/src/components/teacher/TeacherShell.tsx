@@ -17,6 +17,7 @@ import {
   TeacherSubjectProvider,
   useStored,
 } from "@/components/teacher/teacher";
+import Select from "@/components/ui/Select";
 
 /* Shared frame for every teacher page (/proffesor routes),
    with cheerful student-dashboard header, StatOrbs, and centered/scrollable class chips across mobile, tablet, and PC. */
@@ -67,7 +68,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
             style={{ display: "flex", alignItems: "center", gap: "0.55rem", fontWeight: 700 }}
           >
             Preview subject
-            <select
+            <Select
               className="tch-input"
               aria-label="Choose preview teacher subject"
               value={previewSubject}
@@ -78,7 +79,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
                   {subject}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
 

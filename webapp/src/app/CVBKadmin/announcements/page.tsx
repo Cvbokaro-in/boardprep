@@ -12,6 +12,7 @@ import {
   type Announcement,
   type AnnouncementPriority,
 } from "@/lib/announcements";
+import Select from "@/components/ui/Select";
 
 type Audience = "all" | "10" | "12";
 
@@ -135,7 +136,7 @@ export default function AdminAnnouncementsPage() {
           <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-audience">Audience</label>
-              <select
+              <Select
                 id="admin-announcement-audience"
                 className="tch-input"
                 value={audience}
@@ -144,11 +145,11 @@ export default function AdminAnnouncementsPage() {
                 <option value="all">All classes</option>
                 <option value="10">Class 10</option>
                 <option value="12">Class 12</option>
-              </select>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-priority">Priority</label>
-              <select
+              <Select
                 id="admin-announcement-priority"
                 className="tch-input"
                 value={priority}
@@ -157,7 +158,7 @@ export default function AdminAnnouncementsPage() {
                 <option value="low">Notice</option>
                 <option value="normal">Update</option>
                 <option value="urgent">Urgent</option>
-              </select>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-expiry">Expiry (optional)</label>

@@ -5,6 +5,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import Select from "@/components/ui/Select";
 
 type ChapterRecord = {
   id: string;
@@ -672,7 +673,7 @@ export default function AdminCurriculumPage() {
                 <label className="tch-label" htmlFor="new-cls">
                   Class Level
                 </label>
-                <select
+                <Select
                   id="new-cls"
                   className="tch-input"
                   value={newChapter.classLevel}
@@ -685,14 +686,14 @@ export default function AdminCurriculumPage() {
                 >
                   <option value={10}>Class 10</option>
                   <option value={12}>Class 12</option>
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="new-sub">
                   Subject
                 </label>
-                <select
+                <Select
                   id="new-sub"
                   className="tch-input"
                   value={newChapter.subjectCode}
@@ -722,7 +723,7 @@ export default function AdminCurriculumPage() {
                       <option value="chemistry">Chemistry (Class 12)</option>
                     </>
                   )}
-                </select>
+                </Select>
               </div>
             </div>
 
