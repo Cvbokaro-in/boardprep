@@ -4,14 +4,14 @@ import { useEffect, useRef } from "react";
 import { shouldSkipMotion } from "@/lib/lite";
 
 /*
- * The hero's big reactive light field, inspired by the Arclight template. Moving a mouse over the hero sends a
- * wide, soft warm halo drifting after the pointer while the grid tiles around it light up and fade into a short
- * trail. It is built to stay light: the canvas backing store is created lazily on the first mouse move and capped
- * at 1.5x pixel density, and each frame only clears and redraws the small box of tiles that are actually lit.
- * The idle page paints nothing, and touch, lite mode and reduced motion keep the plain hero.
+ * Compact Arclight-style reactive light field for the landing hero and auth pages.
+ * Moving a mouse sends a restrained warm halo after the pointer while nearby grid tiles
+ * light up subtly and fade into a crisp trail. Reads its RGB tint from the CSS custom
+ * property `--arc-block-rgb` so dark and light themes stay token-driven.
+ * Idle pages paint nothing; touch, lite mode, and prefers-reduced-motion stay static.
  */
 const CELL = 28;
-const REACH = 235; // px radius of lit tiles around the pointer
+const REACH = 165; // compact px radius of lit tiles around the pointer
 const MAX_DPR = 1.5;
 
 type Cell = { c: number; r: number; v: number; seed: number };
@@ -28,8 +28,8 @@ export default function ArcBlocks() {
   useEffect(() => {
     const field = fieldRef.current;
     const canvas = canvasRef.current;
-    const hero = field?.closest<HTMLElement>(".arc-hero");
-    if (!field || !canvas || !hero || shouldSkipMotion()) return;
+    const host = field?.closest<HTMLElement>(".arc-hero, .auth-page");
+    if (!field || !canvas || !host || shouldSkipMotion()) return;
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
@@ -48,6 +48,21 @@ export default function ArcBlocks() {
     let pendingY = 0;
     let pointerDirty = false;
     let painted = false;
+    let blockRgb = "255, 125, 66";
+    let isLight = false;
+
+    const readThemeTokens = () => {
+      isLight = document.documentElement.dataset.theme === "light";
+      const token = getComputedStyle(field).getPropertyValue("--arc-block-rgb").trim();
+      blockRgb = token || (isLight ? "241, 96, 31" : "255, 125, 66");
+    };
+    readThemeTokens();
+
+    const themeWatcher = new MutationObserver(readThemeTokens);
+    themeWatcher.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
 
     const fit = () => {
       const rect = field.getBoundingClientRect();
@@ -83,7 +98,7 @@ export default function ArcBlocks() {
           const d = Math.hypot(dx, dy);
           if (d >= REACH) continue;
           const f = 1 - d / REACH;
-          const v = Math.pow(f * f * (3 - 2 * f), 1.3);
+          const v = Math.pow(f * f * (3 - 2 * f), 1.45);
           if (v < 0.03) continue;
           const key = `${c},${r}`;
           const old = cells.get(key);
@@ -98,15 +113,13 @@ export default function ArcBlocks() {
       if (!measured) return;
       const dt = Math.min(50, lastT ? t - lastT : 16.7);
       lastT = t;
-      const decay = Math.exp(-dt / 320);
-      const light = document.documentElement.dataset.theme === "light";
+      const decay = Math.exp(-dt / 270);
 
       if (dirty) {
         ctx.clearRect(dirty.x0, dirty.y0, dirty.x1 - dirty.x0, dirty.y1 - dirty.y0);
         dirty = null;
       }
 
-      /* move the soft halo and light tiles on the same frame as the pointer, instead of writing styles per event */
       const moved = pointerDirty;
       pointerDirty = false;
       if (inside && moved) {
@@ -126,17 +139,20 @@ export default function ArcBlocks() {
       let x1 = -Infinity;
       let y1 = -Infinity;
 
+      const peakAlpha = isLight ? 0.28 : 0.38;
+      const gain = isLight ? 0.24 : 0.34;
+
       for (const [key, cell] of cells) {
         cell.v *= decay;
         if (cell.v < 0.035) {
           cells.delete(key);
           continue;
         }
-        const shimmer = 0.82 + 0.18 * Math.sin(t * 0.011 + cell.seed * 43);
-        const alpha = Math.min(0.58, cell.v * 0.46 * shimmer);
+        const shimmer = 0.86 + 0.14 * Math.sin(t * 0.011 + cell.seed * 43);
+        const alpha = Math.min(peakAlpha, cell.v * gain * shimmer);
         const x = cell.c * CELL + 1;
         const y = cell.r * CELL + 1;
-        ctx.fillStyle = `rgba(${light ? "241, 96, 31" : "255, 125, 66"}, ${alpha.toFixed(3)})`;
+        ctx.fillStyle = `rgba(${blockRgb}, ${alpha.toFixed(3)})`;
         ctx.fillRect(x, y, CELL - 2, CELL - 2);
         if (x < x0) x0 = x;
         if (y < y0) y0 = y;
@@ -148,7 +164,6 @@ export default function ArcBlocks() {
         dirty = { x0: x0 - 1, y0: y0 - 1, x1: x1 + 1, y1: y1 + 1 };
       }
 
-      /* rest when the pointer stops: the halo stays put and the tiles finish fading, then no more frames run */
       if (cells.size || pointerDirty) {
         raf = requestAnimationFrame(draw);
       } else {
@@ -198,7 +213,6 @@ export default function ArcBlocks() {
       }
     };
 
-    /* Resizing only matters once the field has been touched; an untouched hero keeps the bare canvas. */
     let ro = 0;
     const onResize = () => {
       if (!measured) return;
@@ -209,17 +223,18 @@ export default function ArcBlocks() {
       });
     };
 
-    hero.addEventListener("pointermove", onMove, { passive: true });
-    hero.addEventListener("pointerleave", onLeave, { passive: true });
-    hero.addEventListener("pointercancel", onLeave, { passive: true });
+    host.addEventListener("pointermove", onMove, { passive: true });
+    host.addEventListener("pointerleave", onLeave, { passive: true });
+    host.addEventListener("pointercancel", onLeave, { passive: true });
     window.addEventListener("blur", onLeave);
     window.addEventListener("resize", onResize, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       cancelAnimationFrame(ro);
-      hero.removeEventListener("pointermove", onMove);
-      hero.removeEventListener("pointerleave", onLeave);
-      hero.removeEventListener("pointercancel", onLeave);
+      themeWatcher.disconnect();
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      host.removeEventListener("pointercancel", onLeave);
       window.removeEventListener("blur", onLeave);
       window.removeEventListener("resize", onResize);
     };

@@ -5,6 +5,8 @@
    --blue is now deep sage, --yellow is now the hero orange, --orange is now warning red.
    Use these variables everywhere. Never write raw colour values in components. */
 :root {
+  color-scheme: dark;
+
   /* palette */
   --navy-deep: #000000;   /* page, text on orange */
   --navy: #15110d;        /* cards and panels, coffee near-black */
@@ -26,6 +28,20 @@
   --ink: var(--cream);
   --ink-soft: color-mix(in srgb, var(--cream) 82%, transparent);
   --ink-muted: color-mix(in srgb, var(--cream) 66%, transparent);
+
+  /* inputs & autofill */
+  --input-bg: #120e0b;
+  --input-bg-focus: #18130f;
+  --input-ink: var(--ink);
+
+  /* compact Arclight hover tokens (dark) */
+  --hover-lift: -3px;
+  --hover-scale: 1.012;
+  --hover-border: color-mix(in srgb, var(--yellow) 48%, transparent);
+  --hover-sheen: color-mix(in srgb, var(--cream) 14%, transparent);
+  --hover-shadow: 0 14px 26px -14px color-mix(in srgb, var(--navy-deep) 82%, transparent), 0 0 16px -8px color-mix(in srgb, var(--yellow) 26%, transparent);
+  --glare-color: #f6e7d6;
+  --glare-blend: screen;
 
   /* main actions, progress, selected, correct */
   --emerald: var(--yellow);
@@ -82,6 +98,16 @@
   --ink: var(--coffee);
   --ink-soft: color-mix(in srgb, var(--coffee) 92%, transparent);
   --ink-muted: color-mix(in srgb, var(--coffee) 78%, transparent);
+  --input-bg: #fffdfb;
+  --input-bg-focus: #ffffff;
+  --input-ink: var(--coffee);
+  --hover-lift: -3px;
+  --hover-scale: 1.01;
+  --hover-border: color-mix(in srgb, var(--yellow) 38%, transparent);
+  --hover-sheen: color-mix(in srgb, var(--coffee) 8%, transparent);
+  --hover-shadow: inset 0 1px 0 #ffffff, 0 10px 20px -10px rgba(176, 72, 20, 0.22), 0 0 14px -8px rgba(176, 72, 20, 0.16);
+  --glare-color: #d97736;
+  --glare-blend: soft-light;
   --blue-text: var(--coffee);
   --blue: color-mix(in srgb, var(--sage) 60%, var(--latte));
   --navy-deep: var(--coffee-deep);

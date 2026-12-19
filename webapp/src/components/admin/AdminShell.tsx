@@ -154,13 +154,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               href="/proffesor"
               className="adm-quick-switch adm-quick-switch--teacher"
             >
-              Teacher View →
+              <span className="tch-nav-label">Teacher View</span>
+              <span className="tch-nav-arrow" aria-hidden="true">→</span>
             </Link>
             <Link
               href="/student/dashboard"
               className="adm-quick-switch adm-quick-switch--student"
             >
-              Student View →
+              <span className="tch-nav-label">Student View</span>
+              <span className="tch-nav-arrow" aria-hidden="true">→</span>
             </Link>
           </div>
         </div>

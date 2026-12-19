@@ -306,8 +306,10 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
             aria-hidden="true"
             color="var(--cream)"
             trailColor="var(--yellow)"
-            duration={4}
-            thickness={2}
+            duration={3.8}
+            thickness={1.75}
+            trailLength={0.32}
+            glow={0.65}
             radius={999}
             backgroundColor="var(--yellow)"
             textColor="var(--navy-deep)"

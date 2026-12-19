@@ -186,9 +186,11 @@ export default function HomePage() {
           <ol className="arc-steps3">
             {steps.map((s) => (
               <li key={s.n} data-arc>
-                <span className="arc-num">{s.n}</span>
-                <h3>{s.h}</h3>
-                <p>{s.p}</p>
+                <div className="arc-step-card">
+                  <span className="arc-num">{s.n}</span>
+                  <h3>{s.h}</h3>
+                  <p>{s.p}</p>
+                </div>
               </li>
             ))}
           </ol>

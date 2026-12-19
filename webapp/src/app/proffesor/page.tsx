@@ -272,8 +272,9 @@ export default function TeacherHomePage() {
                 background="transparent"
                 borderColor="transparent"
                 borderRadius="14px"
-                glareColor="#f6e7d6"
-                glareOpacity={0.2}
+                glareColor="var(--glare-color)"
+                glareOpacity={0.14}
+                glareSize={24}
               >
                 <Link
                   href={t.href}

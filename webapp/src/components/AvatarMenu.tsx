@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { AppRole } from "@/lib/types";
+import { THEME_CHANGE_EVENT, applyTheme, resolveTheme } from "@/lib/theme";
 
 const items: Record<AppRole, { href: string; label: string }[]> = {
   student: [
@@ -35,23 +36,28 @@ export default function AvatarMenu({
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [light, setLight] = useState(true);
+  const [light, setLight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  // Read the current theme each time the menu opens, so it always matches what the page shows.
+  // Keep menu theme label synced with active theme on mount, open, and external toggles.
   useEffect(() => {
-    if (open) setLight(document.documentElement.dataset.theme !== "dark");
+    const sync = () => {
+      const current = document.documentElement.dataset.theme;
+      setLight((current === "dark" || current === "light" ? current : resolveTheme()) === "light");
+    };
+    sync();
+    document.addEventListener(THEME_CHANGE_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      document.removeEventListener(THEME_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, [open]);
 
   function changeTheme() {
-    const next = !light;
-    setLight(next);
-    document.documentElement.dataset.theme = next ? "light" : "dark";
-    try {
-      localStorage.setItem("boardprep.theme", next ? "light" : "dark");
-    } catch {
-      /* the choice just is not remembered */
-    }
+    const next = light ? "dark" : "light";
+    setLight(next === "light");
+    applyTheme(next, { persist: true, broadcast: true });
   }
 
   useEffect(() => {

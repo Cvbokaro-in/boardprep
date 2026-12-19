@@ -47,19 +47,34 @@ export const metadata: Metadata = {
   description: "Board exam practice for Class 10 and Class 12: previous-year questions, timed mock tests and revision.",
 };
 
+const THEME_INIT_SCRIPT = [
+  "try{",
+  "var r=document.documentElement,",
+  "s=localStorage.getItem('boardprep.theme'),",
+  "t=(s==='dark'||s==='light')?s:(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');",
+  "r.dataset.theme=t;",
+  "r.style.colorScheme=t;",
+  "var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),",
+  "low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));",
+  "if(v==='1'||(v!=='0'&&low))r.dataset.lite='1';",
+  "}catch(e){}",
+].join("");
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
       <head>
-        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src="/api/env" />
-        <script
-          id="boardprep-theme"
+        {/* Critical pre-paint theme ground prevents browser white flash before stylesheets hydrate */}
+        <style
+          id="boardprep-theme-paint"
           dangerouslySetInnerHTML={{
             __html:
-              "try{var P=location.pathname,pub=/^\\/(login|verify-otp|terms|privacy)(\\/|$)/.test(P),isTeam=/^\\/team(\\/|$)/.test(P),saved=localStorage.getItem('boardprep.theme');document.documentElement.dataset.theme=isTeam?(saved==='light'?'light':'dark'):(pub||saved!=='dark'?'light':'dark');var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
+              "html,body{background-color:#000000;color-scheme:dark}html[data-theme='light'],html[data-theme='light'] body{background-color:#fbf6f2;color-scheme:light}",
           }}
         />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/api/env" />
+        <script id="boardprep-theme" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           id="boardprep-entry"
           dangerouslySetInnerHTML={{

@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-
-const KEY = "boardprep.theme";
+import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY, applyTheme, resolveTheme } from "@/lib/theme";
 
 type ViewTransitionDocument = Document & {
   startViewTransition?: (update: () => void) => { finished?: Promise<void> } | undefined;
@@ -22,23 +21,29 @@ export default function LandingThemeToggle() {
   const timer = useRef<number | null>(null);
 
   useEffect(() => {
-    const sync = () => setLight(document.documentElement.dataset.theme !== "dark");
+    const sync = () => {
+      const current = document.documentElement.dataset.theme;
+      setLight((current === "dark" || current === "light" ? current : resolveTheme()) === "light");
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === THEME_STORAGE_KEY) sync();
+    };
     sync();
     const watcher = new MutationObserver(sync);
     watcher.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    document.addEventListener("boardprep:theme-change", sync);
-    window.addEventListener("storage", sync);
+    document.addEventListener(THEME_CHANGE_EVENT, sync);
+    window.addEventListener("storage", onStorage);
     return () => {
       watcher.disconnect();
-      document.removeEventListener("boardprep:theme-change", sync);
-      window.removeEventListener("storage", sync);
+      document.removeEventListener(THEME_CHANGE_EVENT, sync);
+      window.removeEventListener("storage", onStorage);
       if (timer.current) window.clearTimeout(timer.current);
     };
   }, []);
 
   function toggle() {
     const root = document.documentElement;
-    const isLight = root.dataset.theme !== "dark";
+    const isLight = root.dataset.theme === "light";
     const next = isLight ? "dark" : "light";
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -51,13 +56,7 @@ export default function LandingThemeToggle() {
     root.style.setProperty("--arc-vt-r", `${radius}px`);
 
     const apply = () => {
-      root.dataset.theme = next;
-      try {
-        localStorage.setItem(KEY, next);
-      } catch {
-        /* the choice just is not remembered */
-      }
-      document.dispatchEvent(new Event("boardprep:theme-change"));
+      applyTheme(next, { persist: true, broadcast: true });
     };
 
     if (!reduce) {

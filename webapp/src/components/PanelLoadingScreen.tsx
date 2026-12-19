@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
@@ -12,6 +12,8 @@ import { loadAllDoubts } from "@/lib/doubts";
 import { fetchMocks, fetchResults } from "@/lib/mocks";
 import { loadStudentSection } from "@/lib/profile";
 import { loadStudentQotd, loadTeacherQotd } from "@/lib/qotd";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type PanelLoadingScreenProps = {
   panel: "student" | "teacher" | "admin";
@@ -139,11 +141,8 @@ function preloadPanelData(panel: PanelLoadingScreenProps["panel"]): Promise<unkn
 
 /**
  * Post-login loading screen ONLY.
- * Checks the one-time `sessionStorage.getItem("showPostLoginLoader")` flag on dashboard mount:
- * - Present: shows a theme-aware full-screen portal overlay (dark = #000000, light = #ffffff)
- *   for min 2000ms / max 3000ms while preloading initial dashboard data into local cache, then
- *   clears the flag and fades out smoothly.
- * - Absent: returns `null` immediately on refreshes, direct visits, route changes, and tab switches.
+ * Checks the one-time `sessionStorage.getItem("showPostLoginLoader")` flag synchronously before first paint
+ * via useLayoutEffect so no unstyled/white frame appears between login and dashboard mount.
  */
 export default function PanelLoadingScreen({ panel, pathname, ready = true }: PanelLoadingScreenProps) {
   const router = useRouter();
@@ -176,8 +175,8 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
     scrollLocked.current = false;
   };
 
-  // Mount-only check for the one-time post-login flag.
-  useEffect(() => {
+  // Synchronous pre-paint check for the one-time post-login flag so frame 0 renders themed immediately.
+  useIsomorphicLayoutEffect(() => {
     setMounted(true);
     if (!checkedRef.current) {
       checkedRef.current = true;

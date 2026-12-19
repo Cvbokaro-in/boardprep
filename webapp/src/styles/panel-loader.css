@@ -1,12 +1,27 @@
-/* Full-screen theme-aware post-login loading screen.
+/* Full-screen theme-aware post-login loading screen & hydration backdrop.
    Loaded globally in app/layout.tsx so styles apply immediately on frame 0
    matching document.documentElement.dataset.theme:
-   Dark theme -> solid black (#000000) with light progress bar & logo glow.
-   Light theme -> solid white (#ffffff) with dark progress bar & crisp logo. */
+   Dark theme -> solid obsidian (#000000 / var(--bg)) with warm cream progress bar.
+   Light theme -> warm paper (var(--bg)) with crisp dark progress bar. */
+
+.panel-hydration-shell {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  min-height: 100dvh;
+  z-index: 99990;
+  background: var(--bg, #000000);
+  color: var(--ink, #f6e7d6);
+}
+
+:root[data-theme="light"] .panel-hydration-shell {
+  background: var(--bg, #fbf6f2);
+  color: var(--ink, #3f2205);
+}
 
 .panel-loading-screen {
-  --loader-bg: #000000;
-  --loader-fg: #f6e7d6;
+  --loader-bg: var(--bg, #000000);
+  --loader-fg: var(--ink, #f6e7d6);
   --loader-track: rgba(255, 255, 255, 0.16);
   --loader-bar: #f6e7d6;
   --loader-logo-bg: rgba(255, 255, 255, 0.06);
@@ -26,8 +41,8 @@
 }
 
 :root[data-theme="light"] .panel-loading-screen {
-  --loader-bg: #ffffff;
-  --loader-fg: #111111;
+  --loader-bg: var(--bg, #fbf6f2);
+  --loader-fg: var(--ink, #111111);
   --loader-track: rgba(0, 0, 0, 0.12);
   --loader-bar: #111111;
   --loader-logo-bg: #ffffff;
