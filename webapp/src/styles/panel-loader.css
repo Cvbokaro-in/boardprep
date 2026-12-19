@@ -1,7 +1,5 @@
-/* Full-screen theme-aware post-login loading screen & hydration backdrop.
-   Loaded globally in app/layout.tsx so styles apply immediately on frame 0
-   matching document.documentElement.dataset.theme:
-   .bp-loader is its look: the landing page's grid and ember glow, the owl on an orange tile, the name, and an ember progress bar. */
+/* Full-screen theme-aware loading screen and hydration backdrop.
+   Loaded globally in app/layout.tsx so the background is ready on the first frame. */
 
 .panel-hydration-shell {
   position: fixed;
@@ -14,11 +12,36 @@
 }
 
 :root[data-theme="light"] .panel-hydration-shell {
-  background: var(--bg, #fbf6f2);
-  color: var(--ink, #3f2205);
+  background: var(--bg, #fff8f2);
+  color: var(--ink, #2a1911);
 }
 
 .panel-loading-screen {
+  --loader-bg: var(--bg, #000000);
+  --loader-fg: var(--ink, #f6e7d6);
+  --loader-muted: var(--ink-muted, #a6927d);
+  --loader-accent: var(--yellow, #ea5a15);
+  --loader-card-bg: linear-gradient(160deg, rgba(28, 22, 18, 0.94), rgba(16, 12, 10, 0.96));
+  --loader-card-border: rgba(255, 165, 110, 0.2);
+  --loader-card-shadow:
+    0 28px 68px -24px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 165, 110, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --loader-track: rgba(255, 255, 255, 0.12);
+  --loader-bar: linear-gradient(90deg, #ff8a50 0%, #ea5a15 100%);
+  --loader-logo-bg: linear-gradient(145deg, rgba(38, 29, 22, 0.95), rgba(20, 15, 12, 0.95));
+  --loader-logo-border: rgba(255, 165, 110, 0.26);
+  --loader-grid: rgba(255, 150, 90, 0.05);
+  --loader-glow-1: rgba(234, 90, 21, 0.24);
+  --loader-glow-2: rgba(255, 138, 80, 0.14);
+  --bp-bg: var(--loader-bg);
+  --bp-ink: var(--loader-fg);
+  --bp-accent: #ff8a4d;
+  --bp-grid: var(--loader-grid);
+  --bp-glow: rgba(234, 90, 21, 0.3);
+  --bp-halo: rgba(234, 90, 21, 0.34);
+  --bp-track: rgba(246, 231, 214, 0.14);
+  --bp-shadow: 0 26px 50px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   position: fixed !important;
   inset: 0 !important;
   width: 100vw !important;
@@ -26,30 +49,33 @@
   z-index: 99999 !important;
   display: grid;
   place-items: center;
+  padding: 20px;
+  background: var(--loader-bg) !important;
+  color: var(--loader-fg);
   opacity: 1;
   isolation: isolate;
   pointer-events: auto;
+  overflow: hidden;
 }
 
-/* ---------- the look ---------- */
-.bp-loader {
-  --bp-bg: #0b0908;
-  --bp-ink: #f6e7d6;
-  --bp-accent: #ff8a4d;
-  --bp-grid: rgba(246, 231, 214, 0.045);
-  --bp-glow: rgba(234, 90, 21, 0.3);
-  --bp-halo: rgba(234, 90, 21, 0.34);
-  --bp-track: rgba(246, 231, 214, 0.14);
-  --bp-shadow: 0 26px 50px -18px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
-  overflow: hidden;
-  color: var(--bp-ink);
-  background:
-    radial-gradient(60% 46% at 0% 100%, var(--bp-glow), transparent 72%),
-    radial-gradient(60% 46% at 100% 100%, var(--bp-glow), transparent 72%),
-    var(--bp-bg);
-}
-:root[data-theme="light"] .bp-loader {
-  --bp-bg: #fbf6f2;
+:root[data-theme="light"] .panel-loading-screen {
+  --loader-bg: #fff8f2;
+  --loader-fg: #2a1911;
+  --loader-muted: #7b5d4c;
+  --loader-accent: #c94a0c;
+  --loader-card-bg: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 245, 236, 0.96));
+  --loader-card-border: rgba(232, 120, 60, 0.28);
+  --loader-card-shadow:
+    inset 0 1px 0 #ffffff,
+    0 4px 12px rgba(150, 60, 10, 0.08),
+    0 24px 52px -22px rgba(176, 72, 20, 0.34);
+  --loader-track: rgba(201, 74, 12, 0.14);
+  --loader-bar: linear-gradient(90deg, #f06a2a 0%, #c94a0c 100%);
+  --loader-logo-bg: linear-gradient(145deg, #ffffff, #ffe8d6);
+  --loader-logo-border: rgba(201, 74, 12, 0.24);
+  --loader-grid: rgba(201, 74, 12, 0.065);
+  --loader-glow-1: rgba(255, 125, 66, 0.34);
+  --loader-glow-2: rgba(255, 145, 90, 0.2);
   --bp-ink: #14110f;
   --bp-accent: #e2560f;
   --bp-grid: rgba(60, 40, 22, 0.06);
@@ -58,10 +84,19 @@
   --bp-track: rgba(60, 40, 22, 0.13);
   --bp-shadow: 0 24px 44px -18px rgba(150, 62, 16, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.5);
 }
-.bp-loader::before {
+
+.panel-loading-screen.bp-loader {
+  background:
+    radial-gradient(60% 46% at 0% 100%, var(--bp-glow), transparent 72%),
+    radial-gradient(60% 46% at 100% 100%, var(--bp-glow), transparent 72%),
+    var(--bp-bg) !important;
+}
+
+.panel-loading-screen.bp-loader::before {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 0;
   pointer-events: none;
   background-image:
     linear-gradient(var(--bp-grid) 1px, transparent 1px),
@@ -72,7 +107,148 @@
   mask-image: radial-gradient(62% 62% at 50% 50%, #000 20%, transparent 100%);
 }
 
-.bp-stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+.panel-loading-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(50% 44% at 0% 0%, var(--loader-glow-1), transparent 72%),
+    radial-gradient(48% 42% at 100% 100%, var(--loader-glow-2), transparent 72%),
+    linear-gradient(var(--loader-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--loader-grid) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+.panel-loading-card {
+  position: relative;
+  z-index: 1;
+  width: min(300px, calc(100vw - 44px));
+  padding: 28px 26px 24px;
+  border-radius: 24px;
+  background: var(--loader-card-bg);
+  border: 1px solid var(--loader-card-border);
+  box-shadow: var(--loader-card-shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+}
+
+.panel-loading-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.panel-loading-logo {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: var(--loader-logo-bg);
+  border: 1px solid var(--loader-logo-border);
+  box-shadow: 0 12px 26px -14px rgba(201, 74, 12, 0.45);
+}
+
+.panel-loading-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 25px;
+  border: 1.5px solid color-mix(in srgb, var(--loader-accent) 42%, transparent);
+  opacity: 0.55;
+  animation: bpLoaderHalo 2.1s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes bpLoaderHalo {
+  0%, 100% {
+    transform: scale(0.98);
+    opacity: 0.3;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 0.72;
+  }
+}
+
+.panel-loading-logo .logo-lockup {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+}
+
+.panel-loading-logo .logo-mark {
+  width: 58px;
+  height: 58px !important;
+  object-fit: contain;
+}
+
+:root[data-theme="light"] .panel-loading-logo .logo-mark {
+  filter: none;
+}
+
+.panel-loading-wordmark {
+  font-family: var(--font-display, "Bricolage Grotesque", system-ui, sans-serif);
+  font-size: 1.32rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--loader-fg);
+}
+
+.panel-loading-wordmark em {
+  font-style: normal;
+  color: var(--loader-accent);
+}
+
+.panel-loading-progress-wrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.panel-loading-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--loader-track);
+}
+
+.panel-loading-bar {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--loader-bar);
+  transform-origin: left center;
+  will-change: transform;
+  box-shadow: 0 0 12px color-mix(in srgb, var(--loader-accent) 55%, transparent);
+}
+
+.panel-loading-simple-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--loader-muted);
+}
+
+.bp-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .bp-stage::before {
   content: "";
   position: absolute;
@@ -85,6 +261,7 @@
   background: radial-gradient(closest-side, var(--bp-halo), transparent);
   animation: bp-breathe 2.1s ease-in-out infinite alternate;
 }
+
 .bp-tile {
   position: relative;
   display: grid;
@@ -96,8 +273,14 @@
   box-shadow: var(--bp-shadow);
   animation: bp-drop 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
+
 .bp-tile .logo-lockup .logo-mark,
-:root[data-theme="light"] .bp-tile .logo-lockup .logo-mark { width: auto; height: 112px; filter: none; }
+:root[data-theme="light"] .bp-tile .logo-lockup .logo-mark {
+  width: auto;
+  height: 112px;
+  filter: none;
+}
+
 .bp-loader .bp-name {
   position: relative;
   margin: 22px 0 0;
@@ -109,7 +292,11 @@
   color: var(--bp-ink);
   animation: bp-rise 0.5s ease-out 0.16s both;
 }
-.bp-name span { color: var(--bp-accent); }
+
+.bp-name span {
+  color: var(--bp-accent);
+}
+
 .bp-track {
   position: relative;
   width: 188px;
@@ -120,6 +307,7 @@
   background: var(--bp-track);
   animation: bp-rise 0.5s ease-out 0.26s both;
 }
+
 .bp-track i {
   display: block;
   width: 100%;
@@ -130,15 +318,45 @@
   will-change: transform;
 }
 
-@keyframes bp-drop { from { opacity: 0; transform: translateY(-26px) rotate(-7deg) scale(0.9); } }
-@keyframes bp-rise { from { opacity: 0; transform: translateY(10px); } }
-@keyframes bp-breathe { from { opacity: 0.6; transform: scale(0.92); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes bp-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-26px) rotate(-7deg) scale(0.9);
+  }
+}
 
-html[data-lite="1"] .bp-stage::before { animation: none; }
+@keyframes bp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes bp-breathe {
+  from {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+html[data-lite="1"] .bp-stage::before {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .panel-loading-content { transform: none !important; }
+  .panel-loading-card {
+    transform: none !important;
+  }
+
+  .panel-loading-halo,
   .bp-stage::before,
   .bp-tile,
   .bp-loader .bp-name,
-  .bp-track { animation: none; }
+  .bp-track {
+    animation: none !important;
+  }
 }

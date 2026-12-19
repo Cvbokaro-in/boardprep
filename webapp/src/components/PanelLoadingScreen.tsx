@@ -4,11 +4,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import LoaderStage from "@/components/LoaderStage";
+import Logo from "@/components/Logo";
 import { apiCall } from "@/lib/apiAuth";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
-import { loadAllDoubts } from "@/lib/doubts";
+import { loadAllDoubts, loadDoubts } from "@/lib/doubts";
 import { fetchMocks, fetchResults } from "@/lib/mocks";
 import { loadStudentSection } from "@/lib/profile";
 import { loadStudentQotd, loadTeacherQotd } from "@/lib/qotd";
@@ -19,13 +19,14 @@ type PanelLoadingScreenProps = {
   panel: "student" | "teacher" | "admin";
   pathname: string;
   ready?: boolean;
+  onBlockingChange?: (blocking: boolean) => void;
 };
 
 export const POST_LOGIN_LOADER_KEY = "showPostLoginLoader";
 
-const MINIMUM_DISPLAY_MS = 2000;
-const MAXIMUM_DISPLAY_MS = 3000;
-const EXIT_FADE_MS = 220;
+const MINIMUM_DISPLAY_MS = 1050;
+const MAXIMUM_DISPLAY_MS = 9000;
+const EXIT_FADE_MS = 260;
 
 const PANEL_PREFETCH_ROUTES: Record<PanelLoadingScreenProps["panel"], string[]> = {
   student: [
@@ -40,6 +41,7 @@ const PANEL_PREFETCH_ROUTES: Record<PanelLoadingScreenProps["panel"], string[]> 
     "/student/ai-chat",
   ],
   teacher: [
+    "/proffesor",
     "/proffesor/dashboard",
     "/proffesor/mock",
     "/proffesor/revision",
@@ -68,7 +70,7 @@ function readStoredClassLevel(): 10 | 12 {
   }
 }
 
-function hasPostLoginFlag(): boolean {
+export function hasPostLoginFlag(): boolean {
   try {
     return sessionStorage.getItem(POST_LOGIN_LOADER_KEY) === "true";
   } catch {
@@ -87,8 +89,9 @@ function clearPostLoginFlag() {
 function preloadPanelAssets(): Promise<void> {
   if (typeof window === "undefined") return Promise.resolve();
   const srcs = ["/logo-owl-anim.webp", "/logo-owl.webp"];
-  return Promise.allSettled(
-    srcs.map(
+  return Promise.allSettled([
+    document.fonts?.ready ?? Promise.resolve(),
+    ...srcs.map(
       (src) =>
         new Promise<void>((resolve) => {
           const img = new Image();
@@ -96,65 +99,78 @@ function preloadPanelAssets(): Promise<void> {
           img.onerror = () => resolve();
           img.src = src;
         })
-    )
-  ).then(() => undefined);
+    ),
+  ]).then(() => undefined);
 }
 
-function preloadPanelData(panel: PanelLoadingScreenProps["panel"]): Promise<unknown>[] {
+function buildPreloadTasks(panel: PanelLoadingScreenProps["panel"]): Array<() => Promise<unknown>> {
   const session = getSession();
-  const warmHealth = fetch("/api/health", { credentials: "same-origin", cache: "no-store" }).catch(
-    () => undefined
-  );
+  const warmHealth = () =>
+    fetch("/api/health", { credentials: "same-origin", cache: "no-store" }).catch(() => undefined);
 
-  if (!session) return [warmHealth];
+  const baseTask = () => Promise.allSettled([preloadPanelAssets(), warmHealth()]);
+  if (!session) return [baseTask];
 
   if (panel === "student") {
     const classLevel = readStoredClassLevel();
     return [
-      warmHealth,
-      loadStudentAnnouncements(classLevel),
-      loadStudentQotd(classLevel),
-      loadStudentSection(session.userId),
-      fetchMocks({ classLevel }),
-      fetchResults(),
-      apiCall("/api/leaderboard", undefined, { ttlMs: 60 * 1000 }),
+      baseTask,
+      () => Promise.allSettled([fetchMocks({ classLevel }), fetchResults()]),
+      () => Promise.allSettled([loadStudentAnnouncements(classLevel), loadStudentQotd(classLevel)]),
+      () =>
+        Promise.allSettled([
+          loadStudentSection(session.userId),
+          loadDoubts(session.userId),
+          apiCall("/api/leaderboard", undefined, { ttlMs: 120 * 1000 }),
+        ]),
     ];
   }
 
   if (panel === "teacher") {
     return [
-      warmHealth,
-      loadAllAnnouncements(),
-      loadTeacherQotd(),
-      fetchMocks(),
-      loadAllDoubts(),
-      apiCall("/api/teacher/overview", undefined, { ttlMs: 60 * 1000 }),
+      baseTask,
+      () => Promise.allSettled([apiCall("/api/teacher/overview", undefined, { ttlMs: 120 * 1000 })]),
+      () => Promise.allSettled([fetchMocks(), loadTeacherQotd()]),
+      () => Promise.allSettled([loadAllDoubts(), loadAllAnnouncements()]),
     ];
   }
 
   return [
-    warmHealth,
-    loadAllAnnouncements(),
-    apiCall("/api/admin/dashboard", undefined, { ttlMs: 60 * 1000 }),
+    baseTask,
+    () => Promise.allSettled([apiCall("/api/admin/dashboard", undefined, { ttlMs: 120 * 1000 })]),
+    () =>
+      Promise.allSettled([
+        apiCall("/api/admin/users", undefined, { ttlMs: 120 * 1000 }).catch(() => undefined),
+        apiCall("/api/admin/curriculum", undefined, { ttlMs: 120 * 1000 }).catch(() => undefined),
+      ]),
+    () => Promise.allSettled([loadAllDoubts(), loadAllAnnouncements()]),
   ];
 }
 
 /**
- * Post-login loading screen ONLY.
- * Checks the one-time `sessionStorage.getItem("showPostLoginLoader")` flag synchronously before first paint
- * via useLayoutEffect so no unstyled/white frame appears between login and dashboard mount.
+ * Minimal, theme-aware post-login loading screen.
+ * Silently preloads all panel data, routes, fonts, and assets into the client cache
+ * before revealing the dashboard so zero skeletons flash after exit.
  */
-export default function PanelLoadingScreen({ panel, pathname, ready = true }: PanelLoadingScreenProps) {
+export default function PanelLoadingScreen({
+  panel,
+  pathname,
+  ready = true,
+  onBlockingChange,
+}: PanelLoadingScreenProps) {
   const router = useRouter();
 
   const [mounted, setMounted] = useState(false);
   const [active, setActive] = useState(false);
   const [exiting, setExiting] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [displayProgress, setDisplayProgress] = useState(8);
 
   const readyRef = useRef(ready);
   readyRef.current = ready;
+  const onBlockingChangeRef = useRef(onBlockingChange);
+  onBlockingChangeRef.current = onBlockingChange;
 
+  const targetProgressRef = useRef(14);
   const checkedRef = useRef(false);
   const startedAtRef = useRef(0);
   const preloadedRef = useRef(false);
@@ -175,7 +191,6 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
     scrollLocked.current = false;
   };
 
-  // Synchronous pre-paint check for the one-time post-login flag so frame 0 renders themed immediately.
   useIsomorphicLayoutEffect(() => {
     setMounted(true);
     if (!checkedRef.current) {
@@ -184,18 +199,21 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
         startedAtRef.current = performance.now();
         finishedRef.current = false;
         preloadedRef.current = false;
+        targetProgressRef.current = 14;
         setExiting(false);
-        setProgress(0);
+        setDisplayProgress(8);
         setActive(true);
+        onBlockingChangeRef.current?.(true);
+      } else {
+        onBlockingChangeRef.current?.(false);
       }
     }
     return () => {
       unlockScroll();
+      onBlockingChangeRef.current?.(false);
     };
-  }, []);
+  }, [panel]);
 
-  // Run progress animation (0% -> 100%), preload dashboard data, enforce min 2s / max 3s,
-  // remove the one-time flag, and fade out smoothly.
   useEffect(() => {
     if (!mounted || !active) return;
 
@@ -205,6 +223,7 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
     let frame = 0;
     let completionTimer = 0;
     let hardTimer = 0;
+    let revealFrame = 0;
     let exitTimer = 0;
 
     if (startedAtRef.current <= 0) {
@@ -215,44 +234,46 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
     const triggerExit = (force = false) => {
       if (cancelled || finishedRef.current) return;
       if (!force && !readyRef.current) {
-        setProgress(98);
+        targetProgressRef.current = Math.max(targetProgressRef.current, 94);
         return;
       }
       finishedRef.current = true;
       clearPostLoginFlag();
-      setProgress(100);
-      setExiting(true);
-      exitTimer = window.setTimeout(() => {
+      targetProgressRef.current = 100;
+      setDisplayProgress(100);
+
+      onBlockingChangeRef.current?.(false);
+      revealFrame = window.requestAnimationFrame(() => {
         if (cancelled) return;
-        setActive(false);
-        setExiting(false);
-        unlockScroll();
-      }, EXIT_FADE_MS);
+        setExiting(true);
+        exitTimer = window.setTimeout(() => {
+          if (cancelled) return;
+          setActive(false);
+          setExiting(false);
+          unlockScroll();
+        }, EXIT_FADE_MS);
+      });
     };
 
-    const animateProgress = (now: number) => {
+    const tick = () => {
       if (cancelled || finishedRef.current) return;
-      const elapsed = Math.max(0, now - startedAt);
-      let nextPct: number;
-      if (elapsed <= MINIMUM_DISPLAY_MS) {
-        const t = elapsed / MINIMUM_DISPLAY_MS;
-        nextPct = Math.min(96, (1 - Math.pow(1 - t, 1.4)) * 96);
-      } else {
-        const extra = Math.min(1, (elapsed - MINIMUM_DISPLAY_MS) / (MAXIMUM_DISPLAY_MS - MINIMUM_DISPLAY_MS));
-        nextPct = 96 + extra * 3;
-      }
-      setProgress(nextPct);
-      if (elapsed < MAXIMUM_DISPLAY_MS) {
-        frame = window.requestAnimationFrame(animateProgress);
-      }
+      setDisplayProgress((prev) => {
+        const target = targetProgressRef.current;
+        if (prev < target) {
+          const delta = Math.max(0.65, (target - prev) * 0.14);
+          return Math.min(target, prev + delta);
+        }
+        const ceiling = Math.min(94, target + 4);
+        if (prev < ceiling) return Math.min(ceiling, prev + 0.08);
+        return prev;
+      });
+      frame = window.requestAnimationFrame(tick);
     };
-    frame = window.requestAnimationFrame(animateProgress);
+    frame = window.requestAnimationFrame(tick);
 
-    // Safety cap: NEVER trap the user past 3000ms, even if a request stalls or fails.
     const remainingHard = Math.max(0, MAXIMUM_DISPLAY_MS - (performance.now() - startedAt));
     hardTimer = window.setTimeout(() => triggerExit(true), remainingHard);
 
-    // Wait for auth session to be ready before kicking off authenticated preloads.
     if (ready && !preloadedRef.current) {
       preloadedRef.current = true;
 
@@ -261,18 +282,29 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
         try {
           router.prefetch(href);
         } catch {
-          // Prefetch is best-effort.
+          // Best-effort prefetch
         }
       });
 
-      const tasks: Promise<unknown>[] = [
-        document.fonts?.ready ?? Promise.resolve(),
-        preloadPanelAssets(),
-        ...preloadPanelData(panel),
-      ];
+      const tasks = buildPreloadTasks(panel);
+      const total = tasks.length;
+      let done = 0;
+      targetProgressRef.current = 20;
 
-      void Promise.allSettled(tasks).then(() => {
+      const wrapped = tasks.map((run) =>
+        run()
+          .catch(() => undefined)
+          .finally(() => {
+            if (cancelled) return;
+            done += 1;
+            const pct = Math.round(18 + (done / total) * 78);
+            targetProgressRef.current = Math.max(targetProgressRef.current, Math.min(96, pct));
+          })
+      );
+
+      void Promise.allSettled(wrapped).then(() => {
         if (cancelled) return;
+        targetProgressRef.current = 100;
         const elapsed = performance.now() - startedAt;
         const remaining = Math.max(0, MINIMUM_DISPLAY_MS - elapsed);
         completionTimer = window.setTimeout(() => triggerExit(false), remaining);
@@ -286,6 +318,7 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
     return () => {
       cancelled = true;
       window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(revealFrame);
       window.clearTimeout(hardTimer);
       window.clearTimeout(completionTimer);
       window.clearTimeout(exitTimer);
@@ -293,6 +326,8 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
   }, [active, mounted, panel, pathname, ready, router]);
 
   if (!mounted || !active) return null;
+
+  const pctRounded = Math.round(Math.max(0, Math.min(100, displayProgress)));
 
   const screen = (
     <motion.div
@@ -303,7 +338,7 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
       aria-label="Loading BoardPrep"
       initial={{ opacity: 1 }}
       animate={{ opacity: exiting ? 0 : 1 }}
-      transition={{ duration: EXIT_FADE_MS / 1000, ease: "easeOut" }}
+      transition={{ duration: EXIT_FADE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
       style={{
         position: "fixed",
         inset: 0,
@@ -314,13 +349,41 @@ export default function PanelLoadingScreen({ panel, pathname, ready = true }: Pa
         placeItems: "center",
       }}
     >
+      <div className="panel-loading-ambient" aria-hidden="true" />
       <motion.div
-        className="panel-loading-content"
-        initial={{ opacity: 1, scale: 0.97 }}
-        animate={{ opacity: 1, scale: exiting ? 1.015 : 1 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="panel-loading-card"
+        initial={{ opacity: 1, scale: 0.98 }}
+        animate={{ opacity: 1, scale: exiting ? 1.02 : 1 }}
+        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
       >
-        <LoaderStage progress={progress} />
+        <div className="panel-loading-head">
+          <div className="panel-loading-logo">
+            <span className="panel-loading-halo" aria-hidden="true" />
+            <Logo size="splash" words={false} />
+          </div>
+          <span className="panel-loading-wordmark">
+            Board<em>Prep</em>
+          </span>
+        </div>
+
+        <div className="panel-loading-progress-wrap">
+          <div
+            className="panel-loading-track"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={pctRounded}
+            aria-label="Loading"
+          >
+            <div
+              className="panel-loading-bar"
+              style={{
+                transform: `scaleX(${Math.max(0.02, Math.min(1, displayProgress / 100))})`,
+              }}
+            />
+          </div>
+          <span className="panel-loading-simple-label">Loading…</span>
+        </div>
       </motion.div>
     </motion.div>
   );

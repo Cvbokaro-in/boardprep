@@ -4,7 +4,7 @@ import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getChallenge, getSession, requestOtp, verifyOtp } from "@/lib/auth";
+import { getChallenge, getSession, requestOtp, verifyOtp, withAuthTimeout } from "@/lib/auth";
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
@@ -41,36 +41,48 @@ export default function VerifyOtpPage() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await verifyOtp(code, getProof);
-    setBusy(false);
-    if (!result.ok && result.suspended) {
-      setSuspended(result.suspended);
-      setError("");
-      return;
-    }
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    const session = getSession();
+    setError("");
     try {
-      sessionStorage.setItem("showPostLoginLoader", "true");
-    } catch {}
-    router.replace(homeForRole(session?.role));
+      const result = await withAuthTimeout(verifyOtp(code, getProof));
+      if (!result.ok && result.suspended) {
+        setSuspended(result.suspended);
+        return;
+      }
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const session = getSession();
+      try {
+        sessionStorage.setItem("showPostLoginLoader", "true");
+      } catch {}
+      router.replace(homeForRole(session?.role));
+    } catch (error) {
+      console.error("OTP verification failed:", error);
+      setError("Could not verify the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function resend() {
     if (!info || busy) return;
     setBusy(true);
-    const result = await requestOtp(info.email, info.regNo, getProof);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
     setError("");
-    setCode("");
-    setInfo(getChallenge());
+    try {
+      const result = await withAuthTimeout(requestOtp(info.email, info.regNo, getProof));
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setCode("");
+      setInfo(getChallenge());
+    } catch (error) {
+      console.error("OTP resend failed:", error);
+      setError("Could not resend the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!ready || !info) {

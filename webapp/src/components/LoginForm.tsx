@@ -4,7 +4,8 @@ import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, refreshSession, requestOtp, takeSuspendedNotice } from "@/lib/auth";
+import { getSession, requestOtp, takeSuspendedNotice, withAuthTimeout } from "@/lib/auth";
+import LoginPreloader from "@/components/LoginPreloader";
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
@@ -26,49 +27,52 @@ export default function LoginForm() {
     if (notice) setSuspended(notice); // never overwrite with null: React runs this effect twice in development
   }, []);
 
-  // Already signed in on this device (and inside the 3 day window)? Skip the sign-in screen.
-  useEffect(() => {
-    let alive = true;
-    void refreshSession().then((s) => {
-      if (!alive) return;
-      if (s) router.replace(homeForRole(s.role));
-      else setSuspended((now) => now ?? takeSuspendedNotice()); // the check may have just signed a suspended account out
-    });
-    return () => {
-      alive = false;
-    };
-  }, [router]);
+  const handlePreloadSession = (s: ReturnType<typeof getSession>) => {
+    if (!s) {
+      setSuspended((now) => now ?? takeSuspendedNotice());
+    }
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await requestOtp(email, regNo, getProof);
-    setBusy(false);
-    if (!result.ok && result.suspended) {
-      setSuspended(result.suspended);
-      setError(null);
-      return;
+    setError(null);
+    try {
+      const result = await withAuthTimeout(requestOtp(email, regNo, getProof));
+      if (!result.ok && result.suspended) {
+        setSuspended(result.suspended);
+        return;
+      }
+      if (!result.ok) {
+        setError({ field: result.field, text: result.error });
+        return;
+      }
+      if (result.direct) {
+        try {
+          sessionStorage.setItem("showPostLoginLoader", "true");
+        } catch {}
+        router.replace(homeForRole(getSession()?.role));
+        return;
+      }
+      router.push("/verify-otp");
+    } catch (error) {
+      console.error("Sign-in request failed:", error);
+      setError({
+        text: "Could not complete sign-in. Check your connection and try again.",
+      });
+    } finally {
+      setBusy(false);
     }
-    if (!result.ok) {
-      setError({ field: result.field, text: result.error });
-      return;
-    }
-    if (result.direct) {
-      try {
-        sessionStorage.setItem("showPostLoginLoader", "true");
-      } catch {}
-      router.replace(homeForRole(getSession()?.role));
-      return;
-    }
-    router.push("/verify-otp");
   }
 
   const emailError = error && error.field !== "regNo" ? error.text : "";
   const regNoError = error?.field === "regNo" ? error.text : "";
 
   return (
-    <AuthShell title="Sign in" onSubmit={submit}>
+    <>
+      <LoginPreloader onSessionChecked={handlePreloadSession} />
+      <AuthShell title="Sign in" onSubmit={submit}>
       {suspended && <SuspendedNotice info={suspended} />}
       <p>We email you a 6-digit code. No password to remember.</p>
 
@@ -135,6 +139,7 @@ export default function LoginForm() {
           <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>
         </p>
       </div>
-    </AuthShell>
+      </AuthShell>
+    </>
   );
 }
