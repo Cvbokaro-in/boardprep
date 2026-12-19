@@ -49,7 +49,7 @@ function canAccessRoute(
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
-    pathname.startsWith("/teacher") ||
+    pathname.startsWith("/professor") ||
     pathname.startsWith("/CVBKadmin")
   ) {
     return false;
@@ -72,7 +72,7 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isTeacherRoute = pathname.startsWith("/teacher");
+  const isTeacherRoute = pathname.startsWith("/professor");
   const isAdminRoute = pathname.startsWith("/CVBKadmin");
   const isTeacherView = isTeacherRoute;
 
@@ -117,7 +117,7 @@ export default function AppShell({
       if (!canAccessRoute(cachedVerifiedSession.session, role, pathname)) {
         router.replace(
           cachedVerifiedSession.session.role === "teacher"
-            ? "/teacher/dashboard"
+            ? "/professor/dashboard"
             : "/student/dashboard"
         );
       } else {
@@ -147,7 +147,7 @@ export default function AppShell({
         };
         if (!canAccessRoute(active, role, pathname)) {
           router.replace(
-            active.role === "teacher" ? "/teacher/dashboard" : "/student/dashboard"
+            active.role === "teacher" ? "/professor/dashboard" : "/student/dashboard"
           );
         } else {
           setSession(active);
@@ -173,13 +173,13 @@ export default function AppShell({
   const homeHref = isAdminUser
     ? "/CVBKadmin"
     : isTeacherUser
-    ? "/teacher/dashboard"
+    ? "/professor/dashboard"
     : "/student/dashboard";
 
   const isDashboardHome =
     pathname === "/student/dashboard" ||
-    pathname === "/teacher" ||
-    pathname === "/teacher/dashboard" ||
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard" ||
     pathname === "/CVBKadmin";
 
   return (
@@ -224,7 +224,7 @@ export default function AppShell({
               <main className="main">
                 {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
                   <Link
-                    href={isTeacherUser ? "/teacher/dashboard" : "/student/dashboard"}
+                    href={isTeacherUser ? "/professor/dashboard" : "/student/dashboard"}
                     className="back"
                   >
                     <span

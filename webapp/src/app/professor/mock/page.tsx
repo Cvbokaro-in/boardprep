@@ -69,7 +69,7 @@ export default function MockUploadPage() {
   const { sel } = useClassChoice();
   const teacherSubject = useTeacherSubject();
   const pathname = usePathname() ?? "";
-  const basePrefix = "/teacher";
+  const basePrefix = "/professor";
 
   // Class level: strictly Class 10 or Class 12 (no section option — given to all students of the class)
   const [classLevel, setClassLevel] = useState<10 | 12>(() =>

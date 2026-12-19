@@ -151,7 +151,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
           <div className="adm-banner-links">
             <Link
-              href="/teacher"
+              href="/professor"
               className="adm-quick-switch adm-quick-switch--teacher"
             >
               <span className="tch-nav-label">Teacher View</span>

@@ -12,7 +12,7 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
     { href: "/student/results", label: "My results" },
   ],
   teacher: [
-    { href: "/teacher/dashboard", label: "Teacher dashboard" },
+    { href: "/professor/dashboard", label: "Teacher dashboard" },
   ],
   admin: [
     { href: "/CVBKadmin/users", label: "Users & roles" },
@@ -24,7 +24,7 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
 /* Admins can look at the app as each role. These used to be big buttons in the header; they live here now. */
 const views = [
   { href: "/CVBKadmin", label: "Admin panel", match: "/CVBKadmin" },
-  { href: "/teacher", label: "Teacher view", match: "/teacher" },
+  { href: "/professor", label: "Teacher view", match: "/professor" },
   { href: "/student/dashboard", label: "Student view", match: "/student" },
 ];
 

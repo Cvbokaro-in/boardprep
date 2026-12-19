@@ -148,11 +148,11 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
     optimizePackageImports: ["gsap", "@gsap/react", "motion", "@supabase/supabase-js"],
   },
-  // The teacher area used to live at the misspelled /proffesor. Old links and bookmarks keep working.
+  // The teacher area used to be spelled /proffesor. Old links and bookmarks keep working.
   async redirects() {
     return [
-      { source: "/proffesor", destination: "/teacher", permanent: true },
-      { source: "/proffesor/:path*", destination: "/teacher/:path*", permanent: true },
+      { source: "/proffesor", destination: "/professor", permanent: true },
+      { source: "/proffesor/:path*", destination: "/professor/:path*", permanent: true },
     ];
   },
   async headers() {

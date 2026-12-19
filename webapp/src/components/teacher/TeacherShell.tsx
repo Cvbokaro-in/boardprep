@@ -19,7 +19,7 @@ import {
 } from "@/components/teacher/teacher";
 import Select from "@/components/ui/Select";
 
-/* Shared frame for every teacher page (/teacher routes),
+/* Shared frame for every teacher page (/professor routes),
    with cheerful student-dashboard header, StatOrbs, and centered/scrollable class chips across mobile, tablet, and PC. */
 export default function TeacherShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -35,15 +35,15 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
   useDashboardIntro(rootRef);
 
   const home =
-    pathname === "/teacher" ||
-    pathname === "/teacher/dashboard";
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard";
   const isUpload =
     pathname.endsWith("/mock") ||
     pathname.endsWith("/revision") ||
     pathname.includes("/upload") ||
     pathname.includes("/ai-chat");
 
-  const teacherHubHref = "/teacher/dashboard";
+  const teacherHubHref = "/professor/dashboard";
 
   if (session.role !== "teacher" && !session.admin) {
     return (

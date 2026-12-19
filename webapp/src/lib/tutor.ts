@@ -97,10 +97,10 @@ export function askTutorLocal(
               "- **Permissions:** The assistant gives guidance only; changes must be made in the app, which enforces your account's permissions.",
             ]
           : []),
-        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/teacher/revision) (or [/teacher/upload](/teacher/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
-        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/teacher/mock) to create timed MCQ and AI-evaluated subjective papers.",
-        "- **Question of the Day:** Go to [Question of the Day](/teacher/qotd) to schedule daily questions.",
-        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/teacher/doubts) or post class notices at [Announcements](/teacher/announcements).",
+        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) (or [/professor/upload](/professor/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
+        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/professor/mock) to create timed MCQ and AI-evaluated subjective papers.",
+        "- **Question of the Day:** Go to [Question of the Day](/professor/qotd) to schedule daily questions.",
+        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/professor/doubts) or post class notices at [Announcements](/professor/announcements).",
         "- **Academic & General Questions:** Ask any Class 10/12 concept question (or connect `GEMINI_API_KEY` on the server for open-ended AI generation).",
       ].join("\n"),
     };
@@ -152,7 +152,7 @@ export async function askTutor(
 
 /**
  * Saved chat for a signed-in user, with Stale-While-Revalidate caching so revisiting
- * `/student/ai-chat` or `/teacher/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
+ * `/student/ai-chat` or `/professor/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
  */
 export async function loadTutorHistory(
   classLevel: 10 | 12,
