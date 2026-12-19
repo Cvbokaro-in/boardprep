@@ -51,9 +51,10 @@ export default function VerifyOtpPage() {
     }
     const session = getSession();
     try {
-      sessionStorage.setItem("boardprep.panel-login-transition", "1");
+      sessionStorage.setItem("showPostLoginLoader", "true");
     } catch {}
-    router.replace(`/${session?.role ?? "student"}/dashboard`);
+    const role = session?.role ?? "student";
+    router.replace(role === "admin" ? "/admin" : `/${role}/dashboard`);
   }
 
   async function resend() {

@@ -31,9 +31,6 @@ export default function LoginForm() {
     void refreshSession().then((s) => {
       if (!alive) return;
       if (s) {
-        try {
-          sessionStorage.setItem("boardprep.panel-login-transition", "1");
-        } catch {}
         router.replace(s.role === "admin" ? "/admin" : `/${s.role}/dashboard`);
       }
       else setSuspended((now) => now ?? takeSuspendedNotice()); // the check may have just signed a suspended account out
@@ -60,9 +57,10 @@ export default function LoginForm() {
     }
     if (result.direct) {
       try {
-        sessionStorage.setItem("boardprep.panel-login-transition", "1");
+        sessionStorage.setItem("showPostLoginLoader", "true");
       } catch {}
-      router.replace(`/${getSession()?.role ?? "student"}/dashboard`);
+      const role = getSession()?.role ?? "student";
+      router.replace(role === "admin" ? "/admin" : `/${role}/dashboard`);
       return;
     }
     router.push("/verify-otp");

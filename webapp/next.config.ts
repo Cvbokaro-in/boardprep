@@ -161,7 +161,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Cache-Control", value: "public, max-age=60, stale-while-revalidate=300" }],
       },
       {
-        source: "/:file(.*\\.(?:webp|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|pdf))",
+        source: "/media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/:file(.*\\.(?:webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|pdf))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];

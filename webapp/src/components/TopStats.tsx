@@ -5,6 +5,7 @@ import GsapNumber from "@/components/GsapNumber";
 import type { LeaderEntry } from "@/functions/leaderboard";
 import Icon from "@/components/Icon";
 import { apiCall } from "@/lib/apiAuth";
+import { getCached } from "@/lib/clientCache";
 import type { LeaderboardData } from "@/functions/leaderboard";
 
 /*
@@ -33,14 +34,20 @@ export default function TopStats() {
 
   useEffect(() => {
     let alive = true;
-    apiCall<LeaderboardData>("/api/leaderboard", undefined, { forceNetwork: true })
-      .then((d) => {
-        if (!alive || !d) return;
-        setData(d);
-        todayRef.current = Math.max(todayRef.current, d.todaySeconds);
-        countedAtLoad.current = d.todaySeconds >= d.goalSeconds;
-        setToday(todayRef.current);
-      })
+    const apply = (d: LeaderboardData | null) => {
+      if (!alive || !d) return;
+      setData(d);
+      todayRef.current = Math.max(todayRef.current, d.todaySeconds);
+      countedAtLoad.current = d.todaySeconds >= d.goalSeconds;
+      setToday(todayRef.current);
+    };
+    const cached = getCached<LeaderboardData>("api:/api/leaderboard");
+    if (cached) apply(cached);
+    apiCall<LeaderboardData>("/api/leaderboard", undefined, {
+      ttlMs: 60 * 1000,
+      onUpdate: apply,
+    })
+      .then(apply)
       .catch(() => undefined);
     return () => {
       alive = false;

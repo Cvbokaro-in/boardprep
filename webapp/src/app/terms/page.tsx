@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+export const revalidate = 86400;
+
 export default function TermsPage() {
   return (
     <main className="wrap" style={{ padding: "3rem 1rem" }}>

@@ -156,15 +156,21 @@ export default function AppShell({
     };
   }, [role, pathname, router]);
 
-  if (!mounted || !session) {
-    return <PanelLoadingScreen panel={role} pathname={pathname} ready={false} />;
-  }
+  const isSessionReady = mounted && Boolean(session);
 
   const logout = () => {
     cachedVerifiedSession = null;
     signOut();
     router.replace("/login");
   };
+
+  if (!isSessionReady || !session) {
+    return (
+      <>
+        <PanelLoadingScreen panel={role} pathname={pathname} ready={false} />
+      </>
+    );
+  }
 
   const isAdminUser = session.role === "admin" || Boolean(session.admin);
   const isTeacherUser = session.role === "teacher";
@@ -182,9 +188,10 @@ export default function AppShell({
     pathname === "/admin";
 
   return (
-    <SessionContext.Provider value={session}>
+    <>
       <PanelLoadingScreen panel={role} pathname={pathname} ready />
-      <div className="app">
+      <SessionContext.Provider value={session}>
+        <div className="app">
         <header className="topbar">
           <Link
             href={homeHref}
@@ -262,7 +269,8 @@ export default function AppShell({
         {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
           <ResumeBar userId={session.userId} />
         )}
-      </div>
-    </SessionContext.Provider>
+        </div>
+      </SessionContext.Provider>
+    </>
   );
 }

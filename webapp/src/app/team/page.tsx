@@ -6,6 +6,8 @@ import LandingFx from "@/components/landing/LandingFx";
 import LandingHeader from "@/components/landing/LandingHeader";
 import TeamMap from "@/components/landing/TeamMap";
 
+export const revalidate = 3600;
+
 export const metadata: Metadata = {
   title: "Team | BoardPrep",
   description: "The student-led team and mentor behind BoardPrep.",

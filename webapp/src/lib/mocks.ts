@@ -335,7 +335,6 @@ export async function fetchMocks(
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -398,7 +397,6 @@ export async function fetchMockById(
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -514,7 +512,6 @@ export async function fetchResults(onUpdate?: (attempts: Attempt[]) => void): Pr
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -551,7 +548,6 @@ export async function fetchResultById(
     },
     {
       ttlMs: 300 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
