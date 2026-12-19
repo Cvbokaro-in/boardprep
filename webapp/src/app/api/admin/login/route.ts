@@ -10,43 +10,26 @@ import {
   signAdminToken,
 } from "@/config/adminKey";
 import { isDevShortcutAllowed } from "@/config/supabaseAdmin";
+import { verifyHuman } from "@/config/humanCheck";
+import { clientIp } from "@/lib/clientIp";
+import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
 
-/**
- * Best-effort client address for rate limiting.
- *
- * `X-Forwarded-For` is client-controlled unless a trusted proxy overwrites it, so this is
- * only a hint. The per-address limit is paired with a global limit in adminKey.ts so an
- * attacker cannot bypass brute-force protection by rotating a spoofed header.
- */
-const clientIp = (req: Request) => {
-  const realIp = (req.headers.get("x-real-ip") ?? "").trim();
-  const forwarded = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
-  const candidate = realIp || forwarded;
-  if (!candidate) return "unknown";
-  // Strip a bracketed IPv6 wrapper and an IPv4 port ("1.2.3.4:5678"), then reject non-IP values.
-  const unbracketed = candidate.replace(/^\[|\]$/g, "").slice(0, 64);
-  const cleaned = /^\d{1,3}(?:\.\d{1,3}){3}:\d+$/.test(unbracketed)
-    ? unbracketed.replace(/:\d+$/, "")
-    : unbracketed;
-  return /^[0-9a-fA-F:.]{3,64}$/.test(cleaned) ? cleaned : "unknown";
-};
-
 /** Is there a valid admin-key session? Used to keep the signed-in screen honest. */
-export async function GET(req: Request) {
+export const GET = guard("session", async (req: Request) => {
   return NextResponse.json(
     { admin: hasAdminSession(req.headers.get("cookie")) },
     { headers: noStore }
   );
-}
+});
 
 /** Checks the admin key and, if it is right, starts an 8 hour admin session (an HttpOnly cookie the browser cannot read). */
-export async function POST(req: Request) {
-  const ip = clientIp(req);
+export const POST = guard("adminLogin", async (req: Request) => {
+  const ip = clientIp(req.headers);
   if (!adminAttemptAllowed(ip)) {
     return NextResponse.json({ error: "Too many wrong tries. Wait 15 minutes." }, { status: 429, headers: noStore });
   }
@@ -54,7 +37,10 @@ export async function POST(req: Request) {
     key?: unknown;
     demo?: unknown;
     demoRole?: unknown;
+    proof?: unknown;
   };
+  const human = await verifyHuman(body.proof);
+  if (!human.ok) return NextResponse.json({ error: human.error }, { status: human.status, headers: noStore });
 
   // The 009 / 003 demo admin login is decided at run time by the server, never by a value baked
   // into the build. A deployment without BOARDPREP_DEMO_LOGIN gets a clean refusal.
@@ -104,10 +90,10 @@ export async function POST(req: Request) {
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: maxAgeSeconds });
   return res;
-}
+}, { maxBytes: 8 * 1024 });
 
 /** Ends the admin session. */
-export async function DELETE() {
+export const DELETE = guard("session", async () => {
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   res.cookies.set(ADMIN_COOKIE, "", {
     httpOnly: true,
@@ -117,4 +103,4 @@ export async function DELETE() {
     maxAge: 0,
   });
   return res;
-}
+});

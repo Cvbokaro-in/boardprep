@@ -1,17 +1,18 @@
 import { handleProfile } from "@/functions/profile";
 import { toBackendRequest, toNextResponse } from "@/lib/nextAdapter";
+import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = guard("read", async (req: Request) => {
   return toNextResponse(await handleProfile(await toBackendRequest(req)), req);
-}
+});
 
-export async function PATCH(req: Request) {
+export const PATCH = guard("write", async (req: Request) => {
   return toNextResponse(await handleProfile(await toBackendRequest(req)), req);
-}
+});
 
-export async function POST(req: Request) {
+export const POST = guard("write", async (req: Request) => {
   return toNextResponse(await handleProfile(await toBackendRequest(req)), req);
-}
+});

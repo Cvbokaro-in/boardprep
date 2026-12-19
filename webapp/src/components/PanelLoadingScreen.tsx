@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import Logo from "@/components/Logo";
+import LoaderStage from "@/components/LoaderStage";
 import { apiCall } from "@/lib/apiAuth";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
@@ -331,7 +331,7 @@ export default function PanelLoadingScreen({
 
   const screen = (
     <motion.div
-      className="panel-loading-screen"
+      className="panel-loading-screen bp-loader"
       role="status"
       aria-live="polite"
       aria-busy="true"

@@ -3,6 +3,7 @@ import { getServerSyncStatus, runServerCacheSync, startServerSyncDaemon } from "
 import { toBackendRequest } from "@/lib/nextAdapter";
 import { requireAdminAccess } from "@/functions/adminUsers";
 import { HttpError } from "@/config/supabaseAdmin";
+import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ async function authorize(req: Request) {
  * GET /api/cache/status: Returns server-side cache metrics and background sync status.
  * POST /api/cache/status: Triggers an immediate server-side cache sync with the database.
  */
-export async function GET(req: Request) {
+export const GET = guard("read", async (req: Request) => {
   const denied = await authorize(req);
   if (denied) return denied;
   startServerSyncDaemon();
@@ -36,9 +37,9 @@ export async function GET(req: Request) {
     },
     { headers: noStore }
   );
-}
+});
 
-export async function POST(req: Request) {
+export const POST = guard("write", async (req: Request) => {
   const denied = await authorize(req);
   if (denied) return denied;
   startServerSyncDaemon();
@@ -50,4 +51,4 @@ export async function POST(req: Request) {
     },
     { headers: noStore }
   );
-}
+});
