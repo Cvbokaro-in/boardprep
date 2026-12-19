@@ -21,8 +21,8 @@ export const POLICIES = {
   autosave: { limit: 120, ipLimit: 3000, windowSec: MINUTE },
   /** Page start-up and "am I still signed in" checks: counted per address only. */
   session: { limit: null, ipLimit: 1500, windowSec: MINUTE },
-  /** Codes and sign-in look-ups. Per-email limits are applied in /api/auth/otp. */
-  auth: { limit: null, ipLimit: 60, windowSec: 10 * MINUTE },
+  /** Codes and sign-in look-ups: two per person signing in, and a whole school can arrive from one address. Per-email limits are in /api/auth/otp. */
+  auth: { limit: null, ipLimit: 600, windowSec: 10 * MINUTE },
   adminLogin: { limit: null, ipLimit: 5, windowSec: 10 * MINUTE },
 } as const satisfies Record<string, { limit: number | null; ipLimit: number; windowSec: number }>;
 

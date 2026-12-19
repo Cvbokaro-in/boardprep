@@ -84,6 +84,25 @@ export async function listDoubts(studentId?: string, role: string = "student"): 
       .map(toDoubtRecord);
   }
 
+  // A student's own doubts are read directly. Picking them out of the school's newest 250 made older ones disappear.
+  if (studentId && role === "student") {
+    if (!isUuid(studentId)) return [];
+    return serverCache.getOrFetch<DoubtRecord[]>(
+      `doubts:student:${studentId}`,
+      async () => {
+        const { data, error } = await getSupabaseAdmin()
+          .from("doubts")
+          .select(COLUMNS)
+          .eq("student_id", studentId)
+          .order("created_at", { ascending: false })
+          .limit(250);
+        if (error) throw error;
+        return ((data ?? []) as Row[]).map(toDoubtRecord);
+      },
+      { ttlMs: 60 * 1000, staleWhileRevalidateMs: 120 * 1000, tags: ["doubts"] }
+    );
+  }
+
   // Load all recent doubts once into Server RAM and filter per-student/role in Node.js CPU
   const allRows = await serverCache.getOrFetch<Row[]>(
     "doubts:dataset:raw",
@@ -103,14 +122,6 @@ export async function listDoubts(studentId?: string, role: string = "student"): 
       tags: ["doubts"],
     }
   );
-
-  // A student only ever sees their own doubts. The old code fell back to the full
-  // list when they had none, which leaked every other student's questions and answers.
-  if (studentId && role === "student") {
-    return allRows
-      .filter((r) => r.student_id === studentId)
-      .map(toDoubtRecord);
-  }
 
   return allRows.map(toDoubtRecord);
 }

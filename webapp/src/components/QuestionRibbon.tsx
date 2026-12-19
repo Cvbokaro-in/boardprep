@@ -333,7 +333,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
 
       <p className="ribbon-hint">
         {questions.length > 1
-          ? `Tap any subject or Answer to practice all ${questions.length} questions of the day.`
+          ? `Tap any subject or Answer to practise all ${questions.length} questions of the day.`
           : "Tap Answer to open today's question."}
       </p>
 
@@ -541,7 +541,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       gap: "0.35rem",
                     }}
                   >
-                    {currentSaved.isCorrect ? "✓ Well Done!" : "Keep Practicing"}
+                    {currentSaved.isCorrect ? "✓ Well Done!" : "Keep Practising"}
                   </span>
                   {typeof currentSaved.accuracyPercent === "number" && (
                     <span

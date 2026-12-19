@@ -96,6 +96,9 @@ export async function getAccessToken(): Promise<string | null> {
   return inFlightTokenPromise;
 }
 
+/** For saves the server did not confirm (it failed, timed out or could not be reached). Never report these as done. */
+export const SAVE_UNCONFIRMED = "The server did not confirm it. Check your connection and try again.";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
     super(message);

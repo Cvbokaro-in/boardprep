@@ -2,6 +2,7 @@ import { backendSupabaseConfigured, bearerToken, getSupabaseAdmin, HttpError, ve
 import { cleanReason, MIN_REASON_LENGTH, type SuspensionInfo } from "../config/suspension";
 import { serverCache } from "../lib/serverCache";
 import { requireTeacherOrAdmin } from "./adminDoubts";
+import { fetchAll } from "./leaderboard";
 import { asObject, fail, ok, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 /*
@@ -168,12 +169,20 @@ export async function handleTeacherStudents(req: BackendRequest): Promise<Backen
     if (req.method.toUpperCase() !== "GET") return fail(405, "Method not allowed.");
     const staff = await requireTeacherOrAdmin(req);
     if (!backendSupabaseConfigured) throw new HttpError(503, "Backend database is not configured.");
-    const db = getSupabaseAdmin();
-    let res: { data: any; error: any } = await db.from("profiles").select(FULL).eq("role", "student").order("class_level").order("full_name").limit(3000);
-    if (res.error) res = await db.from("profiles").select(BASIC).eq("role", "student").order("class_level").order("full_name").limit(3000);
-    if (res.error) throw new HttpError(500, `Could not read students: ${res.error.message}`);
+    const read = (columns: string) =>
+      fetchAll<ProfileRow>((from, to) =>
+        getSupabaseAdmin()
+          .from("profiles")
+          .select(columns)
+          .eq("role", "student")
+          .order("class_level")
+          .order("full_name")
+          .order("id")
+          .range(from, to) as unknown as PromiseLike<{ data: ProfileRow[] | null; error: { message: string } | null }>
+      );
+    const rows = await read(FULL).catch(() => read(BASIC));
     const mine = staff.role === "teacher" ? await teacherClassLabels(staff.userId ?? "") : null;
-    const students = ((res.data ?? []) as ProfileRow[])
+    const students = rows
       .filter((p) => !mine || mine.has(labelOf(p)))
       .map((p) => ({
         id: p.id,

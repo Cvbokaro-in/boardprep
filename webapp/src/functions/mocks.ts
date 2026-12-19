@@ -133,6 +133,7 @@ export async function handleMockById(
     if (!testId) return fail(400, "Test ID is required.");
 
     if (req.method === "GET") {
+      if (supabaseIsConfigured && !hasAdminSession(req.headers["cookie"])) await authenticate(req); // exam questions are not public
       const test = await getMockById(testId);
       return okPrivateRead({ test });
     }

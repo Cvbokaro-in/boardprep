@@ -45,9 +45,17 @@ export const isUuid = (val: unknown): val is string => typeof val === "string" &
 
 const isValidGeminiKey = (k: string) => k.length >= 20 && !/^gemini-/i.test(k);
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+/** Today in India. The server's own clock may run on UTC, where it is still yesterday until 5:30 in the morning. */
 export function getTodayDateString(d = new Date()): string {
-  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return local.toISOString().split("T")[0];
+  return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** "B", "b)", "(b)", "C." or "option d" name an option. A normal sentence such as "A convex lens" does not. */
+export function optionLetter(text: string): string | null {
+  const t = text.trim().toLowerCase();
+  return (/^\(?([a-d])\)?[.:)]?$/.exec(t) ?? /^option\s+([a-d])$/.exec(t) ?? /^\(?([a-d])[).:]\s/.exec(t))?.[1] ?? null;
 }
 
 const CANDIDATE_MODELS = [
@@ -119,6 +127,7 @@ export async function listActiveQotd(filter: {
   subject?: string;
 }): Promise<Array<Omit<QotdRecord, "correct_answer" | "explanation"> & { hasExplanation: boolean }>> {
   const date = filter.date || getTodayDateString();
+  if (date > getTodayDateString()) return []; // questions scheduled ahead stay hidden until their day
   const classNum =
     filter.classLevel !== undefined && filter.classLevel !== null && filter.classLevel !== ""
       ? Number(filter.classLevel)
@@ -277,22 +286,14 @@ export async function evaluateQotdAnswer(
 
     let isCorrect = actual === expected;
     if (!isCorrect) {
-      const letterMatch = expected.match(/^([a-d])\b/i) || expected.match(/option\s+([a-d])/i);
-      const studentMatch = actual.match(/^([a-d])\b/i) || actual.match(/option\s+([a-d])/i);
-      if (letterMatch && studentMatch && letterMatch[1].toLowerCase() === studentMatch[1].toLowerCase()) {
-        isCorrect = true;
-      }
+      // The answer may be saved as a letter while the student sends the option's text, or the other way round.
+      const at = (value: string) => {
+        const byText = question.options!.findIndex((opt) => opt.trim().toLowerCase() === value);
+        const letter = optionLetter(value);
+        return byText !== -1 ? byText : letter ? letter.charCodeAt(0) - 97 : -1;
+      };
+      isCorrect = at(expected) !== -1 && at(expected) === at(actual);
     }
-    if (!isCorrect) {
-      const idx = question.options.findIndex((opt) => opt.trim().toLowerCase() === actual);
-      if (idx !== -1) {
-        const expectedIdx = question.options.findIndex((opt) => opt.trim().toLowerCase() === expected);
-        if (expectedIdx !== -1 && idx === expectedIdx) {
-          isCorrect = true;
-        }
-      }
-    }
-
     return {
       isCorrect,
       accuracyPercent: isCorrect ? 100 : 0,

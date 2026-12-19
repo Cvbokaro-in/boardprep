@@ -62,7 +62,7 @@ const TEACHER_SUBJECTS = ALL_SUBJECT_NAMES;
 
 export default function AdminUsersPage() {
   const { classFilter, setClassFilter } = useAdminClass();
-  const defaultCacheKey = `admin:users::all:${classFilter}`;
+  const defaultCacheKey = `admin:users::all:all:${classFilter}`;
   const [users, setUsers] = useState<AdminUser[]>(
     () => getCached<{ users: AdminUser[]; summary: UserSummary }>(defaultCacheKey)?.users ?? []
   );
@@ -896,7 +896,7 @@ export default function AdminUsersPage() {
                       {/* Class Level Selector */}
                       <td>
                         {u.role === "admin" ? (
-                          <span>NULL</span>
+                          <span className="muted" aria-label="Not used for admins">&mdash;</span>
                         ) : (
                           <div style={{ display: "inline-flex", gap: "0.35rem" }}>
                             {([10, 12] as const).map((cls) => (
@@ -929,7 +929,7 @@ export default function AdminUsersPage() {
                       {/* Section (for students/admins) or Subject (for teachers) */}
                       <td>
                         {u.role === "admin" ? (
-                          <span>NULL</span>
+                          <span className="muted" aria-label="Not used for admins">&mdash;</span>
                         ) : u.role === "teacher" ? (
                           <>
                           <Select
@@ -1220,7 +1220,7 @@ export default function AdminUsersPage() {
                       Class Level
                     </label>
                     {newRole === "admin" ? (
-                      <span>NULL</span>
+                      <span className="muted" aria-label="Not used for admins">&mdash;</span>
                     ) : (
                       <Select
                         id="add-class"
@@ -1279,7 +1279,7 @@ export default function AdminUsersPage() {
                     <label style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Class Section
                     </label>
-                    <span>NULL</span>
+                    <span className="muted" aria-label="Not used for admins">&mdash;</span>
                   </div>
                 )}
 

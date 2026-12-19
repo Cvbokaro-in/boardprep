@@ -202,7 +202,7 @@ export default function QotdPage() {
       fetchQuestions();
       setTimeout(() => setStatusMessage(""), 4000);
     } else {
-      setFormError("Failed to save to database. Please check connection and try again.");
+      setFormError("Could not save the question. Check your connection and try again.");
     }
   }
 
@@ -348,7 +348,7 @@ export default function QotdPage() {
       <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
         {loading ? (
           <div className="notice" style={{ textAlign: "center", padding: "2rem" }}>
-            Loading questions from database...
+            Loading questions...
           </div>
         ) : filteredQuestions.length === 0 ? (
           <div className="card" style={{ textAlign: "center", padding: "2.5rem 1rem", border: "1.5px dashed var(--line)" }}>

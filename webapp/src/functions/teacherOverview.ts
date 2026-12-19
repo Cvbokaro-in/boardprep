@@ -5,6 +5,7 @@ import {
   HttpError,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
+import { fetchAll } from "./leaderboard";
 import { ok, toResponse, fail, type BackendRequest, type BackendResponse } from "./http";
 
 /*
@@ -248,23 +249,32 @@ export async function handleTeacherOverview(req: BackendRequest): Promise<Backen
     const since30 = new Date(Date.now() - 30 * DAY).toISOString();
     const since7 = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
 
-    const [studentsRes, attemptsRes, dailyRes, testRes] = await Promise.all([
-      db
-        .from("profiles")
-        .select("id, full_name, class_level, section")
-        .eq("role", "student")
-        .eq("is_suspended", false)
-        .limit(5000),
-      db
-        .from("test_attempts")
-        .select("student_id, test_id, percentage, submitted_at, topic_breakdown")
-        .gte("submitted_at", since30)
-        .limit(20000),
-      db
-        .from("daily_attempts")
-        .select("student_id, is_correct, submitted_date")
-        .gte("submitted_date", since7)
-        .limit(20000),
+    const [allStudents, attempts, daily, testRes] = await Promise.all([
+      fetchAll<StudentRow>((from, to) =>
+        db
+          .from("profiles")
+          .select("id, full_name, class_level, section")
+          .eq("role", "student")
+          .eq("is_suspended", false)
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<AttemptRow>((from, to) =>
+        db
+          .from("test_attempts")
+          .select("student_id, test_id, percentage, submitted_at, topic_breakdown")
+          .gte("submitted_at", since30)
+          .order("id")
+          .range(from, to)
+      ),
+      fetchAll<DailyRow>((from, to) =>
+        db
+          .from("daily_attempts")
+          .select("student_id, is_correct, submitted_date")
+          .gte("submitted_date", since7)
+          .order("id")
+          .range(from, to)
+      ),
       db
         .from("tests")
         .select("id, title")
@@ -273,10 +283,7 @@ export async function handleTeacherOverview(req: BackendRequest): Promise<Backen
         .order("created_at", { ascending: false })
         .limit(1),
     ]);
-    for (const r of [studentsRes, attemptsRes, dailyRes, testRes]) {
-      if (r.error) throw new HttpError(500, `Could not load class data: ${r.error.message}`);
-    }
-    const allStudents = (studentsRes.data ?? []) as StudentRow[];
+    if (testRes.error) throw new HttpError(500, `Could not load class data: ${testRes.error.message}`);
     const students = onlyClasses
       ? allStudents.filter((s) => {
           const sec = (s.section ?? "A").trim().toUpperCase() || "A";
@@ -287,8 +294,8 @@ export async function handleTeacherOverview(req: BackendRequest): Promise<Backen
     return ok(
       buildOverview(
         students,
-        (attemptsRes.data ?? []) as AttemptRow[],
-        (dailyRes.data ?? []) as DailyRow[],
+        attempts,
+        daily,
         latest
       )
     );

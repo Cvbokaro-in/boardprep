@@ -25,6 +25,7 @@ export default function DoubtsPage() {
   const [busy, setBusy] = useState<string>("");
   const [filterTab, setFilterTab] = useState<"pending" | "resolved" | "discarded" | "all">("pending");
   const [statusMessage, setStatusMessage] = useState<string>("");
+  const [actionError, setActionError] = useState<string>("");
 
   const refreshDoubts = useCallback(async (forceNetwork = false) => {
     try {
@@ -79,8 +80,13 @@ export default function DoubtsPage() {
     const answer = draft.trim();
     if (!answer) return;
     setBusy(id);
+    setActionError("");
     try {
-      await resolveDoubtAction(id, answer);
+      const res = await resolveDoubtAction(id, answer);
+      if (!res.ok) {
+        setActionError(res.error ?? "Your answer was not sent. Please try again.");
+        return; // the typed answer stays in the box
+      }
       setOpenId("");
       setDraft("");
       setStatusMessage("Doubt resolved and answer sent to student!");
@@ -93,9 +99,14 @@ export default function DoubtsPage() {
 
   async function handleDiscard(id: string) {
     setBusy(id);
+    setActionError("");
     try {
       const reason = discardReason.trim() || "Discarded as invalid or spam";
-      await discardDoubtAction(id, reason);
+      const res = await discardDoubtAction(id, reason);
+      if (!res.ok) {
+        setActionError(res.error ?? "The doubt was not discarded. Please try again.");
+        return;
+      }
       setDiscardingId("");
       setDiscardReason("");
       setStatusMessage("Doubt discarded.");
@@ -151,10 +162,7 @@ export default function DoubtsPage() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-              <h2>Student Doubts Management</h2>
-              <span className="badge badge-answered" style={{ fontSize: "0.82rem" }}>
-                ● Live Sync
-              </span>
+              <h2>Student Doubts</h2>
             </div>
             <p className="muted tch-lead" style={{ margin: "0.2rem 0 0" }}>
               Review, answer, and manage academic doubts from {scopeText(sel)}.
@@ -263,6 +271,10 @@ export default function DoubtsPage() {
                     </div>
                   )}
 
+                  {actionError && (openId === d.id || discardingId === d.id) && (
+                    <p className="error" role="alert" style={{ margin: "0.6rem 0 0" }}>{actionError}</p>
+                  )}
+
                   {/* Answer Box Form */}
                   {openId === d.id ? (
                     <div style={{ marginTop: "0.8rem", width: "100%" }}>
@@ -286,6 +298,7 @@ export default function DoubtsPage() {
                           onClick={() => {
                             setOpenId("");
                             setDraft("");
+                            setActionError("");
                           }}
                         >
                           Cancel
@@ -324,6 +337,7 @@ export default function DoubtsPage() {
                           onClick={() => {
                             setDiscardingId("");
                             setDiscardReason("");
+                            setActionError("");
                           }}
                         >
                           Cancel

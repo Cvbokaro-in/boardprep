@@ -1,4 +1,4 @@
-import { getAccessToken } from "@/lib/apiAuth";
+import { getAccessToken, SAVE_UNCONFIRMED } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, setCached, swrFetch } from "@/lib/clientCache";
 import { chapterName, subjectById, subjects } from "@/data/contentMeta";
 import {
@@ -11,7 +11,6 @@ import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 export const REVISION_BUCKET_NAME = "REVISION_SHEETS";
 const CUSTOM_REVISION_STORAGE_KEY = "boardprep.custom_revision_sheets.v1";
-const MAX_OFFLINE_FALLBACK_BYTES = 2 * 1024 * 1024; // 2 MB
 
 export type RevisionSheetItem = {
   id: string;
@@ -56,15 +55,6 @@ function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error("Could not read the selected PDF file."));
-    reader.readAsDataURL(file);
-  });
 }
 
 export function loadLocalCustomRevisionSheets(): RevisionSheetItem[] {
@@ -336,119 +326,73 @@ export async function uploadRevisionSheet(
   formData.append("chapterSlug", safeChapterSlug);
   formData.append("chapterName", resolvedChapterName);
 
-  let serverSheet: RevisionSheetItem | undefined;
-  let apiError: string | undefined;
-
+  // Uploading only counts when the server confirms it. A copy kept in this browser would never reach a student.
+  let res: Response;
   try {
-    const res = await fetch("/api/revision", {
+    res = await fetch("/api/revision", {
       method: "POST",
       headers,
       body: formData,
     });
-
-    const json = (await res.json().catch(() => ({}))) as {
-      sheet?: RevisionSheetItem;
-      error?: string;
-    };
-    if (!res.ok) {
-      if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 413) {
-        apiError = json.error || "Could not upload revision sheet.";
-      }
-    } else if (json.sheet) {
-      serverSheet = json.sheet;
-    }
   } catch {
-    // Offline fallback saves locally below
+    throw new Error(`The revision sheet was not uploaded. ${SAVE_UNCONFIRMED}`);
   }
-
-  if (apiError) {
-    throw new Error(apiError);
-  }
-
-  if (serverSheet) {
-    const created: RevisionSheetItem = {
-      ...serverSheet,
-      subject: serverSheet.subject ?? serverSheet.subjectName,
-      chapter: serverSheet.chapter ?? serverSheet.chapterName,
-      isCustom: true,
-    };
-    // Never persist multi-megabyte localDataUrl blobs into localStorage when server upload succeeds
-    const existing = loadLocalCustomRevisionSheets()
-      .filter((s) => s.id !== created.id && s.storagePath !== created.storagePath)
-      .map(({ localDataUrl: _drop, ...rest }) => rest);
-    saveLocalCustomRevisionSheets([created, ...existing]);
-    invalidateClientCache("revision:");
-    return created;
-  }
-
-  // Offline fallback: only read fileToDataUrl when network fails and file is <= 2 MB
-  const offlineDataUrl =
-    file.size <= MAX_OFFLINE_FALLBACK_BYTES
-      ? await fileToDataUrl(file).catch(() => undefined)
-      : undefined;
-
-  const createdOffline: RevisionSheetItem = {
-    id:
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `rev-${Date.now()}`,
-    title: trimmedTitle,
-    subject: resolvedSubjectName,
-    chapter: resolvedChapterName,
-    classLevel,
-    subjectId: resolvedSubjectId,
-    subjectName: resolvedSubjectName,
-    subjectSlug: resolvedSubjectSlug,
-    chapterSlug: safeChapterSlug,
-    chapterName: resolvedChapterName,
-    storageBucket: REVISION_BUCKET_NAME,
-    storagePath,
-    pdfUrl: `/api/revision/pdf?chapter=${encodeURIComponent(
-      safeChapterSlug
-    )}&class=${classLevel}&subject=${encodeURIComponent(
-      resolvedSubjectSlug
-    )}&path=${encodeURIComponent(storagePath)}`,
-    isCustom: true,
-    createdAt: new Date().toISOString(),
-    ...(offlineDataUrl ? { localDataUrl: offlineDataUrl } : {}),
+  const json = (await res.json().catch(() => ({}))) as {
+    sheet?: RevisionSheetItem;
+    error?: string;
   };
+  if (res.status === 413) {
+    throw new Error(json.error || "That PDF is too big for the server. Try a smaller file.");
+  }
+  if (!res.ok || !json.sheet) {
+    throw new Error(
+      res.status < 500 && json.error ? json.error : `The revision sheet was not uploaded. ${SAVE_UNCONFIRMED}`
+    );
+  }
 
-  const existing = loadLocalCustomRevisionSheets().filter(
-    (s) => s.id !== createdOffline.id && s.storagePath !== createdOffline.storagePath
-  );
-  saveLocalCustomRevisionSheets([createdOffline, ...existing]);
+  const created: RevisionSheetItem = {
+    ...json.sheet,
+    subject: json.sheet.subject ?? json.sheet.subjectName,
+    chapter: json.sheet.chapter ?? json.sheet.chapterName,
+    isCustom: true,
+  };
+  // Never keep multi-megabyte localDataUrl blobs (from older versions) in localStorage
+  const existing = loadLocalCustomRevisionSheets()
+    .filter((s) => s.id !== created.id && s.storagePath !== created.storagePath)
+    .map(({ localDataUrl: _drop, ...rest }) => rest);
+  saveLocalCustomRevisionSheets([created, ...existing]);
   invalidateClientCache("revision:");
-
-  return createdOffline;
+  return created;
 }
 
 /**
  * Deletes a teacher-uploaded revision sheet.
  */
 export async function deleteRevisionSheet(id: string): Promise<void> {
-  const local = loadLocalCustomRevisionSheets();
-  const target = local.find((s) => s.id === id);
-  saveLocalCustomRevisionSheets(local.filter((s) => s.id !== id));
-  invalidateClientCache("revision:");
-
-  if (typeof window !== "undefined" && supabaseConfigured && target?.storagePath) {
-    try {
-      await supabase().storage.from(REVISION_BUCKET_NAME).remove([target.storagePath]);
-    } catch {}
-  }
-
   const token = await getAccessToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
 
+  // The server removes both the PDF and its record.
+  let res: Response;
   try {
-    await fetch(`/api/revision?id=${encodeURIComponent(id)}`, {
+    res = await fetch(`/api/revision?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
       headers,
     });
-  } catch {}
+  } catch {
+    throw new Error(`The revision sheet was not deleted. ${SAVE_UNCONFIRMED}`);
+  }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(
+      res.status < 500 && json.error ? json.error : `The revision sheet was not deleted. ${SAVE_UNCONFIRMED}`
+    );
+  }
+  saveLocalCustomRevisionSheets(loadLocalCustomRevisionSheets().filter((s) => s.id !== id));
+  invalidateClientCache("revision:");
 }
 
 /**

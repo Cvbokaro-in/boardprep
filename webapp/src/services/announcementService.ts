@@ -263,7 +263,9 @@ export async function listAllAnnouncements(forceRefresh = false): Promise<Announ
             .order("created_at", { ascending: false })
             .limit(100);
 
-          if (!error && Array.isArray(data)) {
+          // An unreadable table is not an empty one: browsers replace their saved copy with this list.
+          if (error) throw new HttpError(503, "Announcements could not be loaded. Please try again.");
+          if (Array.isArray(data)) {
             const persistedIds = new Set<string>();
             for (const r of data as Row[]) {
               const record = toAnnouncementRecord(r);
@@ -297,8 +299,9 @@ export async function listAllAnnouncements(forceRefresh = false): Promise<Announ
               }
             }
           }
-        } catch {
-          // Table might not exist yet or connection failed; fall back to localItems
+        } catch (err) {
+          console.error("listAllAnnouncements error:", err);
+          throw err instanceof HttpError ? err : new HttpError(503, "Announcements could not be loaded. Please try again.");
         }
       }
 
@@ -412,9 +415,11 @@ export async function createAnnouncement(
           persistedInDatabase = true;
         }
       }
-    } catch {
-      // Fallback to local store below
+    } catch (err) {
+      console.error("createAnnouncement error:", err);
     }
+    // Answering with a record that is not in the database told the teacher it was published.
+    if (!createdRecord) throw new HttpError(503, "The announcement could not be saved. Please try again.");
   }
 
   if (!createdRecord) {
@@ -561,11 +566,10 @@ export async function deleteAnnouncement(id: string): Promise<boolean> {
   if (!id || typeof id !== "string") throw new HttpError(400, "Announcement id is required.");
 
   if (backendSupabaseConfigured) {
-    try {
-      const db = getSupabaseAdmin();
-      await db.from("announcements").delete().eq("id", id);
-    } catch {
-      // ignore db error if table doesn't exist
+    const { error } = await getSupabaseAdmin().from("announcements").delete().eq("id", id);
+    if (error) {
+      console.error("deleteAnnouncement error:", error.message);
+      throw new HttpError(503, "The announcement could not be deleted. Please try again.");
     }
   }
 

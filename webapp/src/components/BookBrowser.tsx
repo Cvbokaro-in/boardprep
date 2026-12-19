@@ -42,7 +42,7 @@ export default function BookBrowser({ books }: { books: Book[] }) {
         <div className="card">
           <h3>No books for Class {classLevel} yet</h3>
           <p className="muted">
-            Books appear here once PDF files are added to <code>webapp/public/books/{classLevel}/&lt;subject&gt;/</code>. Only add books the school is allowed to share.
+            Your school has not added any books for this class yet. They will appear here once it does.
           </p>
         </div>
       ) : (
