@@ -331,7 +331,7 @@ export default function PanelLoadingScreen({
 
   const screen = (
     <motion.div
-      className="panel-loading-screen"
+      className="panel-loading-screen bp-loader"
       role="status"
       aria-live="polite"
       aria-busy="true"

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import { apiCall } from "@/lib/apiAuth";
 import type { LeaderEntry, LeaderboardData } from "@/functions/leaderboard";
 import "@/styles/leaderboard.css";
@@ -132,16 +133,28 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
         <div className="lb-pick">
           <label>
             Class
-            <select className="tch-input" value={level} onChange={(e) => { setLevel(Number(e.target.value) as 10 | 12); setSection(""); }}>
-              <option value={10}>Class 10</option>
-              <option value={12}>Class 12</option>
-            </select>
+            <CustomSelect
+              aria-label="Class"
+              compact
+              value={String(level)}
+              options={[
+                { value: "10", label: "Class 10" },
+                { value: "12", label: "Class 12" },
+              ]}
+              onChange={(val) => { setLevel(Number(val) as 10 | 12); setSection(""); }}
+              style={{ minWidth: "120px" }}
+            />
           </label>
           <label>
             Section
-            <select className="tch-input" value={data.section} onChange={(e) => setSection(e.target.value)}>
-              {data.sections.map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
+            <CustomSelect
+              aria-label="Section"
+              compact
+              value={data.section}
+              options={data.sections.map((s) => ({ value: s, label: s }))}
+              onChange={(val) => setSection(val)}
+              style={{ minWidth: "100px" }}
+            />
           </label>
         </div>
       )}

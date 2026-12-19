@@ -7,6 +7,7 @@ import { useSession } from "@/components/session";
 import QuestionRibbon from "@/components/QuestionRibbon";
 import StudentAnnouncements from "@/components/StudentAnnouncements";
 import Icon, { type IconName } from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import OfferFrame from "@/components/OfferFrame";
 import GlareHover from "@/components/reactbits/GlareHover/GlareHover";
@@ -210,26 +211,29 @@ export default function StudyPage() {
             role="group"
             aria-label="Student preview settings"
           >
-            <label className="sd-preview-label">
-              Preview class
-              <select
-                className="sd-preview-select"
+            <div className="sd-preview-label">
+              <span>Preview class</span>
+              <CustomSelect
                 aria-label="Choose student preview class"
-                value={classLevel}
-                onChange={(event) => setClassLevel(event.target.value === "12" ? 12 : 10)}
-              >
-                <option value={10}>Class 10</option>
-                <option value={12}>Class 12</option>
-              </select>
-            </label>
-            <label className="sd-preview-label">
-              Preview section
-              <select
-                className="sd-preview-select"
+                value={String(classLevel)}
+                options={[
+                  { value: "10", label: "Class 10" },
+                  { value: "12", label: "Class 12" },
+                ]}
+                onChange={(val) => setClassLevel(val === "12" ? 12 : 10)}
+                style={{ minWidth: "126px" }}
+              />
+            </div>
+            <div className="sd-preview-label">
+              <span>Preview section</span>
+              <CustomSelect
                 aria-label="Choose student preview section"
                 value={previewSection}
-                onChange={(event) => {
-                  const section = event.target.value;
+                options={["A", "B", "C", "D"].map((section) => ({
+                  value: section,
+                  label: `Section ${section}`,
+                }))}
+                onChange={(section) => {
                   setPreviewSection(section);
                   try {
                     localStorage.setItem("boardprep.admin.student.section", section);
@@ -237,12 +241,9 @@ export default function StudyPage() {
                     // Preview controls remain usable for this visit if storage is unavailable.
                   }
                 }}
-              >
-                {["A", "B", "C", "D"].map((section) => (
-                  <option key={section} value={section}>Section {section}</option>
-                ))}
-              </select>
-            </label>
+                style={{ minWidth: "136px" }}
+              />
+            </div>
           </div>
         )}
       </header>

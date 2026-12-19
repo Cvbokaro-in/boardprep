@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import CardDoodle from "@/components/CardDoodle";
 import { scopeText, useClassChoice } from "@/components/teacher/teacher";
 import {
@@ -326,20 +327,18 @@ export default function QotdPage() {
           <label htmlFor="subject-filter" style={{ fontSize: "0.85rem", fontWeight: 700, color: "var(--ink-soft)" }}>
             Subject:
           </label>
-          <select
+          <CustomSelect
             id="subject-filter"
-            className="tch-input"
-            style={{ width: "auto", minWidth: "140px", padding: "0.35rem 0.75rem", fontSize: "0.88rem" }}
+            aria-label="Filter by subject"
+            compact
+            style={{ width: "auto", minWidth: "155px" }}
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-          >
-            <option value="all">All Subjects</option>
-            {allSubjects.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: "all", label: "All Subjects" },
+              ...allSubjects.map((s) => ({ value: s, label: s })),
+            ]}
+            onChange={(val) => setSubjectFilter(val)}
+          />
         </div>
       </div>
 
@@ -580,18 +579,13 @@ export default function QotdPage() {
                       </button>
                     </div>
                   ) : (
-                    <select
+                    <CustomSelect
                       id="form-subject"
-                      className="tch-input"
+                      aria-label="Subject"
                       value={formSubject}
-                      onChange={(e) => setFormSubject(e.target.value)}
-                    >
-                      {allSubjects.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </select>
+                      options={allSubjects.map((s) => ({ value: s, label: s }))}
+                      onChange={(val) => setFormSubject(val)}
+                    />
                   )}
                 </div>
 
@@ -599,15 +593,16 @@ export default function QotdPage() {
                   <label className="tch-label" htmlFor="form-class" style={{ margin: "0 0 0.25rem" }}>
                     Class Level
                   </label>
-                  <select
+                  <CustomSelect
                     id="form-class"
-                    className="tch-input"
+                    aria-label="Class Level"
                     value={formClassLevel}
-                    onChange={(e) => setFormClassLevel(e.target.value)}
-                  >
-                    <option value="10">Class 10</option>
-                    <option value="12">Class 12</option>
-                  </select>
+                    options={[
+                      { value: "10", label: "Class 10" },
+                      { value: "12", label: "Class 12" },
+                    ]}
+                    onChange={(val) => setFormClassLevel(val)}
+                  />
                 </div>
               </div>
 

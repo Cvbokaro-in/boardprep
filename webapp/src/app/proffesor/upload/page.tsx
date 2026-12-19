@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import CardDoodle from "@/components/CardDoodle";
 import { useSession } from "@/components/session";
 import { useClassChoice, useTeacherSubject } from "@/components/teacher/teacher";
@@ -496,36 +497,32 @@ export default function UploadPage() {
                 <label className="tch-label" htmlFor="rev-subject">
                   Subject
                 </label>
-                <select
+                <CustomSelect
                   id="rev-subject"
-                  className="tch-input"
+                  aria-label="Subject"
                   value={currentRevSubject?.id ?? revSubjectId}
-                  onChange={(e) => setRevSubjectId(e.target.value)}
-                >
-                  {classSubjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} (Class {s.classLevel})
-                    </option>
-                  ))}
-                </select>
+                  options={classSubjects.map((s) => ({
+                    value: s.id,
+                    label: `${s.name} (Class ${s.classLevel})`,
+                  }))}
+                  onChange={(val) => setRevSubjectId(val)}
+                />
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="rev-chapter">
                   Chapter
                 </label>
-                <select
+                <CustomSelect
                   id="rev-chapter"
-                  className="tch-input"
+                  aria-label="Chapter"
                   value={revChapterSlug}
-                  onChange={(e) => setRevChapterSlug(e.target.value)}
-                >
-                  {(currentRevSubject?.chapters ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  options={(currentRevSubject?.chapters ?? []).map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                  onChange={(val) => setRevChapterSlug(val)}
+                />
               </div>
             </div>
 
@@ -703,36 +700,32 @@ export default function UploadPage() {
                 <label className="tch-label" htmlFor="mock-subject">
                   Subject
                 </label>
-                <select
+                <CustomSelect
                   id="mock-subject"
-                  className="tch-input"
+                  aria-label="Subject"
                   value={currentSubject?.id ?? subjectId}
-                  onChange={(e) => setSubjectId(e.target.value)}
-                >
-                  {classSubjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} (Class {s.classLevel})
-                    </option>
-                  ))}
-                </select>
+                  options={classSubjects.map((s) => ({
+                    value: s.id,
+                    label: `${s.name} (Class ${s.classLevel})`,
+                  }))}
+                  onChange={(val) => setSubjectId(val)}
+                />
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="mock-chapter">
                   Primary Chapter / Topic
                 </label>
-                <select
+                <CustomSelect
                   id="mock-chapter"
-                  className="tch-input"
+                  aria-label="Primary Chapter / Topic"
                   value={chapterId}
-                  onChange={(e) => setChapterId(e.target.value)}
-                >
-                  {(currentSubject?.chapters ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  options={(currentSubject?.chapters ?? []).map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                  onChange={(val) => setChapterId(val)}
+                />
               </div>
             </div>
 
@@ -1149,7 +1142,8 @@ export default function UploadPage() {
 
           {successMsg && (
             <div className="tch-answer" role="status">
-              <strong>{successMsg}</strong>
+              <strong>{successMsg}</strong>
+
             </div>
           )}
 

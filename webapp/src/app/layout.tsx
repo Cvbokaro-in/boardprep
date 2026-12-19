@@ -16,6 +16,7 @@ import "@/styles/polish.css";
 import "@/styles/ask-dock.css";
 import "@/styles/intro-video.css";
 import "@/styles/panel-loader.css";
+import "@/styles/custom-select.css";
 import "@/styles/responsive.css";
 
 const heading = localFont({

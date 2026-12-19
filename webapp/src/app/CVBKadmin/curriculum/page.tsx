@@ -5,6 +5,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 
 type ChapterRecord = {
   id: string;
@@ -672,32 +673,41 @@ export default function AdminCurriculumPage() {
                 <label className="tch-label" htmlFor="new-cls">
                   Class Level
                 </label>
-                <select
+                <CustomSelect
                   id="new-cls"
-                  className="tch-input"
-                  value={newChapter.classLevel}
-                  onChange={(e) =>
+                  aria-label="Class Level"
+                  value={String(newChapter.classLevel)}
+                  options={[
+                    { value: "10", label: "Class 10" },
+                    { value: "12", label: "Class 12" },
+                  ]}
+                  onChange={(val) =>
                     setNewChapter((prev) => ({
                       ...prev,
-                      classLevel: Number(e.target.value) === 12 ? 12 : 10,
+                      classLevel: Number(val) === 12 ? 12 : 10,
                     }))
                   }
-                >
-                  <option value={10}>Class 10</option>
-                  <option value={12}>Class 12</option>
-                </select>
+                />
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="new-sub">
                   Subject
                 </label>
-                <select
+                <CustomSelect
                   id="new-sub"
-                  className="tch-input"
+                  aria-label="Subject"
                   value={newChapter.subjectCode}
-                  onChange={(e) => {
-                    const code = e.target.value;
+                  options={[
+                    ...SUBJECT_TABS.map((t) => ({ value: t.id, label: t.label })),
+                    ...(newChapter.classLevel === 12
+                      ? [
+                          { value: "physics", label: "Physics (Class 12)" },
+                          { value: "chemistry", label: "Chemistry (Class 12)" },
+                        ]
+                      : []),
+                  ]}
+                  onChange={(code) => {
                     const tab = SUBJECT_TABS.find((t) => t.id === code);
                     setNewChapter((prev) => ({
                       ...prev,
@@ -710,19 +720,7 @@ export default function AdminCurriculumPage() {
                           : tab?.label ?? code,
                     }));
                   }}
-                >
-                  {SUBJECT_TABS.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.label}
-                    </option>
-                  ))}
-                  {newChapter.classLevel === 12 && (
-                    <>
-                      <option value="physics">Physics (Class 12)</option>
-                      <option value="chemistry">Chemistry (Class 12)</option>
-                    </>
-                  )}
-                </select>
+                />
               </div>
             </div>
 

@@ -8,6 +8,7 @@ import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
 import SuspendDialog from "@/components/SuspendDialog";
+import CustomSelect from "@/components/CustomSelect";
 
 type UserRole = "student" | "teacher" | "admin";
 
@@ -867,30 +868,26 @@ export default function AdminUsersPage() {
 
                       {/* Role Selector */}
                       <td>
-                        <select
+                        <CustomSelect
                           aria-label={`Role for ${u.full_name}`}
-                          className="tch-input"
+                          compact
                           value={u.role}
                           disabled={isBusy}
-                          onChange={(e) => {
-                            const nextRole = e.target.value as UserRole;
+                          options={[
+                            { value: "student", label: "Student" },
+                            { value: "teacher", label: "Teacher" },
+                            { value: "admin", label: "Admin" },
+                          ]}
+                          onChange={(val) => {
+                            const nextRole = val as UserRole;
                             void handlePatchUser(
                               u,
                               { role: nextRole },
                               `Updated ${u.full_name}'s role to ${nextRole.toUpperCase()}.`
                             );
                           }}
-                          style={{
-                            padding: "0.35rem 0.6rem",
-                            fontSize: "0.86rem",
-                            fontWeight: 700,
-                            minWidth: "125px",
-                          }}
-                        >
-                          <option value="student">Student</option>
-                          <option value="teacher">Teacher</option>
-                          <option value="admin">Admin</option>
-                        </select>
+                          style={{ minWidth: "130px" }}
+                        />
                       </td>
 
                       {/* Class Level Selector */}
@@ -932,57 +929,45 @@ export default function AdminUsersPage() {
                           <span>NULL</span>
                         ) : u.role === "teacher" ? (
                           <>
-                          <select
+                          <CustomSelect
                             aria-label={`Subject for teacher ${u.full_name}`}
-                            className="tch-input"
+                            compact
                             value={u.subject ?? "Mathematics"}
                             disabled={isBusy}
-                            onChange={(e) =>
+                            options={TEACHER_SUBJECTS.map((sub) => ({
+                              value: sub,
+                              label: sub,
+                            }))}
+                            onChange={(val) =>
                               void handlePatchUser(
                                 u,
-                                { subject: e.target.value },
-                                `Updated teacher subject for ${u.full_name} to ${e.target.value}.`
+                                { subject: val },
+                                `Updated teacher subject for ${u.full_name} to ${val}.`
                               )
                             }
-                            style={{
-                              padding: "0.35rem 0.6rem",
-                              fontSize: "0.85rem",
-                              minWidth: "135px",
-                            }}
-                          >
-                            {TEACHER_SUBJECTS.map((sub) => (
-                              <option key={sub} value={sub}>
-                                {sub}
-                              </option>
-                            ))}
-                          </select>
+                            style={{ minWidth: "145px" }}
+                          />
                           <TeacherClasses teacherId={u.id} name={u.full_name} />
                           </>
                         ) : (
-                          <select
+                          <CustomSelect
                             aria-label={`Section for ${u.full_name}`}
-                            className="tch-input"
+                            compact
                             value={u.section ?? "A"}
                             disabled={isBusy}
-                            onChange={(e) =>
+                            options={SECTIONS.map((sec) => ({
+                              value: sec,
+                              label: `Sec ${sec}`,
+                            }))}
+                            onChange={(val) =>
                               void handlePatchUser(
                                 u,
-                                { section: e.target.value },
-                                `Assigned ${u.full_name} to Section ${e.target.value}.`
+                                { section: val },
+                                `Assigned ${u.full_name} to Section ${val}.`
                               )
                             }
-                            style={{
-                              padding: "0.35rem 0.6rem",
-                              fontSize: "0.85rem",
-                              minWidth: "95px",
-                            }}
-                          >
-                            {SECTIONS.map((sec) => (
-                              <option key={sec} value={sec}>
-                                Sec {sec}
-                              </option>
-                            ))}
-                          </select>
+                            style={{ minWidth: "105px" }}
+                          />
                         )}
                       </td>
 
@@ -1202,17 +1187,17 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-role" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Role <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <select
+                    <CustomSelect
                       id="add-role"
-                      className="tch-input"
+                      aria-label="Role"
                       value={newRole}
-                      onChange={(e) => setNewRole(e.target.value as UserRole)}
-                      style={{ width: "100%", fontWeight: 600 }}
-                    >
-                      <option value="student">Student</option>
-                      <option value="teacher">Teacher</option>
-                      <option value="admin">Administrator</option>
-                    </select>
+                      options={[
+                        { value: "student", label: "Student" },
+                        { value: "teacher", label: "Teacher" },
+                        { value: "admin", label: "Administrator" },
+                      ]}
+                      onChange={(val) => setNewRole(val as UserRole)}
+                    />
                   </div>
 
                   <div>
@@ -1222,16 +1207,16 @@ export default function AdminUsersPage() {
                     {newRole === "admin" ? (
                       <span>NULL</span>
                     ) : (
-                      <select
+                      <CustomSelect
                         id="add-class"
-                        className="tch-input"
-                        value={newClassLevel}
-                        onChange={(e) => setNewClassLevel(Number(e.target.value) as 10 | 12)}
-                        style={{ width: "100%" }}
-                      >
-                        <option value={10}>Class 10</option>
-                        <option value={12}>Class 12</option>
-                      </select>
+                        aria-label="Class Level"
+                        value={String(newClassLevel)}
+                        options={[
+                          { value: "10", label: "Class 10" },
+                          { value: "12", label: "Class 12" },
+                        ]}
+                        onChange={(val) => setNewClassLevel(Number(val) as 10 | 12)}
+                      />
                     )}
                   </div>
                 </div>
@@ -1241,38 +1226,32 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-subject" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Teaching Subject <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <select
+                    <CustomSelect
                       id="add-subject"
-                      className="tch-input"
+                      aria-label="Teaching Subject"
                       value={newSubject}
-                      onChange={(e) => setNewSubject(e.target.value)}
-                      style={{ width: "100%" }}
-                    >
-                      {TEACHER_SUBJECTS.map((sub) => (
-                        <option key={sub} value={sub}>
-                          {sub}
-                        </option>
-                      ))}
-                    </select>
+                      options={TEACHER_SUBJECTS.map((sub) => ({
+                        value: sub,
+                        label: sub,
+                      }))}
+                      onChange={(val) => setNewSubject(val)}
+                    />
                   </div>
                 ) : newRole === "student" ? (
                   <div>
                     <label htmlFor="add-section" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Class Section
                     </label>
-                    <select
+                    <CustomSelect
                       id="add-section"
-                      className="tch-input"
+                      aria-label="Class Section"
                       value={newSection}
-                      onChange={(e) => setNewSection(e.target.value)}
-                      style={{ width: "100%" }}
-                    >
-                      {SECTIONS.map((sec) => (
-                        <option key={sec} value={sec}>
-                          Section {sec}
-                        </option>
-                      ))}
-                    </select>
+                      options={SECTIONS.map((sec) => ({
+                        value: sec,
+                        label: `Section ${sec}`,
+                      }))}
+                      onChange={(val) => setNewSection(val)}
+                    />
                   </div>
                 ) : (
                   <div>

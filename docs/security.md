@@ -54,3 +54,39 @@ BoardPrep stores emails of students, who may be under 18. Before real students s
 - [ ] `service_role` is absent from the frontend
 - [ ] Login uses Supabase Auth only
 - [ ] Answer keys are not readable by students
+
+## Bot protection and rate limits
+
+Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), which applies the limits below, caps the body size
+(1 MB unless the route says otherwise) and refuses malformed JSON. Refused calls get `429` with `Retry-After`.
+
+| Policy | Used for | Per person and route | Per network address |
+| --- | --- | --- | --- |
+| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 60 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
+| `adminLogin` | `POST /api/admin/login` | - | 5 / 10 min, plus the 15 minute lock after 5 wrong keys |
+| `ai` | AI tutor, question drafting, question-of-the-day answers, mock test submit | 15 / min | 150 / min |
+| `read` / `write` | everything else | 60 / min | 1500 / min, 600 / min |
+| `autosave` | test progress, study time | 120 / min | 3000 / min |
+| `session` | start-up and "still signed in" checks | - | 1500 / min |
+
+The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
+falls back to the address.
+
+### The sign-in bot check
+
+Sign-in and code entry carry the answer to a small puzzle that the browser solves in the background (`webapp/src/config/humanCheck.ts`,
+`webapp/src/lib/pow.ts`). The puzzle is signed by the server, works once and expires after 10 minutes. It needs no account and no keys.
+It stops simple scripts and makes bulk attempts costly, but it cannot tell a determined attacker from a person the way a service
+like Turnstile can. The rate limits above are the real cap.
+
+### Supabase dashboard
+
+Supabase Auth sends and checks the codes, and its address and anon key are public. A script can therefore skip this site, and every
+limit above, and call Supabase directly. Only Supabase's own settings apply there:
+
+- **Authentication -> Attack Protection -> CAPTCHA:** leave it **off**. The app sends no CAPTCHA token, so turning it on stops every sign-in.
+- **Authentication -> Providers -> Email:** set OTP expiry to 300 seconds (the screen promises 5 minutes; the default is an hour).
+- **Authentication -> Rate Limits:** keep the OTP and token verification limits as low as the school allows.
+
+Supabase makes each code single-use and replaces it when a new one is sent. It does not cancel a code after wrong guesses, so the
+short expiry and the verification rate limit are what stop guessing.

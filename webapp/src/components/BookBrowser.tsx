@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import ClassNote from "@/components/ClassNote";
+import CustomSelect from "@/components/CustomSelect";
 import { useClassLevel } from "@/lib/useClassLevel";
 import type { Book } from "@/lib/books";
 
@@ -26,14 +27,15 @@ export default function BookBrowser({ books }: { books: Book[] }) {
       {forClass.length > 0 && (
         <label className="field" style={{ maxWidth: 260 }}>
           <span>Subject</span>
-          <select className="select" value={subject} onChange={(e) => setSubject(e.target.value)}>
-            <option value="">All subjects</option>
-            {subjects.map(([slug, name]) => (
-              <option key={slug} value={slug}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <CustomSelect
+            aria-label="Subject"
+            value={subject}
+            options={[
+              { value: "", label: "All subjects" },
+              ...subjects.map(([slug, name]) => ({ value: slug, label: name })),
+            ]}
+            onChange={(val) => setSubject(val)}
+          />
         </label>
       )}
 

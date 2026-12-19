@@ -265,11 +265,11 @@
       // they signed in with a one-time password, magic link, or recovery link.
       // "require_current_password": true,
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
-      "max_frequency": "1s",
+      "max_frequency": "30s",
       // Number of characters used in the email OTP.
       "otp_length": 6,
-      // Number of seconds before the email OTP expires (defaults to 1 hour).
-      "otp_expiry": 3600,
+      // Number of seconds before the email OTP expires. The sign-in screen tells people 5 minutes.
+      "otp_expiry": 300,
 
       // Use a production-ready SMTP server
       "smtp": {
@@ -277,7 +277,7 @@
         "host": "smtp.gmail.com", // e.g., smtp.resend.com, smtp.gmail.com, smtp.sendgrid.net
         "port": 587,
         "user": "vaidikproboy@gmail.com",
-        "pass": "wwjjyoplymujhzbk",
+        "pass": "env(SUPABASE_SMTP_PASS)",
         "admin_email": "vaidikproboy@gmail.com",
         "sender_name": "BoardPrep"
       },

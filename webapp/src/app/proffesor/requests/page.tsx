@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import CardDoodle from "@/components/CardDoodle";
 import { CLASSES, className, useStored } from "@/components/teacher/teacher";
 
@@ -43,23 +44,29 @@ export default function RequestsPage() {
             <label className="tch-label" htmlFor="rq-kind">
               What
             </label>
-            <select id="rq-kind" className="select" value={kind} onChange={(e) => setKind(e.target.value)}>
-              <option>Digital book</option>
-              <option>PYQ paper</option>
-              <option>Mock test</option>
-            </select>
+            <CustomSelect
+              id="rq-kind"
+              aria-label="What"
+              value={kind}
+              options={[
+                { value: "Digital book", label: "Digital book" },
+                { value: "PYQ paper", label: "PYQ paper" },
+                { value: "Mock test", label: "Mock test" },
+              ]}
+              onChange={(val) => setKind(val)}
+            />
           </div>
           <div>
             <label className="tch-label" htmlFor="rq-class">
               For class
             </label>
-            <select id="rq-class" className="select" value={cls} onChange={(e) => setCls(e.target.value)}>
-              {CLASSES.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <CustomSelect
+              id="rq-class"
+              aria-label="For class"
+              value={cls}
+              options={CLASSES.map((c) => ({ value: c.id, label: c.name }))}
+              onChange={(val) => setCls(val)}
+            />
           </div>
         </div>
         <label className="tch-label" htmlFor="rq-note">

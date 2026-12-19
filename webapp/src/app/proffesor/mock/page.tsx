@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import CardDoodle from "@/components/CardDoodle";
 import { useSession } from "@/components/session";
 import { apiCall, getAccessToken } from "@/lib/apiAuth";
@@ -481,36 +482,32 @@ export default function MockUploadPage() {
                 <label className="tch-label" htmlFor="mock-subject">
                   Subject
                 </label>
-                <select
+                <CustomSelect
                   id="mock-subject"
-                  className="tch-input"
+                  aria-label="Subject"
                   value={currentSubject?.id ?? subjectId}
-                  onChange={(e) => setSubjectId(e.target.value)}
-                >
-                  {classSubjects.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} (Class {s.classLevel})
-                    </option>
-                  ))}
-                </select>
+                  options={classSubjects.map((s) => ({
+                    value: s.id,
+                    label: `${s.name} (Class ${s.classLevel})`,
+                  }))}
+                  onChange={(val) => setSubjectId(val)}
+                />
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="mock-chapter">
                   Primary Chapter / Topic
                 </label>
-                <select
+                <CustomSelect
                   id="mock-chapter"
-                  className="tch-input"
+                  aria-label="Primary Chapter / Topic"
                   value={chapterId}
-                  onChange={(e) => setChapterId(e.target.value)}
-                >
-                  {(currentSubject?.chapters ?? []).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  options={(currentSubject?.chapters ?? []).map((c) => ({
+                    value: c.id,
+                    label: c.name,
+                  }))}
+                  onChange={(val) => setChapterId(val)}
+                />
               </div>
             </div>
 
@@ -888,11 +885,16 @@ export default function MockUploadPage() {
                 ))}
               </div>
               <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
-                <select className="tch-input" aria-label="Question type" value={aiKind} onChange={(e) => setAiKind(e.target.value as typeof aiKind)}>
-                  <option value="mixed">MCQ and subjective</option>
-                  <option value="mcq">MCQ only</option>
-                  <option value="subjective">Subjective only</option>
-                </select>
+                <CustomSelect
+                  aria-label="Question type"
+                  value={aiKind}
+                  options={[
+                    { value: "mixed", label: "MCQ and subjective" },
+                    { value: "mcq", label: "MCQ only" },
+                    { value: "subjective", label: "Subjective only" },
+                  ]}
+                  onChange={(val) => setAiKind(val as typeof aiKind)}
+                />
                 <input
                   className="tch-input"
                   type="number"

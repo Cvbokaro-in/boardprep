@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
@@ -67,18 +68,17 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
             style={{ display: "flex", alignItems: "center", gap: "0.55rem", fontWeight: 700 }}
           >
             Preview subject
-            <select
-              className="tch-input"
+            <CustomSelect
               aria-label="Choose preview teacher subject"
+              compact
               value={previewSubject}
-              onChange={(event) => setPreviewSubject(event.target.value)}
-            >
-              {TEACHER_SUBJECTS.map((subject) => (
-                <option key={subject} value={subject}>
-                  {subject}
-                </option>
-              ))}
-            </select>
+              options={TEACHER_SUBJECTS.map((subject) => ({
+                value: subject,
+                label: subject,
+              }))}
+              onChange={(val) => setPreviewSubject(val)}
+              style={{ minWidth: "160px" }}
+            />
           </label>
         )}
 

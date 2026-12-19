@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
 import Logo from "@/components/Logo";
 import { refreshSession } from "@/lib/auth";
 import { homeForRole } from "@/lib/routes";
 import type { AppSession } from "@/lib/types";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 type LoginPreloaderProps = {
   onSessionChecked?: (session: AppSession | null) => void;
@@ -52,7 +54,7 @@ export default function LoginPreloader({
   onComplete,
 }: LoginPreloaderProps) {
   const router = useRouter();
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const [exiting, setExiting] = useState(false);
   const [displayProgress, setDisplayProgress] = useState(10);
 
@@ -62,6 +64,10 @@ export default function LoginPreloader({
   onSessionCheckedRef.current = onSessionChecked;
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+
+  useIsomorphicLayoutEffect(() => {
+    setVisible(true);
+  }, []);
 
   useEffect(() => {
     if (typeof document === "undefined") return;

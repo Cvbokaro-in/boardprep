@@ -5,6 +5,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import CustomSelect from "@/components/CustomSelect";
 
 type RevisionItem = {
   id: string;
@@ -615,19 +616,20 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
-                                className="tch-input"
-                                value={editDraft.classLevel}
-                                onChange={(e) =>
+                              <CustomSelect
+                                aria-label="Class"
+                                value={String(editDraft.classLevel)}
+                                options={[
+                                  { value: "10", label: "Class 10" },
+                                  { value: "12", label: "Class 12" },
+                                ]}
+                                onChange={(val) =>
                                   setEditDraft((d) => ({
                                     ...d,
-                                    classLevel: Number(e.target.value) === 12 ? 12 : 10,
+                                    classLevel: Number(val) === 12 ? 12 : 10,
                                   }))
                                 }
-                              >
-                                <option value={10}>Class 10</option>
-                                <option value={12}>Class 12</option>
-                              </select>
+                              />
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -779,19 +781,20 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid-3">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
-                                className="tch-input"
-                                value={editDraft.classLevel}
-                                onChange={(e) =>
+                              <CustomSelect
+                                aria-label="Class"
+                                value={String(editDraft.classLevel)}
+                                options={[
+                                  { value: "10", label: "Class 10" },
+                                  { value: "12", label: "Class 12" },
+                                ]}
+                                onChange={(val) =>
                                   setEditDraft((d) => ({
                                     ...d,
-                                    classLevel: Number(e.target.value) === 12 ? 12 : 10,
+                                    classLevel: Number(val) === 12 ? 12 : 10,
                                   }))
                                 }
-                              >
-                                <option value={10}>Class 10</option>
-                                <option value={12}>Class 12</option>
-                              </select>
+                              />
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -941,19 +944,20 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
-                                className="tch-input"
-                                value={editDraft.classLevel}
-                                onChange={(e) =>
+                              <CustomSelect
+                                aria-label="Class"
+                                value={String(editDraft.classLevel)}
+                                options={[
+                                  { value: "10", label: "Class 10" },
+                                  { value: "12", label: "Class 12" },
+                                ]}
+                                onChange={(val) =>
                                   setEditDraft((d) => ({
                                     ...d,
-                                    classLevel: Number(e.target.value) === 12 ? 12 : 10,
+                                    classLevel: Number(val) === 12 ? 12 : 10,
                                   }))
                                 }
-                              >
-                                <option value={10}>Class 10</option>
-                                <option value={12}>Class 12</option>
-                              </select>
+                              />
                             </div>
                             <div>
                               <label className="tch-label">Subject ID / Name</label>

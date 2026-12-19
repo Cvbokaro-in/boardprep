@@ -4,15 +4,17 @@ import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, requestOtp, takeSuspendedNotice } from "@/lib/auth";
+import { getSession, requestOtp, takeSuspendedNotice, withAuthTimeout } from "@/lib/auth";
 import LoginPreloader from "@/components/LoginPreloader";
 import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
 import SuspendedNotice from "@/components/SuspendedNotice";
+import { useHumanCheck } from "@/components/useHumanCheck";
 import ShinyButton from "@/components/ui/shiny-button";
 
 export default function LoginForm() {
   const router = useRouter();
+  const getProof = useHumanCheck();
   const [email, setEmail] = useState("");
   const [regNo, setRegNo] = useState("");
   const [error, setError] = useState<{ field?: "email" | "regNo"; text: string } | null>(null);
@@ -35,25 +37,33 @@ export default function LoginForm() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await requestOtp(email, regNo);
-    setBusy(false);
-    if (!result.ok && result.suspended) {
-      setSuspended(result.suspended);
-      setError(null);
-      return;
+    setError(null);
+    try {
+      const result = await withAuthTimeout(requestOtp(email, regNo, getProof));
+      if (!result.ok && result.suspended) {
+        setSuspended(result.suspended);
+        return;
+      }
+      if (!result.ok) {
+        setError({ field: result.field, text: result.error });
+        return;
+      }
+      if (result.direct) {
+        try {
+          sessionStorage.setItem("showPostLoginLoader", "true");
+        } catch {}
+        router.replace(homeForRole(getSession()?.role));
+        return;
+      }
+      router.push("/verify-otp");
+    } catch (error) {
+      console.error("Sign-in request failed:", error);
+      setError({
+        text: "Could not complete sign-in. Check your connection and try again.",
+      });
+    } finally {
+      setBusy(false);
     }
-    if (!result.ok) {
-      setError({ field: result.field, text: result.error });
-      return;
-    }
-    if (result.direct) {
-      try {
-        sessionStorage.setItem("showPostLoginLoader", "true");
-      } catch {}
-      router.replace(homeForRole(getSession()?.role));
-      return;
-    }
-    router.push("/verify-otp");
   }
 
   const emailError = error && error.field !== "regNo" ? error.text : "";
