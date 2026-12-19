@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
-import CustomSelect from "@/components/CustomSelect";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
@@ -18,8 +17,9 @@ import {
   TeacherSubjectProvider,
   useStored,
 } from "@/components/teacher/teacher";
+import Select from "@/components/ui/Select";
 
-/* Shared frame for every teacher page (/proffesor routes),
+/* Shared frame for every teacher page (/professor routes),
    with cheerful student-dashboard header, StatOrbs, and centered/scrollable class chips across mobile, tablet, and PC. */
 export default function TeacherShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -35,15 +35,15 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
   useDashboardIntro(rootRef);
 
   const home =
-    pathname === "/proffesor" ||
-    pathname === "/proffesor/dashboard";
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard";
   const isUpload =
     pathname.endsWith("/mock") ||
     pathname.endsWith("/revision") ||
     pathname.includes("/upload") ||
     pathname.includes("/ai-chat");
 
-  const teacherHubHref = "/proffesor/dashboard";
+  const teacherHubHref = "/professor/dashboard";
 
   if (session.role !== "teacher" && !session.admin) {
     return (
@@ -63,22 +63,21 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
       <ClassChoiceProvider value={{ sel, setSel }}>
         <div className="stack sd tch" ref={rootRef}>
         {isAdminPreview && home && (
-          <label
-            className="tch-preview-subject"
-            style={{ display: "flex", alignItems: "center", gap: "0.55rem", fontWeight: 700 }}
-          >
-            Preview subject
-            <CustomSelect
+          <label className="tch-preview-subject">
+            <span>Previewing as a</span>
+            <Select
+              className="tch-input tch-preview-pick"
               aria-label="Choose preview teacher subject"
-              compact
               value={previewSubject}
-              options={TEACHER_SUBJECTS.map((subject) => ({
-                value: subject,
-                label: subject,
-              }))}
-              onChange={(val) => setPreviewSubject(val)}
-              style={{ minWidth: "160px" }}
-            />
+              onChange={(event) => setPreviewSubject(event.target.value)}
+            >
+              {TEACHER_SUBJECTS.map((subject) => (
+                <option key={subject} value={subject}>
+                  {subject}
+                </option>
+              ))}
+            </Select>
+            <span>teacher</span>
           </label>
         )}
 

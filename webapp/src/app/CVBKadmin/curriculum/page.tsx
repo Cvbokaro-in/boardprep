@@ -5,7 +5,8 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
-import CustomSelect from "@/components/CustomSelect";
+import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type ChapterRecord = {
   id: string;
@@ -673,41 +674,32 @@ export default function AdminCurriculumPage() {
                 <label className="tch-label" htmlFor="new-cls">
                   Class Level
                 </label>
-                <CustomSelect
+                <Select
                   id="new-cls"
-                  aria-label="Class Level"
-                  value={String(newChapter.classLevel)}
-                  options={[
-                    { value: "10", label: "Class 10" },
-                    { value: "12", label: "Class 12" },
-                  ]}
-                  onChange={(val) =>
+                  className="tch-input"
+                  value={newChapter.classLevel}
+                  onChange={(e) =>
                     setNewChapter((prev) => ({
                       ...prev,
-                      classLevel: Number(val) === 12 ? 12 : 10,
+                      classLevel: Number(e.target.value) === 12 ? 12 : 10,
                     }))
                   }
-                />
+                >
+                  <option value={10}>Class 10</option>
+                  <option value={12}>Class 12</option>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="new-sub">
                   Subject
                 </label>
-                <CustomSelect
+                <Select
                   id="new-sub"
-                  aria-label="Subject"
+                  className="tch-input"
                   value={newChapter.subjectCode}
-                  options={[
-                    ...SUBJECT_TABS.map((t) => ({ value: t.id, label: t.label })),
-                    ...(newChapter.classLevel === 12
-                      ? [
-                          { value: "physics", label: "Physics (Class 12)" },
-                          { value: "chemistry", label: "Chemistry (Class 12)" },
-                        ]
-                      : []),
-                  ]}
-                  onChange={(code) => {
+                  onChange={(e) => {
+                    const code = e.target.value;
                     const tab = SUBJECT_TABS.find((t) => t.id === code);
                     setNewChapter((prev) => ({
                       ...prev,
@@ -720,7 +712,19 @@ export default function AdminCurriculumPage() {
                           : tab?.label ?? code,
                     }));
                   }}
-                />
+                >
+                  {SUBJECT_TABS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.label}
+                    </option>
+                  ))}
+                  {newChapter.classLevel === 12 && (
+                    <>
+                      <option value="physics">Physics (Class 12)</option>
+                      <option value="chemistry">Chemistry (Class 12)</option>
+                    </>
+                  )}
+                </Select>
               </div>
             </div>
 
@@ -814,40 +818,17 @@ export default function AdminCurriculumPage() {
 
       {/* Delete Chapter Confirmation Modal */}
       {deleteTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="del-chap-title"
-          className="adm-modal"
+        <ConfirmDialog
+          tone="danger"
+          title={<>Delete the chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?</>}
+          confirmLabel="Delete chapter"
+          busyLabel="Deleting..."
+          busy={busyId === deleteTarget.id}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => void handleDeleteChapter(deleteTarget, false)}
         >
-          <div className="card tch-block adm-modal-card adm-modal-card--sm">
-            <h3 id="del-chap-title" style={{ marginTop: 0 }}>
-              Delete Chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?
-            </h3>
-            <p className="muted adm-item-copy">
-              The server will verify that no active mock tests or revision sheets
-              reference <code>{deleteTarget.id}</code> before deleting it.
-            </p>
-            <div className="adm-modal-actions adm-modal-actions--center" style={{ gap: "0.65rem" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void handleDeleteChapter(deleteTarget, false)}
-                disabled={busyId === deleteTarget.id}
-                style={{ background: "var(--orange)" }}
-              >
-                {busyId === deleteTarget.id ? "Deleting..." : "Safe Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>It is only deleted if no mock test or revision sheet still uses it.</p>
+        </ConfirmDialog>
       )}
     </div>
   );

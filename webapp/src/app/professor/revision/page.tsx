@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icon";
-import CustomSelect from "@/components/CustomSelect";
 import CardDoodle from "@/components/CardDoodle";
 import { useSession } from "@/components/session";
 import { useClassChoice, useTeacherSubject } from "@/components/teacher/teacher";
@@ -15,12 +14,14 @@ import {
   uploadRevisionSheet,
   type RevisionSheetItem,
 } from "@/lib/revisionClient";
+import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 export default function RevisionUploadPage() {
   const session = useSession();
   const { sel } = useClassChoice();
   const teacherSubject = useTeacherSubject();
-  const basePrefix = "/proffesor";
+  const basePrefix = "/professor";
 
   // Class level: strictly Class 10 or Class 12 (no section option — given to all students of the class)
   const [classLevel, setClassLevel] = useState<10 | 12>(() =>
@@ -185,8 +186,7 @@ export default function RevisionUploadPage() {
           <div>
             <h2>Add Revision Sheet (PDF)</h2>
             <p className="muted tch-lead">
-              Upload a chapter revision sheet PDF for{" "}
-              <strong>all students of Class {classLevel}</strong>. Students will view the PDF directly.
+              A chapter PDF that <strong>every student in Class {classLevel}</strong> can open.
             </p>
           </div>
         </div>
@@ -194,7 +194,7 @@ export default function RevisionUploadPage() {
         <form onSubmit={handleUploadRevisionSheet} className="stack" style={{ gap: "1rem" }}>
           <div className="tch-slot">
             <label className="tch-label" style={{ marginTop: 0 }}>
-              1. Select Class (Assigned to all students of Class {classLevel})
+              1. Class
             </label>
             <div
               className="row"
@@ -219,7 +219,7 @@ export default function RevisionUploadPage() {
 
           <div className="tch-slot">
             <label className="tch-label" style={{ marginTop: 0 }}>
-              2. Subject, Chapter &amp; Title
+              2. Details
             </label>
 
             <div className="tch-up" style={{ marginTop: "0.4rem" }}>
@@ -227,38 +227,42 @@ export default function RevisionUploadPage() {
                 <label className="tch-label" htmlFor="rev-subject">
                   Subject
                 </label>
-                <CustomSelect
+                <Select
                   id="rev-subject"
-                  aria-label="Subject"
+                  className="tch-input"
                   value={currentRevSubject?.id ?? revSubjectId}
-                  options={classSubjects.map((s) => ({
-                    value: s.id,
-                    label: `${s.name} (Class ${s.classLevel})`,
-                  }))}
-                  onChange={(val) => setRevSubjectId(val)}
-                />
+                  onChange={(e) => setRevSubjectId(e.target.value)}
+                >
+                  {classSubjects.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} (Class {s.classLevel})
+                    </option>
+                  ))}
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="rev-chapter">
                   Chapter
                 </label>
-                <CustomSelect
+                <Select
                   id="rev-chapter"
-                  aria-label="Chapter"
+                  className="tch-input"
                   value={revChapterSlug}
-                  options={(currentRevSubject?.chapters ?? []).map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  }))}
-                  onChange={(val) => setRevChapterSlug(val)}
-                />
+                  onChange={(e) => setRevChapterSlug(e.target.value)}
+                >
+                  {(currentRevSubject?.chapters ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
               </div>
             </div>
 
             <div style={{ marginTop: "0.5rem" }}>
               <label className="tch-label" htmlFor="rev-title">
-                Revision Sheet Title (optional — defaults to chapter name)
+                Title <span className="muted">(optional, uses the chapter name)</span>
               </label>
               <input
                 id="rev-title"
@@ -277,7 +281,7 @@ export default function RevisionUploadPage() {
 
           <div className="tch-upload-box">
             <label className="tch-label" htmlFor="up-revision-pdf" style={{ marginTop: 0 }}>
-              3. Select Revision Sheet PDF
+              3. PDF
             </label>
             <input
               ref={fileInputRef}
@@ -371,93 +375,27 @@ export default function RevisionUploadPage() {
 
       {/* Confirmation Warning Modal */}
       {deleteCandidate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.45)",
-            backdropFilter: "blur(2px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
+        <ConfirmDialog
+          tone="danger"
+          title="Delete this for everyone?"
+          confirmLabel="Delete"
+          busyLabel="Deleting..."
+          busy={deleting}
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              await handleDeleteRevisionSheet(deleteCandidate.id);
+            } finally {
+              setDeleting(false);
+              setDeleteCandidate(null);
+            }
           }}
-          onClick={() => !deleting && setDeleteCandidate(null)}
         >
-          <div
-            className="card tinted a-copper"
-            style={{
-              maxWidth: "460px",
-              width: "100%",
-              backgroundColor: "var(--paper, #ffffff)",
-              borderRadius: "14px",
-              padding: "clamp(1rem, 4vw, 1.5rem)",
-              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
-              border: "2px solid var(--copper, #dc2626)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <span className="offer-ico" style={{ color: "var(--copper, #dc2626)" }}>
-                  <Icon name="close" size={20} />
-                </span>
-                <h3 id="confirm-delete-title" style={{ margin: 0, fontSize: "1.2rem", color: "var(--ink, #1f2937)" }}>
-                  Confirm Delete
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                style={{ padding: "0.2rem 0.5rem", minHeight: "auto" }}
-                onClick={() => !deleting && setDeleteCandidate(null)}
-                aria-label="Close"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-
-            <p style={{ margin: "0 0 1.25rem", fontSize: "1rem", lineHeight: 1.5, color: "var(--ink, #1f2937)" }}>
-              Are you sure you want to delete <strong>{deleteCandidate.name}</strong>?
-            </p>
-
-            <div className="row" style={{ justifyContent: "flex-end", gap: "0.75rem", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setDeleteCandidate(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{
-                  backgroundColor: "var(--copper, #dc2626)",
-                  borderColor: "var(--copper, #dc2626)",
-                  color: "#ffffff",
-                }}
-                disabled={deleting}
-                onClick={async () => {
-                  setDeleting(true);
-                  try {
-                    await handleDeleteRevisionSheet(deleteCandidate.id);
-                  } finally {
-                    setDeleting(false);
-                    setDeleteCandidate(null);
-                  }
-                }}
-              >
-                {deleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>
+            <strong>{deleteCandidate.name}</strong> will be removed for all students. This cannot be undone.
+          </p>
+        </ConfirmDialog>
       )}
     </div>
   );

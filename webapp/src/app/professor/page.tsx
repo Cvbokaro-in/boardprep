@@ -27,7 +27,7 @@ export default function TeacherHomePage() {
   const WEAK = live?.weak ?? [];
   const className = (id: string) => CLASSES.find((c) => c.id === id)?.name ?? "";
   const scopeText = (x: string) => (x === "all" ? "all your classes" : `Class ${className(x)}`);
-  const basePrefix = "/proffesor";
+  const basePrefix = "/professor";
 
   const [doubts, setDoubts] = useState<Doubt[]>(() => loadCachedAllDoubts() ?? []);
 
@@ -99,6 +99,10 @@ export default function TeacherHomePage() {
   );
 
   // Filter live doubts from database by active class selection and open/pending status
+  // Before the overview arrives, show a dash, not a misleading 0. With no mock results yet, say so.
+  const loadingStats = !live && !error;
+  const noResults = !loadingStats && totalActive === 0 && chosen.every((c) => !c.avg);
+  const dash = "\u2013";
   const openDoubts = doubts.filter((d) => {
     const isPending = d.status === "open" || d.status === "pending";
     if (!isPending) return false;
@@ -215,9 +219,11 @@ export default function TeacherHomePage() {
             <span className="tch-stat-ico">
               <Icon name="users" size={20} />
             </span>
-            <span className="tch-stat-num">{totalStudents}</span>
+            <span className="tch-stat-num">{loadingStats ? dash : totalStudents}</span>
             <span className="tch-stat-label">Students</span>
-            <span className="tch-stat-sub">In {scopeText(sel)}</span>
+            <span className="tch-stat-sub">
+              {!loadingStats && totalStudents === 0 ? "No students in this class yet" : `In ${scopeText(sel)}`}
+            </span>
           </div>
 
           <div className="card tinted a-sand has-doodle tch-stat">
@@ -225,9 +231,9 @@ export default function TeacherHomePage() {
             <span className="tch-stat-ico">
               <Icon name="flame" size={20} />
             </span>
-            <span className="tch-stat-num">{totalActive}</span>
+            <span className="tch-stat-num">{loadingStats ? dash : totalActive}</span>
             <span className="tch-stat-label">Active This Week</span>
-            <span className="tch-stat-sub">Practising regularly</span>
+            <span className="tch-stat-sub">{totalActive === 0 ? "No practice yet this week" : "Practising regularly"}</span>
           </div>
 
           <div className="card tinted a-blue has-doodle tch-stat">
@@ -235,9 +241,9 @@ export default function TeacherHomePage() {
             <span className="tch-stat-ico">
               <Icon name="results" size={20} />
             </span>
-            <span className="tch-stat-num">{avgScore}%</span>
+            <span className="tch-stat-num">{loadingStats || noResults ? dash : `${avgScore}%`}</span>
             <span className="tch-stat-label">Class Average</span>
-            <span className="tch-stat-sub">Across recent mocks</span>
+            <span className="tch-stat-sub">{noResults ? "Appears after the first mock" : "Across recent mocks"}</span>
           </div>
 
           <div className="card tinted a-copper has-doodle tch-stat">
@@ -247,9 +253,20 @@ export default function TeacherHomePage() {
             </span>
             <span className="tch-stat-num">{openDoubts.length}</span>
             <span className="tch-stat-label">Open Doubts</span>
-            <span className="tch-stat-sub">Need teacher review</span>
+            <span className="tch-stat-sub">{openDoubts.length === 0 ? "All caught up" : "Need teacher review"}</span>
           </div>
         </div>
+        {noResults && (
+          <div className="tch-start-note">
+            <span>
+              <strong>No mock results yet.</strong>{" "}
+              <span className="muted">Publish a mock test and your class&apos;s scores and activity will show up here.</span>
+            </span>
+            <Link href={`${basePrefix}/mock`} className="btn btn-primary">
+              Publish a mock test
+            </Link>
+          </div>
+        )}
       </section>
 
       {/* Teacher Tools Grid: 4 cols on PC, 2 cols on Tablet, 1 col adaptive on Mobile */}

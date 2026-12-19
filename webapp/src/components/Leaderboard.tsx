@@ -2,10 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
-import CustomSelect from "@/components/CustomSelect";
 import { apiCall } from "@/lib/apiAuth";
 import type { LeaderEntry, LeaderboardData } from "@/functions/leaderboard";
 import "@/styles/leaderboard.css";
+import Select from "@/components/ui/Select";
 
 /* Section and whole-class rankings. Flame = days in a row (15 minutes a day), bolt = points. Each board shows a few rows around you; the arrows reveal people above and below. */
 
@@ -133,28 +133,16 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
         <div className="lb-pick">
           <label>
             Class
-            <CustomSelect
-              aria-label="Class"
-              compact
-              value={String(level)}
-              options={[
-                { value: "10", label: "Class 10" },
-                { value: "12", label: "Class 12" },
-              ]}
-              onChange={(val) => { setLevel(Number(val) as 10 | 12); setSection(""); }}
-              style={{ minWidth: "120px" }}
-            />
+            <Select className="tch-input" value={level} onChange={(e) => { setLevel(Number(e.target.value) as 10 | 12); setSection(""); }}>
+              <option value={10}>Class 10</option>
+              <option value={12}>Class 12</option>
+            </Select>
           </label>
           <label>
             Section
-            <CustomSelect
-              aria-label="Section"
-              compact
-              value={data.section}
-              options={data.sections.map((s) => ({ value: s, label: s }))}
-              onChange={(val) => setSection(val)}
-              style={{ minWidth: "100px" }}
-            />
+            <Select className="tch-input" value={data.section} onChange={(e) => setSection(e.target.value)}>
+              {data.sections.map((s) => <option key={s} value={s}>{s}</option>)}
+            </Select>
           </label>
         </div>
       )}

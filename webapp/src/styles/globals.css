@@ -1296,3 +1296,32 @@ html {
 
 /* No rubber-band stretch at the top or bottom of any page (trackpad, touch), so the page background never shows through. */
 html, body { overscroll-behavior: none; }
+
+/* ---------- account menu groups + admin view badge ---------- */
+.menu { min-width: 220px; }
+.menu-group { display: grid; padding-bottom: 0.3rem; margin-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.menu-group-label {
+  display: block; padding: 0.35rem 0.7rem 0.2rem; font-size: 0.7rem; font-weight: 800;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted);
+}
+.menu a.is-here { color: var(--yellow); font-weight: 700; }
+.menu a.is-here::after { content: " \2713"; }
+.menu-sep { height: 1px; margin: 0.3rem 0; background: var(--line); }
+.view-badge {
+  --vb: var(--yellow);
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 30px; padding: 0 0.75rem 0 0.6rem;
+  border-radius: 999px; font-size: 0.78rem; line-height: 1; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--vb) 45%, transparent);
+  background: color-mix(in srgb, var(--vb) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+.view-badge.is-teacher { --vb: var(--sage); }
+.view-badge-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--vb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vb) 25%, transparent);
+}
+.view-badge-kicker { color: var(--ink-muted); font-weight: 600; }
+.view-badge-role { color: var(--ink); font-weight: 800; letter-spacing: 0.01em; }
+:root[data-theme="light"] .view-badge.is-teacher { --vb: #5d7a4c; }
+@media (max-width: 560px) { .view-badge-kicker { display: none; } }
+@media (max-width: 400px) { .view-badge { display: none; } }

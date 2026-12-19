@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 /*
  * Makes an AI answer easy to read as plain text. The model often answers with markdown and LaTeX, such as **bold**, $$2x = 8$$,
- * \frac{8}{2}, and internal navigation links like [Upload Revision Sheets](/proffesor/revision).
+ * \frac{8}{2}, and internal navigation links like [Upload Revision Sheets](/professor/revision).
  * This turns bold into real bold, links into clickable Next.js Links, and writes common maths signs in plain characters.
  */
 const plainMath = (s: string) =>

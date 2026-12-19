@@ -8,7 +8,8 @@ import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
 import SuspendDialog from "@/components/SuspendDialog";
-import CustomSelect from "@/components/CustomSelect";
+import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type UserRole = "student" | "teacher" | "admin";
 
@@ -90,6 +91,8 @@ export default function AdminUsersPage() {
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [confirmModal, setConfirmModal] = useState<ConfirmDialogState>(null);
+  /** A role change waits here until the admin confirms it. */
+  const [roleChange, setRoleChange] = useState<{ user: AdminUser; role: UserRole } | null>(null);
   const [editingUserId, setEditingUserId] = useState("");
   const [editDraft, setEditDraft] = useState({ full_name: "", email: "", reg_no: "" });
 
@@ -868,26 +871,26 @@ export default function AdminUsersPage() {
 
                       {/* Role Selector */}
                       <td>
-                        <CustomSelect
+                        <Select
                           aria-label={`Role for ${u.full_name}`}
-                          compact
+                          className="tch-input"
                           value={u.role}
                           disabled={isBusy}
-                          options={[
-                            { value: "student", label: "Student" },
-                            { value: "teacher", label: "Teacher" },
-                            { value: "admin", label: "Admin" },
-                          ]}
-                          onChange={(val) => {
-                            const nextRole = val as UserRole;
-                            void handlePatchUser(
-                              u,
-                              { role: nextRole },
-                              `Updated ${u.full_name}'s role to ${nextRole.toUpperCase()}.`
-                            );
+                          onChange={(e) => {
+                            const nextRole = e.target.value as UserRole;
+                            if (nextRole !== u.role) setRoleChange({ user: u, role: nextRole });
                           }}
-                          style={{ minWidth: "130px" }}
-                        />
+                          style={{
+                            padding: "0.35rem 0.6rem",
+                            fontSize: "0.86rem",
+                            fontWeight: 700,
+                            minWidth: "125px",
+                          }}
+                        >
+                          <option value="student">Student</option>
+                          <option value="teacher">Teacher</option>
+                          <option value="admin">Admin</option>
+                        </Select>
                       </td>
 
                       {/* Class Level Selector */}
@@ -929,45 +932,57 @@ export default function AdminUsersPage() {
                           <span>NULL</span>
                         ) : u.role === "teacher" ? (
                           <>
-                          <CustomSelect
+                          <Select
                             aria-label={`Subject for teacher ${u.full_name}`}
-                            compact
+                            className="tch-input"
                             value={u.subject ?? "Mathematics"}
                             disabled={isBusy}
-                            options={TEACHER_SUBJECTS.map((sub) => ({
-                              value: sub,
-                              label: sub,
-                            }))}
-                            onChange={(val) =>
+                            onChange={(e) =>
                               void handlePatchUser(
                                 u,
-                                { subject: val },
-                                `Updated teacher subject for ${u.full_name} to ${val}.`
+                                { subject: e.target.value },
+                                `Updated teacher subject for ${u.full_name} to ${e.target.value}.`
                               )
                             }
-                            style={{ minWidth: "145px" }}
-                          />
+                            style={{
+                              padding: "0.35rem 0.6rem",
+                              fontSize: "0.85rem",
+                              minWidth: "135px",
+                            }}
+                          >
+                            {TEACHER_SUBJECTS.map((sub) => (
+                              <option key={sub} value={sub}>
+                                {sub}
+                              </option>
+                            ))}
+                          </Select>
                           <TeacherClasses teacherId={u.id} name={u.full_name} />
                           </>
                         ) : (
-                          <CustomSelect
+                          <Select
                             aria-label={`Section for ${u.full_name}`}
-                            compact
+                            className="tch-input"
                             value={u.section ?? "A"}
                             disabled={isBusy}
-                            options={SECTIONS.map((sec) => ({
-                              value: sec,
-                              label: `Sec ${sec}`,
-                            }))}
-                            onChange={(val) =>
+                            onChange={(e) =>
                               void handlePatchUser(
                                 u,
-                                { section: val },
-                                `Assigned ${u.full_name} to Section ${val}.`
+                                { section: e.target.value },
+                                `Assigned ${u.full_name} to Section ${e.target.value}.`
                               )
                             }
-                            style={{ minWidth: "105px" }}
-                          />
+                            style={{
+                              padding: "0.35rem 0.6rem",
+                              fontSize: "0.85rem",
+                              minWidth: "95px",
+                            }}
+                          >
+                            {SECTIONS.map((sec) => (
+                              <option key={sec} value={sec}>
+                                Sec {sec}
+                              </option>
+                            ))}
+                          </Select>
                         )}
                       </td>
 
@@ -1187,17 +1202,17 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-role" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Role <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <CustomSelect
+                    <Select
                       id="add-role"
-                      aria-label="Role"
+                      className="tch-input"
                       value={newRole}
-                      options={[
-                        { value: "student", label: "Student" },
-                        { value: "teacher", label: "Teacher" },
-                        { value: "admin", label: "Administrator" },
-                      ]}
-                      onChange={(val) => setNewRole(val as UserRole)}
-                    />
+                      onChange={(e) => setNewRole(e.target.value as UserRole)}
+                      style={{ width: "100%", fontWeight: 600 }}
+                    >
+                      <option value="student">Student</option>
+                      <option value="teacher">Teacher</option>
+                      <option value="admin">Administrator</option>
+                    </Select>
                   </div>
 
                   <div>
@@ -1207,16 +1222,16 @@ export default function AdminUsersPage() {
                     {newRole === "admin" ? (
                       <span>NULL</span>
                     ) : (
-                      <CustomSelect
+                      <Select
                         id="add-class"
-                        aria-label="Class Level"
-                        value={String(newClassLevel)}
-                        options={[
-                          { value: "10", label: "Class 10" },
-                          { value: "12", label: "Class 12" },
-                        ]}
-                        onChange={(val) => setNewClassLevel(Number(val) as 10 | 12)}
-                      />
+                        className="tch-input"
+                        value={newClassLevel}
+                        onChange={(e) => setNewClassLevel(Number(e.target.value) as 10 | 12)}
+                        style={{ width: "100%" }}
+                      >
+                        <option value={10}>Class 10</option>
+                        <option value={12}>Class 12</option>
+                      </Select>
                     )}
                   </div>
                 </div>
@@ -1226,32 +1241,38 @@ export default function AdminUsersPage() {
                     <label htmlFor="add-subject" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Teaching Subject <span style={{ color: "var(--orange)" }}>*</span>
                     </label>
-                    <CustomSelect
+                    <Select
                       id="add-subject"
-                      aria-label="Teaching Subject"
+                      className="tch-input"
                       value={newSubject}
-                      options={TEACHER_SUBJECTS.map((sub) => ({
-                        value: sub,
-                        label: sub,
-                      }))}
-                      onChange={(val) => setNewSubject(val)}
-                    />
+                      onChange={(e) => setNewSubject(e.target.value)}
+                      style={{ width: "100%" }}
+                    >
+                      {TEACHER_SUBJECTS.map((sub) => (
+                        <option key={sub} value={sub}>
+                          {sub}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 ) : newRole === "student" ? (
                   <div>
                     <label htmlFor="add-section" style={{ display: "block", fontWeight: 700, marginBottom: "0.35rem", fontSize: "0.85rem" }}>
                       Class Section
                     </label>
-                    <CustomSelect
+                    <Select
                       id="add-section"
-                      aria-label="Class Section"
+                      className="tch-input"
                       value={newSection}
-                      options={SECTIONS.map((sec) => ({
-                        value: sec,
-                        label: `Section ${sec}`,
-                      }))}
-                      onChange={(val) => setNewSection(val)}
-                    />
+                      onChange={(e) => setNewSection(e.target.value)}
+                      style={{ width: "100%" }}
+                    >
+                      {SECTIONS.map((sec) => (
+                        <option key={sec} value={sec}>
+                          Section {sec}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 ) : (
                   <div>
@@ -1450,66 +1471,56 @@ export default function AdminUsersPage() {
           onCancel={() => setSuspendTarget(null)}
         />
       )}
-      {confirmModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-modal-title"
-          className="adm-modal"
+      {roleChange && (
+        <ConfirmDialog
+          tone={roleChange.role === "admin" ? "danger" : "primary"}
+          title={`Make ${roleChange.user.full_name} ${roleChange.role === "admin" ? "an admin" : `a ${roleChange.role}`}?`}
+          confirmLabel={`Yes, make ${roleChange.role}`}
+          busyLabel="Saving..."
+          busy={busyId === roleChange.user.id}
+          onCancel={() => setRoleChange(null)}
+          onConfirm={async () => {
+            const { user, role } = roleChange;
+            await handlePatchUser(user, { role }, `Updated ${user.full_name}'s role to ${role.toUpperCase()}.`);
+            setRoleChange(null);
+          }}
         >
-          <div className="card tch-block adm-modal-card adm-modal-card--sm">
-            <h3 id="confirm-modal-title" style={{ marginTop: 0, fontSize: "1.25rem" }}>
-              {confirmModal.action === "reset_progress"
-                ? "Reset Student Progress?"
-                : "Delete User Account Permanently?"}
-            </h3>
-            <p className="muted adm-item-copy" style={{ lineHeight: 1.5 }}>
-              {confirmModal.action === "reset_progress" ? (
-                <>
-                  This will clear all submitted mock test attempts, saved in-progress
-                  tests, and Question of the Day history for{" "}
-                  <strong>{confirmModal.user.full_name}</strong> (
-                  {confirmModal.user.email}). Their account profile will remain active.
-                </>
-              ) : (
-                <>
-                  This will permanently remove{" "}
-                  <strong>{confirmModal.user.full_name}</strong> (
-                  {confirmModal.user.email}) from Supabase Auth and{" "}
-                  <code>public.profiles</code>. This action cannot be undone.
-                </>
-              )}
+          <p>
+            <strong>{roleChange.user.full_name}</strong> ({roleChange.user.email}) is currently{" "}
+            {roleChange.user.role === "admin" ? "an admin" : `a ${roleChange.user.role}`}.
+          </p>
+          <p>
+            {roleChange.role === "admin"
+              ? "Admins can see and change every account, class and test, including other admins. Only do this for school staff you trust."
+              : roleChange.role === "teacher"
+              ? "Teachers can publish mock tests and revision sheets and see their classes' results."
+              : "Students can only take tests and see their own results."}
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {confirmModal && (
+        <ConfirmDialog
+          tone={confirmModal.action === "delete_user" ? "danger" : "primary"}
+          title={confirmModal.action === "reset_progress" ? "Reset this student's progress?" : "Delete this account permanently?"}
+          confirmLabel={confirmModal.action === "reset_progress" ? "Reset progress" : "Delete account"}
+          busyLabel="Working..."
+          busy={busyId === confirmModal.user.id}
+          onCancel={() => setConfirmModal(null)}
+          onConfirm={() => void executeConfirmAction()}
+        >
+          {confirmModal.action === "reset_progress" ? (
+            <p>
+              Clears all submitted mock tests, saved in-progress tests and Question of the Day history for{" "}
+              <strong>{confirmModal.user.full_name}</strong> ({confirmModal.user.email}). Their account stays active.
             </p>
-            <div className="adm-modal-actions adm-modal-actions--center">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setConfirmModal(null)}
-                disabled={busyId === confirmModal.user.id}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void executeConfirmAction()}
-                disabled={busyId === confirmModal.user.id}
-                style={{
-                  background:
-                    confirmModal.action === "delete_user"
-                      ? "var(--orange)"
-                      : undefined,
-                }}
-              >
-                {busyId === confirmModal.user.id
-                  ? "Working..."
-                  : confirmModal.action === "reset_progress"
-                  ? "Confirm Reset Progress"
-                  : "Confirm Delete User"}
-              </button>
-            </div>
-          </div>
-        </div>
+          ) : (
+            <p>
+              Permanently removes <strong>{confirmModal.user.full_name}</strong> ({confirmModal.user.email}) and their
+              sign-in. This cannot be undone.
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </div>
   );

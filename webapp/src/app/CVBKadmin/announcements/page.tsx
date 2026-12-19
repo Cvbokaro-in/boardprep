@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import CardDoodle from "@/components/CardDoodle";
 import Icon from "@/components/Icon";
-import CustomSelect from "@/components/CustomSelect";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import { useSession } from "@/components/session";
 import {
@@ -13,6 +12,7 @@ import {
   type Announcement,
   type AnnouncementPriority,
 } from "@/lib/announcements";
+import Select from "@/components/ui/Select";
 
 type Audience = "all" | "10" | "12";
 
@@ -136,31 +136,29 @@ export default function AdminAnnouncementsPage() {
           <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-audience">Audience</label>
-              <CustomSelect
+              <Select
                 id="admin-announcement-audience"
-                aria-label="Audience"
+                className="tch-input"
                 value={audience}
-                options={[
-                  { value: "all", label: "All classes" },
-                  { value: "10", label: "Class 10" },
-                  { value: "12", label: "Class 12" },
-                ]}
-                onChange={(val) => setAudience(val as Audience)}
-              />
+                onChange={(event) => setAudience(event.target.value as Audience)}
+              >
+                <option value="all">All classes</option>
+                <option value="10">Class 10</option>
+                <option value="12">Class 12</option>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-priority">Priority</label>
-              <CustomSelect
+              <Select
                 id="admin-announcement-priority"
-                aria-label="Priority"
+                className="tch-input"
                 value={priority}
-                options={[
-                  { value: "low", label: "Notice" },
-                  { value: "normal", label: "Update" },
-                  { value: "urgent", label: "Urgent" },
-                ]}
-                onChange={(val) => setPriority(val as AnnouncementPriority)}
-              />
+                onChange={(event) => setPriority(event.target.value as AnnouncementPriority)}
+              >
+                <option value="low">Notice</option>
+                <option value="normal">Update</option>
+                <option value="urgent">Urgent</option>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-expiry">Expiry (optional)</label>
