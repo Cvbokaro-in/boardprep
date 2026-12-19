@@ -9,6 +9,7 @@ import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
 import SuspendDialog from "@/components/SuspendDialog";
 import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type UserRole = "student" | "teacher" | "admin";
 
@@ -90,6 +91,8 @@ export default function AdminUsersPage() {
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
   const [confirmModal, setConfirmModal] = useState<ConfirmDialogState>(null);
+  /** A role change waits here until the admin confirms it. */
+  const [roleChange, setRoleChange] = useState<{ user: AdminUser; role: UserRole } | null>(null);
   const [editingUserId, setEditingUserId] = useState("");
   const [editDraft, setEditDraft] = useState({ full_name: "", email: "", reg_no: "" });
 
@@ -875,11 +878,7 @@ export default function AdminUsersPage() {
                           disabled={isBusy}
                           onChange={(e) => {
                             const nextRole = e.target.value as UserRole;
-                            void handlePatchUser(
-                              u,
-                              { role: nextRole },
-                              `Updated ${u.full_name}'s role to ${nextRole.toUpperCase()}.`
-                            );
+                            if (nextRole !== u.role) setRoleChange({ user: u, role: nextRole });
                           }}
                           style={{
                             padding: "0.35rem 0.6rem",
@@ -1472,66 +1471,56 @@ export default function AdminUsersPage() {
           onCancel={() => setSuspendTarget(null)}
         />
       )}
-      {confirmModal && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-modal-title"
-          className="adm-modal"
+      {roleChange && (
+        <ConfirmDialog
+          tone={roleChange.role === "admin" ? "danger" : "primary"}
+          title={`Make ${roleChange.user.full_name} ${roleChange.role === "admin" ? "an admin" : `a ${roleChange.role}`}?`}
+          confirmLabel={`Yes, make ${roleChange.role}`}
+          busyLabel="Saving..."
+          busy={busyId === roleChange.user.id}
+          onCancel={() => setRoleChange(null)}
+          onConfirm={async () => {
+            const { user, role } = roleChange;
+            await handlePatchUser(user, { role }, `Updated ${user.full_name}'s role to ${role.toUpperCase()}.`);
+            setRoleChange(null);
+          }}
         >
-          <div className="card tch-block adm-modal-card adm-modal-card--sm">
-            <h3 id="confirm-modal-title" style={{ marginTop: 0, fontSize: "1.25rem" }}>
-              {confirmModal.action === "reset_progress"
-                ? "Reset Student Progress?"
-                : "Delete User Account Permanently?"}
-            </h3>
-            <p className="muted adm-item-copy" style={{ lineHeight: 1.5 }}>
-              {confirmModal.action === "reset_progress" ? (
-                <>
-                  This will clear all submitted mock test attempts, saved in-progress
-                  tests, and Question of the Day history for{" "}
-                  <strong>{confirmModal.user.full_name}</strong> (
-                  {confirmModal.user.email}). Their account profile will remain active.
-                </>
-              ) : (
-                <>
-                  This will permanently remove{" "}
-                  <strong>{confirmModal.user.full_name}</strong> (
-                  {confirmModal.user.email}) from Supabase Auth and{" "}
-                  <code>public.profiles</code>. This action cannot be undone.
-                </>
-              )}
+          <p>
+            <strong>{roleChange.user.full_name}</strong> ({roleChange.user.email}) is currently{" "}
+            {roleChange.user.role === "admin" ? "an admin" : `a ${roleChange.user.role}`}.
+          </p>
+          <p>
+            {roleChange.role === "admin"
+              ? "Admins can see and change every account, class and test, including other admins. Only do this for school staff you trust."
+              : roleChange.role === "teacher"
+              ? "Teachers can publish mock tests and revision sheets and see their classes' results."
+              : "Students can only take tests and see their own results."}
+          </p>
+        </ConfirmDialog>
+      )}
+
+      {confirmModal && (
+        <ConfirmDialog
+          tone={confirmModal.action === "delete_user" ? "danger" : "primary"}
+          title={confirmModal.action === "reset_progress" ? "Reset this student's progress?" : "Delete this account permanently?"}
+          confirmLabel={confirmModal.action === "reset_progress" ? "Reset progress" : "Delete account"}
+          busyLabel="Working..."
+          busy={busyId === confirmModal.user.id}
+          onCancel={() => setConfirmModal(null)}
+          onConfirm={() => void executeConfirmAction()}
+        >
+          {confirmModal.action === "reset_progress" ? (
+            <p>
+              Clears all submitted mock tests, saved in-progress tests and Question of the Day history for{" "}
+              <strong>{confirmModal.user.full_name}</strong> ({confirmModal.user.email}). Their account stays active.
             </p>
-            <div className="adm-modal-actions adm-modal-actions--center">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setConfirmModal(null)}
-                disabled={busyId === confirmModal.user.id}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void executeConfirmAction()}
-                disabled={busyId === confirmModal.user.id}
-                style={{
-                  background:
-                    confirmModal.action === "delete_user"
-                      ? "var(--orange)"
-                      : undefined,
-                }}
-              >
-                {busyId === confirmModal.user.id
-                  ? "Working..."
-                  : confirmModal.action === "reset_progress"
-                  ? "Confirm Reset Progress"
-                  : "Confirm Delete User"}
-              </button>
-            </div>
-          </div>
-        </div>
+          ) : (
+            <p>
+              Permanently removes <strong>{confirmModal.user.full_name}</strong> ({confirmModal.user.email}) and their
+              sign-in. This cannot be undone.
+            </p>
+          )}
+        </ConfirmDialog>
       )}
     </div>
   );

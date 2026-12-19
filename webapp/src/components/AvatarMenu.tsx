@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { AppRole } from "@/lib/types";
 import { THEME_CHANGE_EVENT, applyTheme, resolveTheme } from "@/lib/theme";
 
@@ -11,17 +12,21 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
     { href: "/student/results", label: "My results" },
   ],
   teacher: [
-    { href: "/proffesor/dashboard", label: "Teacher dashboard" },
+    { href: "/teacher/dashboard", label: "Teacher dashboard" },
   ],
   admin: [
-    { href: "/CVBKadmin", label: "Admin Dashboard" },
-    { href: "/CVBKadmin/users", label: "Admin: Users & Roles" },
-    { href: "/CVBKadmin/curriculum", label: "Admin: Curriculum" },
-    { href: "/CVBKadmin/storage", label: "Admin: Storage Hub" },
-    { href: "/proffesor", label: "Teacher View" },
-    { href: "/student/dashboard", label: "Student View" },
+    { href: "/CVBKadmin/users", label: "Users & roles" },
+    { href: "/CVBKadmin/curriculum", label: "Curriculum" },
+    { href: "/CVBKadmin/storage", label: "Storage hub" },
   ],
 };
+
+/* Admins can look at the app as each role. These used to be big buttons in the header; they live here now. */
+const views = [
+  { href: "/CVBKadmin", label: "Admin panel", match: "/CVBKadmin" },
+  { href: "/teacher", label: "Teacher view", match: "/teacher" },
+  { href: "/student/dashboard", label: "Student view", match: "/student" },
+];
 
 /* Opens on hover, and on click or keyboard for touch screens. Closes on Escape or a click outside. */
 export default function AvatarMenu({
@@ -36,6 +41,7 @@ export default function AvatarMenu({
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  const pathname = usePathname() ?? "";
   const [light, setLight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -76,8 +82,8 @@ export default function AvatarMenu({
     };
   }, [open]);
 
-  const menuLinks =
-    admin && role !== "admin" ? items.admin : items[role] ?? items.student;
+  const isAdmin = role === "admin" || Boolean(admin);
+  const menuLinks = isAdmin ? items.admin : items[role] ?? items.student;
 
   return (
     <div
@@ -104,6 +110,27 @@ export default function AvatarMenu({
               {admin ? "admin" : role}
             </span>
           </div>
+          {isAdmin && (
+            <div className="menu-group" role="group" aria-label="Switch view">
+              <span className="menu-group-label">Switch view</span>
+              {views.map((v) => {
+                const here = pathname.startsWith(v.match);
+                return (
+                  <Link
+                    key={v.href}
+                    href={v.href}
+                    role="menuitem"
+                    aria-current={here ? "page" : undefined}
+                    className={here ? "is-here" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {v.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          {isAdmin && <span className="menu-group-label">Admin</span>}
           {menuLinks.map((i) => (
             <Link
               key={i.href}
@@ -114,6 +141,7 @@ export default function AvatarMenu({
               {i.label}
             </Link>
           ))}
+          <div className="menu-sep" aria-hidden="true" />
           <button type="button" role="menuitem" onClick={changeTheme}>
             Theme: {light ? "Light" : "Dark"} (switch to {light ? "dark" : "light"})
           </button>

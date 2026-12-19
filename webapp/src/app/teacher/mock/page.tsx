@@ -24,6 +24,7 @@ import {
 } from "@/lib/mocks";
 import type { Test } from "@/lib/types";
 import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import ScanAnswerDialog, { type AnswerAskItem, type GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
 
 type DraftQuestion = {
@@ -68,7 +69,7 @@ export default function MockUploadPage() {
   const { sel } = useClassChoice();
   const teacherSubject = useTeacherSubject();
   const pathname = usePathname() ?? "";
-  const basePrefix = "/proffesor";
+  const basePrefix = "/teacher";
 
   // Class level: strictly Class 10 or Class 12 (no section option — given to all students of the class)
   const [classLevel, setClassLevel] = useState<10 | 12>(() =>
@@ -129,8 +130,56 @@ export default function MockUploadPage() {
     makeDraftQuestion("mcq", "linear-equations"),
   ]);
 
+  // ---- Draft autosave: a refresh or a closed tab must not lose a half-built paper ----
+  const draftKey = `boardprep.mockDraft.v1:${session.userId}`;
+  const draftLoaded = useRef(false);
+  const [restoredAt, setRestoredAt] = useState<number | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      const d = raw ? JSON.parse(raw) : null;
+      if (d && Array.isArray(d.questions) && d.questions.length > 0) {
+        const hasWork = Boolean(d.title?.trim()) || d.questions.some((q: DraftQuestion) => q.text?.trim());
+        if (hasWork) {
+          if (d.classLevel === 10 || d.classLevel === 12) setClassLevel(d.classLevel);
+          if (typeof d.subjectId === "string") setSubjectId(d.subjectId);
+          if (typeof d.chapterId === "string") setChapterId(d.chapterId);
+          if (typeof d.title === "string") setTitle(d.title);
+          if (Number.isFinite(d.durationMinutes)) setDurationMinutes(d.durationMinutes);
+          setQuestions(d.questions.slice(0, MAX_MOCK_QUESTIONS));
+          setRestoredAt(Number(d.savedAt) || Date.now());
+        }
+      }
+    } catch {
+      /* a broken draft is ignored */
+    }
+    draftLoaded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey]);
+
+  function clearDraft() {
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {
+      /* storage unavailable */
+    }
+    setRestoredAt(null);
+  }
+
+  function startFresh() {
+    clearDraft();
+    setTitle("");
+    setDurationMinutes(15);
+    setQuestions([makeDraftQuestion("mcq", chapterId)]);
+    setError(null);
+    setErrorUid(null);
+  }
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The question the last publish error is about, so it can be highlighted. */
+  const [errorUid, setErrorUid] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [lastCreatedTest, setLastCreatedTest] = useState<Test | null>(null);
 
@@ -159,6 +208,24 @@ export default function MockUploadPage() {
   useEffect(() => {
     void loadMocks();
   }, []);
+
+  useEffect(() => {
+    if (!draftLoaded.current) return;
+    const t = window.setTimeout(() => {
+      try {
+        const empty = !title.trim() && questions.every((q) => !q.text.trim());
+        if (empty) localStorage.removeItem(draftKey);
+        else
+          localStorage.setItem(
+            draftKey,
+            JSON.stringify({ classLevel, subjectId, chapterId, title, durationMinutes, questions, savedAt: Date.now() })
+          );
+      } catch {
+        /* storage full or blocked: autosave is best effort */
+      }
+    }, 500);
+    return () => window.clearTimeout(t);
+  }, [draftKey, classLevel, subjectId, chapterId, title, durationMinutes, questions]);
 
   // AI drafting: the teacher uploads photos or a PDF, the AI writes DRAFT questions, the teacher edits and publishes as usual.
   const aiInput = useRef<HTMLInputElement>(null);
@@ -256,6 +323,7 @@ export default function MockUploadPage() {
   const subjectiveCount = questions.filter((q) => q.type === "short-answer").length;
 
   function updateQuestion(idx: number, patch: Partial<DraftQuestion>) {
+    if (errorUid && questions[idx]?.uid === errorUid) setErrorUid(null);
     setQuestions((prev) =>
       prev.map((q, i) => (i === idx ? withAnswerState({ ...q, ...patch }) : q))
     );
@@ -357,14 +425,27 @@ export default function MockUploadPage() {
     setDurationMinutes(clamped);
   }
 
+  /** Shows a publish error and takes the teacher straight to the field it is about. */
+  function failAt(message: string, fieldId: string, uid: string | null = null) {
+    setError(message);
+    setErrorUid(uid);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(fieldId);
+      if (!el) return;
+      el.scrollIntoView({ block: "center", behavior: "smooth" });
+      (el as HTMLElement).focus({ preventScroll: true });
+    });
+  }
+
   async function handlePublish(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setErrorUid(null);
     setSuccessMsg(null);
 
     const trimmedTitle = title.trim();
     if (trimmedTitle.length < 2) {
-      setError("Please enter a title for the mock test.");
+      failAt("Give the mock test a title.", "mock-title");
       return;
     }
 
@@ -372,9 +453,7 @@ export default function MockUploadPage() {
       durationMinutes < MIN_MOCK_DURATION_MINUTES ||
       durationMinutes > MAX_MOCK_DURATION_MINUTES
     ) {
-      setError(
-        `Time allowed must be between ${MIN_MOCK_DURATION_MINUTES} and ${MAX_MOCK_DURATION_MINUTES} minutes.`
-      );
+      failAt(`Time allowed must be between ${MIN_MOCK_DURATION_MINUTES} and ${MAX_MOCK_DURATION_MINUTES} minutes.`, "mock-duration");
       return;
     }
 
@@ -392,7 +471,7 @@ export default function MockUploadPage() {
       const q = questions[i];
       const num = i + 1;
       if (!q.text.trim()) {
-        setError(`Question ${num}: Please enter the question text.`);
+        failAt(`Question ${num}: type the question.`, `q-text-${q.uid}`, q.uid);
         return;
       }
       if (q.type === "mcq") {
@@ -400,34 +479,35 @@ export default function MockUploadPage() {
           q.options.length < MIN_MCQ_OPTIONS ||
           q.options.length > MAX_MCQ_OPTIONS
         ) {
-          setError(
-            `Question ${num} (MCQ): Must have between ${MIN_MCQ_OPTIONS} and ${MAX_MCQ_OPTIONS} options.`
-          );
+          failAt(`Question ${num}: an MCQ needs ${MIN_MCQ_OPTIONS} to ${MAX_MCQ_OPTIONS} options.`, `q-${q.uid}`, q.uid);
           return;
         }
-        if (q.options.some((o) => !o.trim())) {
-          setError(`Question ${num} (MCQ): Please fill in all ${q.options.length} options.`);
+        const emptyOpt = q.options.findIndex((o) => !o.trim());
+        if (emptyOpt >= 0) {
+          failAt(`Question ${num}: option ${String.fromCharCode(65 + emptyOpt)} is empty.`, `opt-input-${q.uid}-${emptyOpt}`, q.uid);
           return;
         }
         if (
           q.correctOptionIndex < 0 ||
           q.correctOptionIndex >= q.options.length
         ) {
-          setError(
+          failAt(
             q.needsAnswer
-              ? `Question ${num} (MCQ): the scanned paper had no answer marked. Choose the correct option.`
-              : `Question ${num} (MCQ): Please select the correct option.`
+              ? `Question ${num}: the scanned paper had no answer marked. Tick the correct option.`
+              : `Question ${num}: tick the correct option.`,
+            `q-${q.uid}`,
+            q.uid
           );
           return;
         }
       } else {
         if (!q.sampleAnswer.trim()) {
-          if (q.needsAnswer) {
-            setError(`Question ${num} (Subjective): the scanned paper had no answer. Type the model answer.`);
-            return;
-          }
-          setError(
-            `Question ${num} (Subjective): Please type the correct answer so AI can evaluate student responses.`
+          failAt(
+            q.needsAnswer
+              ? `Question ${num}: the scanned paper had no answer. Type the model answer.`
+              : `Question ${num}: type the model answer so the AI can mark students against it.`,
+            `q-ans-${q.uid}`,
+            q.uid
           );
           return;
         }
@@ -460,6 +540,7 @@ export default function MockUploadPage() {
       );
       setTitle("");
       setQuestions([makeDraftQuestion("mcq", chapterId)]);
+      clearDraft();
       await loadMocks();
     } catch (err: any) {
       setError(err?.message || "Could not upload mock test. Please check your inputs.");
@@ -501,26 +582,44 @@ export default function MockUploadPage() {
       </div>
 
       {/* Upload Mock Test for Students */}
-      <section className="card tinted a-blue has-doodle tch-block">
+      <section className="card tinted a-blue has-doodle tch-block mock-form-card">
         <CardDoodle name="clip" />
         <div className="tch-block-head">
           <span className="offer-ico">
             <Icon name="upload" size={22} />
           </span>
           <div>
-            <h2>Upload Mock Test for Students</h2>
+            <h2>New mock test</h2>
             <p className="muted tch-lead">
-              Create a timed mock paper with MCQ and AI-evaluated subjective questions for{" "}
-              <strong>all students of Class {classLevel}</strong> (no section filter).
+              A timed paper of MCQ and AI-marked subjective questions for <strong>every student in Class {classLevel}</strong>.
             </p>
           </div>
         </div>
 
         <form onSubmit={handlePublish} className="stack" style={{ gap: "1.1rem" }}>
+          {restoredAt && (
+            <div className="draft-note" role="status">
+              <span>
+                <strong>We restored your unsaved draft</strong>{" "}
+                <span className="muted">
+                  from{" "}
+                  {new Date(restoredAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}.
+                </span>
+              </span>
+              <span className="row" style={{ gap: "0.4rem" }}>
+                <button type="button" className="btn btn-ghost" onClick={() => setRestoredAt(null)}>
+                  Keep it
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={startFresh}>
+                  Start fresh
+                </button>
+              </span>
+            </div>
+          )}
           {/* 1. Class Selection (No Section Option) */}
           <div className="tch-slot">
             <label className="tch-label" style={{ marginTop: 0 }}>
-              1. Select Class (Assigned to all students of the class — no section option)
+              1. Class
             </label>
             <div
               className="row"
@@ -542,14 +641,14 @@ export default function MockUploadPage() {
               ))}
             </div>
             <small className="muted" style={{ display: "block", marginTop: "0.45rem" }}>
-              Every student in Class {classLevel} across all sections will receive this mock test.
+              Goes to all sections of Class {classLevel}.
             </small>
           </div>
 
           {/* 2. Subject, Chapter, Title, and Time (Max 30 mins) */}
           <div className="tch-slot">
             <label className="tch-label" style={{ marginTop: 0 }}>
-              2. Mock Test Details &amp; Time Limit (Max {MAX_MOCK_DURATION_MINUTES} mins)
+              2. Details
             </label>
 
             <div className="tch-up" style={{ marginTop: "0.4rem" }}>
@@ -573,7 +672,7 @@ export default function MockUploadPage() {
 
               <div>
                 <label className="tch-label" htmlFor="mock-chapter">
-                  Primary Chapter / Topic
+                  Chapter
                 </label>
                 <Select
                   id="mock-chapter"
@@ -593,7 +692,7 @@ export default function MockUploadPage() {
             <div className="tch-up" style={{ marginTop: "0.5rem" }}>
               <div>
                 <label className="tch-label" htmlFor="mock-title">
-                  Mock Test Title
+                  Title
                 </label>
                 <input
                   id="mock-title"
@@ -608,7 +707,7 @@ export default function MockUploadPage() {
 
               <div>
                 <label className="tch-label" htmlFor="mock-duration">
-                  Time Allowed: <strong>{durationMinutes} mins</strong> (Min {MIN_MOCK_DURATION_MINUTES}, Max {MAX_MOCK_DURATION_MINUTES} mins)
+                  Time: <strong>{durationMinutes} min</strong> <span className="muted">(up to {MAX_MOCK_DURATION_MINUTES})</span>
                 </label>
                 <div style={{ display: "flex", gap: "0.65rem", alignItems: "center", flexWrap: "wrap", width: "100%" }}>
                   <input
@@ -729,10 +828,10 @@ export default function MockUploadPage() {
             <div className="tch-item-top" style={{ padding: "0 0.2rem" }}>
               <div>
                 <strong style={{ fontSize: "1.05rem" }}>
-                  3. Questions ({questions.length} of {MAX_MOCK_QUESTIONS} max)
+                  3. Questions
                 </strong>
                 <p className="muted" style={{ margin: "0.15rem 0 0", fontSize: "0.86rem" }}>
-                  Add MCQ (2–4 options) or Subjective questions (with reference answer for AI evaluation).
+                  Up to {MAX_MOCK_QUESTIONS}. Each MCQ has 2 to 4 options.
                 </p>
               </div>
               <div className="row" style={{ gap: "0.45rem", flexWrap: "wrap" }}>
@@ -780,13 +879,18 @@ export default function MockUploadPage() {
               return (
                 <fieldset
                   key={q.uid}
-                  className={`tch-slot ${ready ? "ready" : ""}`}
+                  id={`q-${q.uid}`}
+                  tabIndex={-1}
+                  className={`tch-slot ${ready ? "ready" : ""}${errorUid === q.uid ? " has-error" : ""}`}
                   style={{ position: "relative" }}
                 >
+                  {errorUid === q.uid && error && (
+                    <p className="q-error" role="alert">{error}</p>
+                  )}
                   <legend>
                     <span>Question {qIdx + 1}</span>
                     <span className={`tch-tag ${isMcq ? "low" : "ok"}`}>
-                      {isMcq ? "MCQ" : "Subjective · AI Graded"}
+                      {isMcq ? "MCQ" : "Subjective"}
                     </span>
                     {ready && <span className="tch-tag ok">Ready</span>}
                     {q.needsAnswer && <span className="tch-tag need">Answer needed</span>}
@@ -882,8 +986,8 @@ export default function MockUploadPage() {
                     rows={2}
                     placeholder={
                       isMcq
-                        ? "Type the multiple-choice question here..."
-                        : "Type the subjective question here..."
+                        ? "Type the question"
+                        : "Type the question"
                     }
                     value={q.text}
                     onChange={(e) => updateQuestion(qIdx, { text: e.target.value })}
@@ -892,139 +996,57 @@ export default function MockUploadPage() {
                   {/* MCQ Options Builder (Min 2, Max 4) */}
                   {isMcq ? (
                     <div style={{ marginTop: "0.65rem" }}>
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "0.5rem", flexWrap: "wrap", gap: "0.4rem", width: "100%" }}>
-                        <span className="tch-label" style={{ margin: 0, flex: "1 1 200px" }}>
-                          Options ({q.options.length} of {MAX_MCQ_OPTIONS} · min {MIN_MCQ_OPTIONS}, max{" "}
-                          {MAX_MCQ_OPTIONS}) — Select radio button for correct answer
+                      <div className="mcq-head">
+                        <span className="tch-label" style={{ margin: 0 }}>
+                          Options <span className="muted">· tick the correct one</span>
                         </span>
-                        <button
-                          type="button"
-                          className="btn btn-ghost"
-                          style={{ minHeight: "32px", padding: "0.2rem 0.75rem", fontSize: "0.82rem", whiteSpace: "nowrap", flex: "none" }}
-                          disabled={q.options.length >= MAX_MCQ_OPTIONS}
-                          onClick={() => addOption(qIdx)}
-                        >
-                          {q.options.length >= MAX_MCQ_OPTIONS
-                            ? `Max ${MAX_MCQ_OPTIONS} options`
-                            : "+ Add option"}
-                        </button>
+                        {q.options.length < MAX_MCQ_OPTIONS && (
+                          <button type="button" className="btn btn-ghost mcq-add" onClick={() => addOption(qIdx)}>
+                            + Add option
+                          </button>
+                        )}
                       </div>
 
-                      <div className="stack" style={{ gap: "0.65rem" }}>
+                      <div className="mcq-opts" role="radiogroup" aria-label={`Correct option for question ${qIdx + 1}`}>
                         {q.options.map((opt, optIdx) => {
                           const letter = String.fromCharCode(65 + optIdx);
                           const isCorrect = q.correctOptionIndex === optIdx;
                           return (
-                            <div
-                              key={optIdx}
-                              className="tch-mcq-opt-row"
-                              style={{
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "0.5rem",
-                                padding: "0.85rem",
-                                borderRadius: "12px",
-                                border: "1px solid var(--line)",
-                                background: "color-mix(in srgb, var(--surface) 65%, transparent)",
-                                width: "100%",
-                                boxSizing: "border-box",
-                              }}
-                            >
-                              {/* LINE 1: Option selector & remove button */}
-                              <div
-                                className="tch-mcq-opt-header"
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "space-between",
-                                  gap: "0.5rem",
-                                  width: "100%",
-                                }}
-                              >
-                                <label
-                                  className="tch-mcq-opt-label"
-                                  style={{
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: "0.45rem",
-                                    cursor: "pointer",
-                                    userSelect: "none",
-                                    fontWeight: 700,
-                                    fontSize: "0.95rem",
-                                    color: isCorrect ? "var(--emerald)" : "var(--ink)",
-                                  }}
-                                >
-                                  <input
-                                    type="radio"
-                                    name={`correct-${q.uid}`}
-                                    checked={isCorrect}
-                                    onChange={() =>
-                                      updateQuestion(qIdx, { correctOptionIndex: optIdx })
-                                    }
-                                    style={{ width: "18px", height: "18px", accentColor: "var(--yellow)", cursor: "pointer" }}
-                                  />
-                                  <span>Option {letter}</span>
-                                  {isCorrect && (
-                                    <span className="tch-tag ok" style={{ fontSize: "0.7rem", padding: "1px 7px", marginLeft: "0.2rem" }}>
-                                      Correct Answer
-                                    </span>
-                                  )}
-                                </label>
-
-                                <button
-                                  type="button"
-                                  className="btn btn-ghost tch-mcq-opt-remove"
-                                  style={{
-                                    minHeight: "32px",
-                                    padding: "0.2rem 0.65rem",
-                                    fontSize: "0.82rem",
-                                    color: "var(--copper)",
-                                  }}
-                                  disabled={q.options.length <= MIN_MCQ_OPTIONS}
-                                  onClick={() => removeOption(qIdx, optIdx)}
-                                  title={
-                                    q.options.length <= MIN_MCQ_OPTIONS
-                                      ? `Minimum ${MIN_MCQ_OPTIONS} options required`
-                                      : `Remove Option ${letter}`
-                                  }
-                                >
-                                  Remove
-                                </button>
-                              </div>
-
-                              {/* LINE 2: FULL-WIDTH TEXT INPUT (THE PLACEHOLDER ON THE NEXT LINE) */}
-                              <div style={{ width: "100%", marginTop: "0.25rem" }}>
-                                <label
-                                  htmlFor={`opt-input-${q.uid}-${optIdx}`}
-                                  style={{
-                                    display: "block",
-                                    fontSize: "0.78rem",
-                                    fontWeight: 700,
-                                    color: "var(--ink-muted)",
-                                    marginBottom: "0.3rem",
-                                  }}
-                                >
-                                  Option {letter} Text / Answer:
-                                </label>
+                            <div key={optIdx} className={`mcq-row${isCorrect ? " is-correct" : ""}`}>
+                              <label className="mcq-pick" title={`Mark ${letter} as the correct answer`}>
                                 <input
-                                  id={`opt-input-${q.uid}-${optIdx}`}
-                                  type="text"
-                                  className="tch-input tch-mcq-opt-input"
-                                  style={{
-                                    width: "100%",
-                                    display: "block",
-                                    boxSizing: "border-box",
-                                    padding: "0.65rem 0.85rem",
-                                    fontSize: "0.95rem",
-                                    borderRadius: "10px",
-                                  }}
-                                  placeholder={`Type Option ${letter}${isCorrect ? " (Correct Answer)" : ""} text here...`}
-                                  value={opt}
-                                  onChange={(e) =>
-                                    updateOptionText(qIdx, optIdx, e.target.value)
-                                  }
+                                  type="radio"
+                                  name={`correct-${q.uid}`}
+                                  checked={isCorrect}
+                                  onChange={() => updateQuestion(qIdx, { correctOptionIndex: optIdx })}
+                                  aria-label={`${letter} is the correct answer`}
                                 />
-                              </div>
+                                <span className="mcq-letter">{letter}</span>
+                              </label>
+                              <input
+                                id={`opt-input-${q.uid}-${optIdx}`}
+                                type="text"
+                                className="tch-input mcq-text"
+                                aria-label={`Option ${letter}`}
+                                placeholder={`Option ${letter}`}
+                                value={opt}
+                                onChange={(e) => updateOptionText(qIdx, optIdx, e.target.value)}
+                              />
+                              {isCorrect && <span className="mcq-correct">Correct</span>}
+                              <button
+                                type="button"
+                                className="mcq-remove"
+                                disabled={q.options.length <= MIN_MCQ_OPTIONS}
+                                onClick={() => removeOption(qIdx, optIdx)}
+                                aria-label={`Remove option ${letter}`}
+                                title={
+                                  q.options.length <= MIN_MCQ_OPTIONS
+                                    ? `At least ${MIN_MCQ_OPTIONS} options are needed`
+                                    : `Remove option ${letter}`
+                                }
+                              >
+                                <Icon name="close" size={14} />
+                              </button>
                             </div>
                           );
                         })}
@@ -1054,20 +1076,20 @@ export default function MockUploadPage() {
                     /* Subjective Answer Input for AI Evaluation */
                     <div style={{ marginTop: "0.65rem" }}>
                       <label className="tch-label" htmlFor={`q-ans-${q.uid}`}>
-                        Teacher&apos;s Answer (Reference Answer for AI Grading)
+                        Model answer
                       </label>
                       <textarea
                         id={`q-ans-${q.uid}`}
                         className="tch-input"
                         rows={3}
-                        placeholder="Type the complete model answer here. When students submit their subjective answer, the AI will compare their response against your answer and award marks (0 to full marks) based on how much they got right."
+                        placeholder="The full answer you expect from a student"
                         value={q.sampleAnswer}
                         onChange={(e) =>
                           updateQuestion(qIdx, { sampleAnswer: e.target.value })
                         }
                       />
                       <small className="muted" style={{ display: "block", marginTop: "0.3rem" }}>
-                        AI Evaluation: Student responses are analyzed for conceptual accuracy against your answer above and awarded proportional marks out of {q.marks}.
+                        The AI marks each student&apos;s answer against this, out of {q.marks}.
                       </small>
                       {q.needsAnswer && (
                         <div className="scan-sug-inline">
@@ -1106,10 +1128,10 @@ export default function MockUploadPage() {
                 <strong>
                   {questions.length >= MAX_MOCK_QUESTIONS
                     ? `Maximum limit of ${MAX_MOCK_QUESTIONS} questions reached`
-                    : `Add another question (${questions.length} of ${MAX_MOCK_QUESTIONS} used)`}
+                    : `Add a question (${questions.length} of ${MAX_MOCK_QUESTIONS})`}
                 </strong>
                 <small>
-                  You can mix MCQ (2–4 options) and Subjective questions in the same mock test.
+                  Mix MCQ and subjective questions freely.
                 </small>
               </div>
               <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", width: "100%" }}>
@@ -1120,7 +1142,7 @@ export default function MockUploadPage() {
                   disabled={questions.length >= MAX_MOCK_QUESTIONS}
                   onClick={() => addQuestion("mcq")}
                 >
-                  + Add MCQ Question
+                  + MCQ
                 </button>
                 <button
                   type="button"
@@ -1129,7 +1151,7 @@ export default function MockUploadPage() {
                   disabled={questions.length >= MAX_MOCK_QUESTIONS}
                   onClick={() => addQuestion("short-answer")}
                 >
-                  + Add Subjective Question
+                  + Subjective
                 </button>
               </div>
             </div>
@@ -1156,12 +1178,14 @@ export default function MockUploadPage() {
             </div>
           )}
 
-          <div className="row-between" style={{ flexWrap: "wrap", gap: "0.75rem" }}>
-            <span className="muted" style={{ fontSize: "0.9rem" }}>
-              Target: <strong>All students of Class {classLevel}</strong> ·{" "}
-              <strong>{questions.length}</strong> question(s) ·{" "}
-              <strong>{totalMarks}</strong> marks ·{" "}
-              <strong>{durationMinutes}</strong> mins
+          <div className="mock-publish-bar">
+            <span className="mock-publish-sum">
+              <strong>Class {classLevel}</strong>
+              <span>{questions.length} question{questions.length === 1 ? "" : "s"}</span>
+              <span>{totalMarks} marks</span>
+              <span>{durationMinutes} min</span>
+              {needAnswerCount > 0 && <span className="mock-publish-warn">{needAnswerCount} need an answer</span>}
+              <span className="mock-publish-saved">Draft saved on this device</span>
             </span>
             <button
               type="submit"
@@ -1169,9 +1193,7 @@ export default function MockUploadPage() {
               style={{ marginTop: 0 }}
               disabled={submitting}
             >
-              {submitting
-                ? "Publishing Mock Test..."
-                : `Upload Mock Test for Class ${classLevel}`}
+              {submitting ? "Publishing..." : `Publish to Class ${classLevel}`}
             </button>
           </div>
         </form>
@@ -1232,93 +1254,27 @@ export default function MockUploadPage() {
       )}
 
       {deleteCandidate && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          style={{
-            position: "fixed",
-            inset: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.45)",
-            backdropFilter: "blur(2px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: "1rem",
+        <ConfirmDialog
+          tone="danger"
+          title="Delete this for everyone?"
+          confirmLabel="Delete"
+          busyLabel="Deleting..."
+          busy={deleting}
+          onCancel={() => setDeleteCandidate(null)}
+          onConfirm={async () => {
+            setDeleting(true);
+            try {
+              await handleDeleteMock(deleteCandidate.id);
+            } finally {
+              setDeleting(false);
+              setDeleteCandidate(null);
+            }
           }}
-          onClick={() => !deleting && setDeleteCandidate(null)}
         >
-          <div
-            className="card tinted a-copper"
-            style={{
-              maxWidth: "460px",
-              width: "100%",
-              backgroundColor: "var(--paper, #ffffff)",
-              borderRadius: "14px",
-              padding: "clamp(1rem, 4vw, 1.5rem)",
-              boxShadow: "0 10px 30px rgba(0, 0, 0, 0.25)",
-              border: "2px solid var(--copper, #dc2626)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "0.85rem" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <span className="offer-ico" style={{ color: "var(--copper, #dc2626)" }}>
-                  <Icon name="close" size={20} />
-                </span>
-                <h3 id="confirm-delete-title" style={{ margin: 0, fontSize: "1.2rem", color: "var(--ink, #1f2937)" }}>
-                  Confirm Delete
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                style={{ padding: "0.2rem 0.5rem", minHeight: "auto" }}
-                onClick={() => !deleting && setDeleteCandidate(null)}
-                aria-label="Close"
-              >
-                <Icon name="close" size={16} />
-              </button>
-            </div>
-
-            <p style={{ margin: "0 0 1.25rem", fontSize: "1rem", lineHeight: 1.5, color: "var(--ink, #1f2937)" }}>
-              Are you sure you want to delete <strong>{deleteCandidate.name}</strong>?
-            </p>
-
-            <div className="row" style={{ justifyContent: "flex-end", gap: "0.75rem", flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setDeleteCandidate(null)}
-                disabled={deleting}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{
-                  backgroundColor: "var(--copper, #dc2626)",
-                  borderColor: "var(--copper, #dc2626)",
-                  color: "#ffffff",
-                }}
-                disabled={deleting}
-                onClick={async () => {
-                  setDeleting(true);
-                  try {
-                    await handleDeleteMock(deleteCandidate.id);
-                  } finally {
-                    setDeleting(false);
-                    setDeleteCandidate(null);
-                  }
-                }}
-              >
-                {deleting ? "Deleting..." : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>
+            <strong>{deleteCandidate.name}</strong> will be removed for all students. This cannot be undone.
+          </p>
+        </ConfirmDialog>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
 import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type ChapterRecord = {
   id: string;
@@ -817,40 +818,17 @@ export default function AdminCurriculumPage() {
 
       {/* Delete Chapter Confirmation Modal */}
       {deleteTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="del-chap-title"
-          className="adm-modal"
+        <ConfirmDialog
+          tone="danger"
+          title={<>Delete the chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?</>}
+          confirmLabel="Delete chapter"
+          busyLabel="Deleting..."
+          busy={busyId === deleteTarget.id}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => void handleDeleteChapter(deleteTarget, false)}
         >
-          <div className="card tch-block adm-modal-card adm-modal-card--sm">
-            <h3 id="del-chap-title" style={{ marginTop: 0 }}>
-              Delete Chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?
-            </h3>
-            <p className="muted adm-item-copy">
-              The server will verify that no active mock tests or revision sheets
-              reference <code>{deleteTarget.id}</code> before deleting it.
-            </p>
-            <div className="adm-modal-actions adm-modal-actions--center" style={{ gap: "0.65rem" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void handleDeleteChapter(deleteTarget, false)}
-                disabled={busyId === deleteTarget.id}
-                style={{ background: "var(--orange)" }}
-              >
-                {busyId === deleteTarget.id ? "Deleting..." : "Safe Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>It is only deleted if no mock test or revision sheet still uses it.</p>
+        </ConfirmDialog>
       )}
     </div>
   );
