@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import "@/styles/landing.css";
-import AnimatedContent from "@/components/reactbits/AnimatedContent/AnimatedContent";
-import LandingFx from "@/components/landing/LandingFx";
-import LandingHeader from "@/components/landing/LandingHeader";
+import "@/styles/arc.css";
+import "@/styles/team.css";
+import TeamHeader from "@/components/landing/TeamHeader";
 import TeamMap from "@/components/landing/TeamMap";
+import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
 
 export const revalidate = 3600;
 
@@ -13,31 +13,56 @@ export const metadata: Metadata = {
   description: "The student-led team and mentor behind BoardPrep.",
 };
 
+const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
+
 export default function TeamPage() {
   return (
-    <main className="land">
-      <LandingFx />
-      <LandingHeader active="team" />
+    <main className="arc tm-page">
+      <TeamHeader />
 
-      <section className="land-team page" aria-labelledby="team-h">
-        <div className="land-wrap">
-          <AnimatedContent distance={40}>
-            <h1 id="team-h" className="land-page-h">The people behind BoardPrep</h1>
-            <p className="land-intro">A student-led team with a mentor.</p>
-          </AnimatedContent>
-          <AnimatedContent distance={40} scale={0.98}>
-            <TeamMap />
-          </AnimatedContent>
-          <footer className="land-foot">
-            <span>
-              <Link href="/">Back to the idea</Link>
-            </span>
-            <span>
-              <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
-            </span>
-          </footer>
+      <TeamMap />
+
+      <footer className="arc-foot tm-foot">
+        <div className="arc-wrap arc-foot-in">
+          <div className="arc-foot-brand">
+            <b>BoardPrep</b>
+            <p>Board practice for Class 10 and Class 12.</p>
+          </div>
+          <nav aria-label="Footer">
+            <div>
+              <h4>Product</h4>
+              <Link href="/#features">Features</Link>
+              <Link href="/#how">How it works</Link>
+            </div>
+            <div>
+              <h4>School</h4>
+              <Link href="/#school">Our school</Link>
+              <Link href="/team">Team</Link>
+            </div>
+            <div>
+              <h4>Legal</h4>
+              <Link href="/terms">Terms</Link>
+              <Link href="/privacy">Privacy</Link>
+            </div>
+            <div>
+              <h4>Account</h4>
+              <Link href="/login">Log in</Link>
+            </div>
+          </nav>
         </div>
-      </section>
+        <div className="arc-wrap tm-foot-bottom">
+          <span>
+            <Link href="/">Back to the idea</Link> · © 2026 BoardPrep. Built at {SCHOOL}.
+          </span>
+          <span className="tm-foot-links">
+            <Link href="/terms">Terms</Link>
+            <span aria-hidden="true">·</span>
+            <Link href="/privacy">Privacy</Link>
+          </span>
+        </div>
+      </footer>
+
+      <LandingThemeToggle />
     </main>
   );
 }

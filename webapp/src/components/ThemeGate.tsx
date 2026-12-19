@@ -10,18 +10,24 @@ import { usePathname } from "next/navigation";
  * right when moving between pages without a reload.
  */
 export const isPublicPath = (p: string) =>
-  ["/login", "/verify-otp", "/team", "/terms", "/privacy"].some((x) => p === x || p.startsWith(`${x}/`));
+  ["/login", "/verify-otp", "/terms", "/privacy"].some((x) => p === x || p.startsWith(`${x}/`));
+
+export const isTeamPath = (p: string) => p === "/team" || p.startsWith("/team/");
 
 export default function ThemeGate() {
   const path = usePathname() ?? "/";
   useEffect(() => {
-    let dark = false;
+    let saved: string | null = null;
     try {
-      dark = localStorage.getItem("boardprep.theme") === "dark";
+      saved = localStorage.getItem("boardprep.theme");
     } catch {
       /* no saved choice */
     }
-    document.documentElement.dataset.theme = !isPublicPath(path) && dark ? "dark" : "light";
+    if (isTeamPath(path)) {
+      document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
+    } else {
+      document.documentElement.dataset.theme = !isPublicPath(path) && saved === "dark" ? "dark" : "light";
+    }
   }, [path]);
   return null;
 }

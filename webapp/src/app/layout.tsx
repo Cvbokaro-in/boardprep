@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="boardprep-theme"
           dangerouslySetInnerHTML={{
             __html:
-              "try{var P=location.pathname,pub=/^\\/(login|verify-otp|team|terms|privacy)(\\/|$)/.test(P),saved=localStorage.getItem('boardprep.theme');document.documentElement.dataset.theme=pub||saved!=='dark'?'light':'dark';var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
+              "try{var P=location.pathname,pub=/^\\/(login|verify-otp|terms|privacy)(\\/|$)/.test(P),isTeam=/^\\/team(\\/|$)/.test(P),saved=localStorage.getItem('boardprep.theme');document.documentElement.dataset.theme=isTeam?(saved==='light'?'light':'dark'):(pub||saved!=='dark'?'light':'dark');var n=navigator,c=n.connection||{},v=localStorage.getItem('boardprep.lite'),low=c.saveData||(!n.brave&&((n.deviceMemory&&n.deviceMemory<=4)||(n.hardwareConcurrency&&n.hardwareConcurrency<=2)));if(v==='1'||(v!=='0'&&low))document.documentElement.dataset.lite='1'}catch(e){}",
           }}
         />
         <script
