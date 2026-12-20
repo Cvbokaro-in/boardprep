@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
+import MathText from "@/components/MathText";
 import { subjectById, testMarks } from "@/data/contentMeta";
 import { saveAttempt } from "@/lib/store";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/progress";
@@ -430,7 +431,7 @@ export default function TestRunner({ test }: { test: Test }) {
               {q.marks} {q.marks === 1 ? "mark" : "marks"}
             </strong>
           </div>
-          <p style={{ fontSize: "1.1rem", fontWeight: 500 }}>{q.text}</p>
+          <p style={{ fontSize: "1.1rem", fontWeight: 500 }}><MathText text={q.text} /></p>
           {q.type === "mcq" && q.options && q.options.length > 0 && (
             <div className="stack" style={{ gap: "0.5rem", marginTop: "1rem" }}>
               {q.options.map((opt: string, optIdx: number) => (
@@ -442,7 +443,7 @@ export default function TestRunner({ test }: { test: Test }) {
                     checked={answers[q.id] === String(optIdx)}
                     onChange={() => setAnswers({ ...answers, [q.id]: String(optIdx) })}
                   />
-                  <span>{opt}</span>
+                  <span><MathText text={opt} /></span>
                 </label>
               ))}
             </div>

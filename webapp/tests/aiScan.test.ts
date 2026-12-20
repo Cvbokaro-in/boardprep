@@ -50,3 +50,46 @@ test("scan: caps at max but counts everything found, and passes the problem thro
   assert.equal(r.found, 20);
   assert.equal(sanitizeScanned({ questions: [], problem: "Too blurry." }, 15).problem, "Too blurry.");
 });
+
+const mcq = (over: object) => ({ number: "4", type: "mcq", text: "Find the value of it", options: ["(a) 21", "(b) 25", "(c) 29", "(d) 17"], answerFound: true, ...over });
+
+test("scan: the printed answer key beats a misread position, and the teacher is told", () => {
+  const r = sanitizeScanned({ answerKey: [{ number: "Q4", answer: "(a)" }], questions: [mcq({ answerAsPrinted: "(a)", correctOptionIndex: 2, suggestedOptionIndex: 0 })] }, 15);
+  assert.equal(r.questions[0].correctOptionIndex, 0);
+  assert.ok(r.questions[0].answerDoubt);
+  assert.deepEqual(r.questions[0].options, ["21", "25", "29", "17"]);
+});
+
+test("scan: a key that the AI's own working disagrees with is kept but flagged", () => {
+  const q = sanitizeScanned({ questions: [mcq({ answerAsPrinted: "B.", correctOptionIndex: 1, suggestedOptionIndex: 0 })] }, 15).questions[0];
+  assert.equal(q.correctOptionIndex, 1);
+  assert.match(q.answerDoubt ?? "", /paper says B.*works it out as A/);
+  assert.equal(q.suggestedOptionIndex, 0);
+});
+
+test("scan: a key is not used when question numbers repeat, or when the answer is a value and not a label", () => {
+  const twice = sanitizeScanned({ answerKey: [{ number: "4", answer: "(a)" }], questions: [mcq({ answerFound: false }), mcq({ answerFound: false })] }, 15);
+  assert.deepEqual(twice.questions.map((q) => q.correctOptionIndex), [-1, -1]);
+  const value = sanitizeScanned({ questions: [mcq({ answerAsPrinted: "3", correctOptionIndex: 1 })] }, 15).questions[0];
+  assert.equal(value.correctOptionIndex, 1);
+  assert.equal(value.answerDoubt, undefined);
+});
+
+test("scan: a correct option beyond the fourth is asked for, never moved to another option", () => {
+  const q = sanitizeScanned({ questions: [mcq({ options: ["p", "q", "r", "s", "t"], correctOptionIndex: 4 })] }, 15).questions[0];
+  assert.equal(q.options.length, 4);
+  assert.equal(q.correctOptionIndex, -1);
+  assert.equal(q.answerMissing, true);
+});
+
+test("scan: 'only MCQ' is applied before the limit, so later MCQs are not lost", () => {
+  const list = [...Array.from({ length: 5 }, (_, i) => ({ type: "short-answer", text: `Explain part ${i}` })), mcq({})];
+  const r = sanitizeScanned({ questions: list }, 2, "mcq");
+  assert.equal(r.questions.length, 1);
+  assert.equal(r.found, 1);
+});
+
+test("scan: pages that may be turned are reported, upright ones are not", () => {
+  const pages = [{ file: 1, topOfTextPoints: "up" }, { file: 2, topOfTextPoints: "down" }, { file: "x", topOfTextPoints: "left" }];
+  assert.deepEqual(sanitizeScanned({ pages, questions: [] }, 15).notUpright, [2]);
+});

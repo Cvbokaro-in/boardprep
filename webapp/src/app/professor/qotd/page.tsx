@@ -1,5 +1,6 @@
 "use client";
 
+import MathText from "@/components/MathText";
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
@@ -438,7 +439,7 @@ export default function QotdPage() {
                 </div>
 
                 <div style={{ fontSize: "1.05rem", fontWeight: 600, color: "var(--ink)", lineHeight: 1.4, marginBottom: "0.75rem" }}>
-                  {q.question_text}
+                  <MathText text={q.question_text ?? ""} />
                 </div>
 
                 {hasOptions && (
@@ -462,7 +463,7 @@ export default function QotdPage() {
                           <span style={{ fontWeight: 800, color: isCorrect ? "var(--sage)" : "var(--ink-muted)" }}>
                             {String.fromCharCode(65 + i)}.
                           </span>
-                          <span>{opt}</span>
+                          <span><MathText text={opt} /></span>
                           {isCorrect && (
                             <span style={{ marginLeft: "auto", fontSize: "0.75rem", fontWeight: 800, color: "var(--sage)" }}>
                               ✓ Correct
@@ -477,12 +478,12 @@ export default function QotdPage() {
                 <div style={{ padding: "0.65rem 0.85rem", borderRadius: "10px", background: "color-mix(in srgb, var(--bg) 40%, transparent)", fontSize: "0.85rem", marginTop: "0.5rem" }}>
                   <div style={{ display: "flex", gap: "0.4rem", alignItems: "baseline", marginBottom: "0.25rem" }}>
                     <strong style={{ color: "var(--ink-soft)" }}>Correct Answer:</strong>
-                    <span style={{ color: "var(--ink)" }}>{q.correct_answer}</span>
+                    <span style={{ color: "var(--ink)" }}><MathText text={q.correct_answer ?? ""} /></span>
                   </div>
                   {q.explanation && (
                     <div style={{ display: "flex", gap: "0.4rem", alignItems: "baseline" }}>
                       <strong style={{ color: "var(--ink-soft)" }}>Explanation:</strong>
-                      <span className="muted">{q.explanation}</span>
+                      <span className="muted"><MathText text={q.explanation} /></span>
                     </div>
                   )}
                 </div>

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getSupabaseAdmin, HttpError, supabaseIsConfigured } from "../config/supabaseAdmin";
+import { comparableMath } from "../lib/mathText";
 import { serverCache } from "../lib/serverCache";
 import {
   chapterName as sampleChapterName,
@@ -48,8 +49,10 @@ const NEGATION_WORDS = new Set([
 ]);
 
 const normalise = (text: string) =>
-  text
+  comparableMath(text)
     .toLowerCase()
+    // "-3" must not count as "3" when it is the answer itself.
+    .replace(/(^|[=(,:]\s*)[-−]\s*(?=\d)/g, "$1 minus")
     .replace(/[^a-z0-9\s]/g, " ")
     .replace(/\s+/g, " ")
     .trim();
@@ -135,7 +138,7 @@ export function evaluateSubjectiveHeuristic(
   if (
     !negationMismatch &&
     expectedNorm.length > 0 &&
-    (studentNorm === expectedNorm || studentNorm.includes(expectedNorm))
+    ` ${studentNorm} `.includes(` ${expectedNorm} `) // whole words: "12" does not contain the answer "2"
   ) {
     return {
       earnedMarks: maxMarks,
@@ -170,7 +173,7 @@ export function evaluateSubjectiveHeuristic(
   let tokenRatio = 0;
   if (uniqueExpectedStems.length > 0) {
     const matchedStems = uniqueExpectedStems.filter(
-      (stem) => studentStems.has(stem) || studentNorm.includes(stem)
+      (stem) => studentStems.has(stem) || (!/^\d+$/.test(stem) && studentNorm.includes(stem)) // "12" does not cover "2"
     );
     tokenRatio = matchedStems.length / uniqueExpectedStems.length;
   }
@@ -302,8 +305,9 @@ export async function evaluateSubjectiveAnswerWithAI(params: {
       "2. Award full marks if the student's answer conveys the complete correct meaning/formula/concept, even if phrased in their own words.",
       "3. Award proportional partial marks (e.g. in steps of 0.5 or 0.25) if the student's answer is partially correct or covers some of the required points.",
       "4. Award 0 marks if the student's answer is completely wrong, contradictory, or unrelated.",
-      `5. ${UNTRUSTED_ANSWER_RULE}`,
-      "6. Respond ONLY with a valid JSON object matching this exact schema:",
+      "5. Maths may be written as LaTeX, with symbols, or typed plainly: x^2, x² and $x^{2}$ are the same, and so are 1/2, 0.5 and $\\frac{1}{2}$. Never take marks off for how maths is typed, only for wrong maths. In feedback write maths with plain symbols such as x² and √5.",
+      `6. ${UNTRUSTED_ANSWER_RULE}`,
+      "7. Respond ONLY with a valid JSON object matching this exact schema:",
       '{"earnedMarks": number, "accuracyPercent": number, "feedback": "string"}',
     ].join("\n");
 

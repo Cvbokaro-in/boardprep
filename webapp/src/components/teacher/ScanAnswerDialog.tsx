@@ -1,5 +1,8 @@
 "use client";
 
+import MathText from "@/components/MathText";
+import { MathInput } from "@/components/teacher/MathField";
+import { plainMath } from "@/lib/mathText";
 import { useEffect, useRef, useState } from "react";
 
 /*
@@ -91,7 +94,7 @@ export default function ScanAnswerDialog({
                   <span className="muted">{it.marks} mark{it.marks === 1 ? "" : "s"}</span>
                   {it.unclear && <span className="tch-tag mid">Check the wording</span>}
                 </div>
-                <p className="scan-ask-q">{it.text}</p>
+                <p className="scan-ask-q"><MathText text={it.text} /></p>
 
                 {it.type === "mcq" ? (
                   <div className="scan-ask-opts" role="radiogroup" aria-label={`Correct option for question ${it.num}`}>
@@ -103,24 +106,24 @@ export default function ScanAnswerDialog({
                           type="button"
                           role="radio"
                           aria-checked={on}
-                          aria-label={`${String.fromCharCode(65 + i)}: ${opt}`}
+                          aria-label={`${String.fromCharCode(65 + i)}: ${plainMath(opt)}`}
                           className={`scan-ask-opt${on ? " is-on" : ""}`}
                           onClick={() => set(it.uid, { correctOptionIndex: i })}
                         >
                           <b>{String.fromCharCode(65 + i)}</b>
-                          <span>{opt}</span>
+                          <span><MathText text={opt} /></span>
                         </button>
                       );
                     })}
                   </div>
                 ) : (
-                  <textarea
-                    className="tch-input"
+                  <MathInput
+                    id={`ask-ans-${it.uid}`}
                     rows={3}
-                    aria-label={`Model answer for question ${it.num}`}
+                    label={`Model answer for question ${it.num}`}
                     placeholder="Type the model answer. The AI marks students' answers against it."
                     value={a.sampleAnswer ?? ""}
-                    onChange={(e) => set(it.uid, { sampleAnswer: e.target.value })}
+                    onValue={(sampleAnswer) => set(it.uid, { sampleAnswer })}
                   />
                 )}
 
@@ -129,9 +132,13 @@ export default function ScanAnswerDialog({
                     <span>
                       AI suggests:{" "}
                       <b>
-                        {it.type === "mcq"
-                          ? `${String.fromCharCode(65 + (it.suggestedOptionIndex as number))}. ${it.options[it.suggestedOptionIndex as number]}`
-                          : it.suggestedAnswer}
+                        <MathText
+                          text={
+                            it.type === "mcq"
+                              ? `${String.fromCharCode(65 + (it.suggestedOptionIndex as number))}. ${it.options[it.suggestedOptionIndex as number]}`
+                              : it.suggestedAnswer ?? ""
+                          }
+                        />
                       </b>
                     </span>
                     <button
