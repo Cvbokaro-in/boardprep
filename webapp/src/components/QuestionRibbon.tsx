@@ -1,5 +1,6 @@
 "use client";
 
+import MathText from "@/components/MathText";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder";
@@ -407,7 +408,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
 
           {/* Question Text */}
           <p className="pop-q" style={{ whiteSpace: "pre-wrap" }}>
-            {currentQ.question_text}
+            <MathText text={currentQ.question_text ?? ""} />
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -481,7 +482,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       >
                         {letter}
                       </span>
-                      <span style={{ flex: "1 1 auto", minWidth: 0, wordBreak: "break-word" }}>{opt}</span>
+                      <span style={{ flex: "1 1 auto", minWidth: 0, wordBreak: "break-word" }}><MathText text={opt} /></span>
                       {isCorrectChoice && (
                         <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "#4ade80", flexShrink: 0 }}>✓ Correct</span>
                       )}
@@ -593,7 +594,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       <span>💡</span> Teacher's Explanation
                     </div>
                     <div style={{ color: "var(--cream)", whiteSpace: "pre-wrap" }}>
-                      {currentSaved.explanation}
+                      <MathText text={currentSaved.explanation} />
                     </div>
                   </div>
                 )}

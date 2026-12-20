@@ -8,7 +8,10 @@ import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
 import { useSession } from "@/components/session";
 import { apiCall, getAccessToken } from "@/lib/apiAuth";
-import { readAttachment } from "@/lib/tutor";
+import { packScanFiles, type ScanFile } from "@/lib/scanFiles";
+import MathText from "@/components/MathText";
+import { MathInput, MathKeys } from "@/components/teacher/MathField";
+import ScanFiles from "@/components/teacher/ScanFiles";
 import { useClassChoice, useTeacherSubject } from "@/components/teacher/teacher";
 import { subjects as allSubjects } from "@/data/contentMeta";
 import {
@@ -47,9 +50,19 @@ type DraftQuestion = {
   unclear?: boolean;
   suggestedOptionIndex?: number;
   suggestedAnswer?: string;
+  /** Why the answer on the scanned paper may be wrong. Cleared once the teacher confirms or changes it. */
+  answerDoubt?: string;
+  /** The question needs a figure students will not see: the figure in words. */
+  figure?: string;
 };
 
-type AiDrafted = Omit<DraftQuestion, "uid" | "chapterId" | "needsAnswer"> & { answerMissing?: boolean };
+type AiDrafted = Omit<DraftQuestion, "uid" | "chapterId" | "needsAnswer"> & { answerMissing?: boolean; number?: string };
+
+type AiResult = { questions: AiDrafted[]; found?: number; notUpright?: number[] };
+
+/** Tall enough to read a long question without scrolling inside a tiny box. */
+const rowsFor = (text: string, min: number) =>
+  Math.min(12, Math.max(min, text.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 70)), 0)));
 
 function makeDraftQuestion(
   type: "mcq" | "short-answer" = "mcq",
@@ -233,35 +246,26 @@ export default function MockUploadPage() {
   }, [draftKey, classLevel, subjectId, chapterId, title, durationMinutes, questions]);
 
   // AI drafting: the teacher uploads photos or a PDF, the AI writes DRAFT questions, the teacher edits and publishes as usual.
-  const aiInput = useRef<HTMLInputElement>(null);
-  const [aiFiles, setAiFiles] = useState<{ mimeType: string; data: string; name: string }[]>([]);
+  const [aiFiles, setAiFiles] = useState<ScanFile[]>([]);
   const [aiMode, setAiMode] = useState<"scan" | "generate">("scan");
   const [aiKind, setAiKind] = useState<"mixed" | "mcq" | "subjective">("mixed");
   const [askUids, setAskUids] = useState<string[] | null>(null);
   const [aiCount, setAiCount] = useState(10);
   const [aiNotes, setAiNotes] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
+  /** Read, but not added yet: some pages may be upside down, which garbles maths. The teacher looks and decides. */
+  const [held, setHeld] = useState<{ res: AiResult; pages: number[] } | null>(null);
   const [aiMsg, setAiMsg] = useState<string | null>(null);
-
-  async function pickAiFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = Array.from(e.target.files ?? []).slice(0, 3);
-    e.target.value = "";
-    if (picked.length === 0) return;
-    try {
-      setAiFiles(await Promise.all(picked.map(readAttachment)));
-      setAiMsg(null);
-    } catch (err) {
-      setAiMsg(err instanceof Error ? err.message : "Could not use that file.");
-    }
-  }
 
   async function draftWithAi() {
     if (aiBusy || aiFiles.length === 0) return;
     setAiBusy(true);
     setAiMsg(null);
+    setHeld(null);
     try {
+      const files = await packScanFiles(aiFiles);
       const token = await getAccessToken();
-      const res = await apiCall<{ questions: AiDrafted[]; found?: number }>("/api/ai/draft-questions", token, {
+      const res = await apiCall<AiResult>("/api/ai/draft-questions", token, {
         method: "POST",
         body: {
           mode: aiMode,
@@ -270,57 +274,78 @@ export default function MockUploadPage() {
           kind: aiKind,
           count: aiCount,
           notes: aiNotes,
-          files: aiFiles.map(({ mimeType, data }) => ({ mimeType, data })),
+          files,
         },
-        timeoutMs: 90_000,
+        timeoutMs: 150_000,
       });
-      const drafted: DraftQuestion[] = (res?.questions ?? []).map((q) => {
-        const base = makeDraftQuestion(q.type, chapterId);
-        const options = q.type === "mcq" ? q.options.slice(0, MAX_MCQ_OPTIONS) : base.options;
-        const sug = q.suggestedOptionIndex;
-        return {
-          ...base,
-          text: q.text,
-          marks: q.marks,
-          options,
-          // -1 means "no answer marked on the paper": no option is pre-selected
-          correctOptionIndex: q.correctOptionIndex < 0 ? -1 : Math.min(q.correctOptionIndex, options.length - 1),
-          sampleAnswer: q.sampleAnswer,
-          explanation: q.explanation,
-          needsAnswer: Boolean(q.answerMissing),
-          unclear: Boolean(q.unclear),
-          suggestedOptionIndex: sug != null && sug >= 0 && sug < options.length ? sug : undefined,
-          suggestedAnswer: q.suggestedAnswer || undefined,
-        };
-      });
-      if (drafted.length === 0) {
-        setAiMsg("The AI did not return any questions. Try a clearer photo.");
+      const turned = (res?.notUpright ?? []).filter((n) => aiFiles[n - 1]?.kind === "image");
+      if (res && turned.length > 0) {
+        setHeld({ res, pages: turned });
         return;
       }
-      const blank = questions.length === 1 && !questions[0].text.trim();
-      const kept = blank ? [] : questions;
-      const room = Math.max(0, MAX_MOCK_QUESTIONS - kept.length);
-      const added = drafted.slice(0, room);
-      setQuestions([...kept, ...added]);
-      setAiFiles([]);
-      const left = drafted.length - added.length;
-      const missing = added.filter((q) => q.needsAnswer);
-      const unclear = added.filter((q) => q.unclear).length;
-      setAiMsg(
-        (aiMode === "scan"
-          ? `Scanned ${added.length} question${added.length === 1 ? "" : "s"} from the paper into the list below.`
-          : `Added ${added.length} draft question${added.length === 1 ? "" : "s"} below.`) +
-          (left > 0 ? ` ${left} more did not fit (a mock test holds up to ${MAX_MOCK_QUESTIONS}).` : "") +
-          (unclear > 0 ? ` ${unclear} could not be read clearly: check the wording of those.` : "") +
-          (missing.length > 0 ? ` ${missing.length} had no answer marked.` : "") +
-          " Read each one before you publish."
-      );
-      if (missing.length > 0) setAskUids(missing.map((q) => q.uid));
+      addDrafted(res);
     } catch (err) {
       setAiMsg(err instanceof Error ? err.message : "The AI could not draft questions right now.");
     } finally {
       setAiBusy(false);
     }
+  }
+
+  /** Puts what the AI read into the list below, as drafts. */
+  function addDrafted(res: AiResult | null) {
+    setHeld(null);
+    const drafted: DraftQuestion[] = (res?.questions ?? []).map((q) => {
+      const base = makeDraftQuestion(q.type, chapterId);
+      const options = q.type === "mcq" ? q.options.slice(0, MAX_MCQ_OPTIONS) : base.options;
+      const sug = q.suggestedOptionIndex;
+      return {
+        ...base,
+        text: q.text,
+        marks: q.marks,
+        options,
+        // -1 means "no answer marked on the paper": no option is pre-selected
+        correctOptionIndex: q.correctOptionIndex < options.length ? q.correctOptionIndex : -1,
+        sampleAnswer: q.sampleAnswer,
+        explanation: q.explanation,
+        needsAnswer: Boolean(q.answerMissing),
+        unclear: Boolean(q.unclear),
+        suggestedOptionIndex: sug != null && sug >= 0 && sug < options.length ? sug : undefined,
+        suggestedAnswer: q.suggestedAnswer || undefined,
+        answerDoubt: q.answerDoubt || undefined,
+        figure: q.figure || undefined,
+      };
+    });
+    if (drafted.length === 0) {
+      setAiMsg("The AI did not return any questions. Try a clearer photo.");
+      return;
+    }
+    const blank = questions.length === 1 && !questions[0].text.trim();
+    const kept = blank ? [] : questions;
+    const room = Math.max(0, MAX_MOCK_QUESTIONS - kept.length);
+    const added = drafted.slice(0, room);
+    setQuestions([...kept, ...added]);
+    if (drafted.length <= room) setAiFiles([]); // otherwise keep the pages, so the rest can be scanned next
+    const left = Math.max(drafted.length, aiMode === "scan" ? res?.found ?? 0 : 0) - added.length;
+    const nextNumber = res?.questions[added.length]?.number?.replace(/^q(?:uestion)?\.?\s*/i, "");
+    const doubts = added.filter((q) => q.answerDoubt).length;
+    const figures = added.filter((q) => q.figure).length;
+    const missing = added.filter((q) => q.needsAnswer);
+    const unclear = added.filter((q) => q.unclear).length;
+    setAiMsg(
+      (aiMode === "scan"
+        ? `Scanned ${added.length} question${added.length === 1 ? "" : "s"} from the paper into the list below.`
+        : `Added ${added.length} draft question${added.length === 1 ? "" : "s"} below.`) +
+        (left > 0
+          ? ` ${left} more did not fit (a mock test holds up to ${MAX_MOCK_QUESTIONS}).` +
+            (nextNumber ? ` Publish this one, then scan again with the note "from question ${nextNumber}".` : "")
+          : "") +
+        (doubts > 0 ? ` ${doubts} ${doubts === 1 ? "has an answer" : "have answers"} that may be wrong on the paper: check ${doubts === 1 ? "it" : "them"}.` : "") +
+        (figures > 0 ? ` ${figures} ${figures === 1 ? "needs a figure" : "need figures"} that students will not see.` : "") +
+        (unclear > 0 ? ` ${unclear} could not be read clearly: check the wording of those.` : "") +
+        (missing.length > 0 ? ` ${missing.length} had no answer marked.` : "") +
+        " Read each one before you publish."
+    );
+    if (missing.length > 0) setAskUids(missing.map((q) => q.uid));
   }
 
   const totalMarks = questions.reduce((sum, q) => sum + (Number(q.marks) || 1), 0);
@@ -330,7 +355,11 @@ export default function MockUploadPage() {
   function updateQuestion(idx: number, patch: Partial<DraftQuestion>) {
     if (errorUid && questions[idx]?.uid === errorUid) setErrorUid(null);
     setQuestions((prev) =>
-      prev.map((q, i) => (i === idx ? withAnswerState({ ...q, ...patch }) : q))
+      prev.map((q, i) => {
+        if (i !== idx) return q;
+        const answerTouched = "correctOptionIndex" in patch || "sampleAnswer" in patch || "type" in patch;
+        return withAnswerState({ ...q, ...(answerTouched ? { answerDoubt: undefined } : {}), ...patch });
+      })
     );
   }
 
@@ -406,6 +435,7 @@ export default function MockUploadPage() {
           options: nextOptions,
           correctOptionIndex: q.correctOptionIndex < 0 ? -1 : Math.max(0, nextCorrect),
           suggestedOptionIndex: undefined,
+          answerDoubt: undefined,
         };
       })
     );
@@ -745,8 +775,8 @@ export default function MockUploadPage() {
             <div>
               <strong>Add questions from a photo or PDF</strong>
               <small>
-                Up to 3 photos or PDFs, 4 MB each. Questions go into the list below as drafts. Nothing is published until you
-                check them and press Publish.
+                Up to 10 photos, or PDFs of up to 3 MB. Big photos are made smaller for you. Questions go into the list below as
+                drafts. Nothing is published until you check them and press Publish.
               </small>
             </div>
 
@@ -763,6 +793,7 @@ export default function MockUploadPage() {
               <div className="scan-guide">
                 <strong>Before you scan: use a clear photo with the questions and answers labelled</strong>
                 <ul>
+                  <li>Add up to 10 pages in order. Use ↻ to turn a page that is sideways or upside down.</li>
                   <li>Take a sharp, well-lit photo, straight on, with the whole page in frame (no blur, shadows or cut-off edges). A PDF works best.</li>
                   <li>Number every question (Q1, Q2, ...) and label every option: (a), (b), (c), (d).</li>
                   <li>Mark each MCQ answer: tick or circle the correct option, or write &quot;Ans: (b)&quot; under it. An answer key at the end also works.</li>
@@ -779,16 +810,11 @@ export default function MockUploadPage() {
               </small>
             )}
 
-            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", alignItems: "center" }}>
-              <input ref={aiInput} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,application/pdf" onChange={pickAiFiles} />
-              <button type="button" className="btn btn-ghost" disabled={aiBusy} onClick={() => aiInput.current?.click()}>
-                {aiFiles.length ? "Change files" : "Choose photos or PDF"}
-              </button>
-              {aiFiles.map((f) => (
-                <span className="chip" key={f.name}>{f.name}</span>
-              ))}
-            </div>
-            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap" }}>
+            <ScanFiles files={aiFiles} onChange={(update) => {
+              setAiFiles(update);
+              setHeld(null);
+            }} disabled={aiBusy} onError={setAiMsg} />
+            <div style={{ display: "flex", gap: "0.55rem", flexWrap: "wrap", width: "100%" }}>
               <Select
                 className="tch-input"
                 aria-label={aiMode === "scan" ? "Which questions to take" : "Question type"}
@@ -822,9 +848,25 @@ export default function MockUploadPage() {
                 style={{ flex: "1 1 14rem", width: "auto" }}
               />
               <button type="button" className="btn" disabled={aiBusy || aiFiles.length === 0} onClick={draftWithAi}>
-                {aiBusy ? (aiMode === "scan" ? "Scanning the paper..." : "Reading the file...") : aiMode === "scan" ? "Scan paper" : "Draft with AI"}
+                {aiBusy ? (aiMode === "scan" ? `Scanning ${aiFiles.length} ${aiFiles.length === 1 ? "page" : "pages"}...` : "Reading the file...") : aiMode === "scan" ? "Scan paper" : "Draft with AI"}
               </button>
             </div>
+            {aiBusy && <small className="muted">This usually takes under a minute. Keep this page open.</small>}
+            {held && (
+              <div className="scan-pending" role="alert">
+                <span>
+                  <strong>Is {held.pages.length === 1 ? `page ${held.pages[0]}` : `each of pages ${held.pages.join(", ")}`} the right way up?</strong>{" "}
+                  <span className="muted">
+                    Look at the {held.pages.length === 1 ? "picture" : "pictures"} above. Maths on a turned page is easily misread. Turn it with ↻ and scan again.
+                  </span>
+                </span>
+                {held.res.questions.length > 0 && (
+                  <button type="button" className="btn btn-ghost scan-mini" onClick={() => addDrafted(held.res)}>
+                    It is upright, add the questions
+                  </button>
+                )}
+              </div>
+            )}
             {aiMsg && <p role="status" className="muted" style={{ margin: 0 }}>{aiMsg}</p>}
           </section>
 
@@ -900,6 +942,7 @@ export default function MockUploadPage() {
                     {ready && <span className="tch-tag ok">Ready</span>}
                     {q.needsAnswer && <span className="tch-tag need">Answer needed</span>}
                     {q.unclear && <span className="tch-tag mid">Check the wording</span>}
+                    {q.answerDoubt && <span className="tch-tag need">Check the answer</span>}
                   </legend>
 
                   <div
@@ -985,18 +1028,34 @@ export default function MockUploadPage() {
                   <label className="tch-label" htmlFor={`q-text-${q.uid}`}>
                     Question {qIdx + 1}
                   </label>
-                  <textarea
+                  <MathInput
                     id={`q-text-${q.uid}`}
-                    className="tch-input"
-                    rows={2}
-                    placeholder={
-                      isMcq
-                        ? "Type the question"
-                        : "Type the question"
-                    }
+                    label={`Question ${qIdx + 1}`}
+                    rows={rowsFor(q.text, 2)}
+                    placeholder="Type the question"
                     value={q.text}
-                    onChange={(e) => updateQuestion(qIdx, { text: e.target.value })}
+                    onValue={(text) => updateQuestion(qIdx, { text })}
                   />
+                  <MathKeys scopeId={`q-${q.uid}`} firstFieldId={`q-text-${q.uid}`} />
+                  {q.figure && (
+                    <div className="scan-sug-inline">
+                      <span>
+                        This question uses a figure, which students will not see. In words: <MathText text={q.figure} />
+                      </span>
+                      <span className="row" style={{ gap: "0.4rem" }}>
+                        <button
+                          type="button"
+                          className="btn btn-ghost scan-mini"
+                          onClick={() => updateQuestion(qIdx, { text: `${q.text}\n(Figure: ${q.figure})`, figure: undefined })}
+                        >
+                          Add to question
+                        </button>
+                        <button type="button" className="btn btn-ghost scan-mini" onClick={() => updateQuestion(qIdx, { figure: undefined })}>
+                          Not needed
+                        </button>
+                      </span>
+                    </div>
+                  )}
 
                   {/* MCQ Options Builder (Min 2, Max 4) */}
                   {isMcq ? (
@@ -1028,15 +1087,16 @@ export default function MockUploadPage() {
                                 />
                                 <span className="mcq-letter">{letter}</span>
                               </label>
-                              <input
-                                id={`opt-input-${q.uid}-${optIdx}`}
-                                type="text"
-                                className="tch-input mcq-text"
-                                aria-label={`Option ${letter}`}
-                                placeholder={`Option ${letter}`}
-                                value={opt}
-                                onChange={(e) => updateOptionText(qIdx, optIdx, e.target.value)}
-                              />
+                              <span className="mcq-field">
+                                <MathInput
+                                  id={`opt-input-${q.uid}-${optIdx}`}
+                                  className="mcq-text"
+                                  label={`Option ${letter}`}
+                                  placeholder={`Option ${letter}`}
+                                  value={opt}
+                                  onValue={(text) => updateOptionText(qIdx, optIdx, text)}
+                                />
+                              </span>
                               {isCorrect && <span className="mcq-correct">Correct</span>}
                               <button
                                 type="button"
@@ -1056,6 +1116,21 @@ export default function MockUploadPage() {
                           );
                         })}
                       </div>
+                      {q.answerDoubt && (
+                        <div className="scan-sug-inline is-doubt" role="note">
+                          <span>{q.answerDoubt} Work it out, then choose the right one.</span>
+                          <span className="row" style={{ gap: "0.4rem" }}>
+                            <button type="button" className="btn btn-ghost scan-mini" onClick={() => updateQuestion(qIdx, { answerDoubt: undefined })}>
+                              Keep {String.fromCharCode(65 + q.correctOptionIndex)}
+                            </button>
+                            {q.suggestedOptionIndex != null && (
+                              <button type="button" className="btn btn-ghost scan-mini" onClick={() => updateQuestion(qIdx, { correctOptionIndex: q.suggestedOptionIndex })}>
+                                Use {String.fromCharCode(65 + q.suggestedOptionIndex)}
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      )}
                       {q.needsAnswer && (
                         <div className="scan-sug-inline">
                           <span>
@@ -1083,24 +1158,40 @@ export default function MockUploadPage() {
                       <label className="tch-label" htmlFor={`q-ans-${q.uid}`}>
                         Model answer
                       </label>
-                      <textarea
+                      <MathInput
                         id={`q-ans-${q.uid}`}
-                        className="tch-input"
-                        rows={3}
+                        label="Model answer"
+                        rows={rowsFor(q.sampleAnswer, 3)}
                         placeholder="The full answer you expect from a student"
                         value={q.sampleAnswer}
-                        onChange={(e) =>
-                          updateQuestion(qIdx, { sampleAnswer: e.target.value })
-                        }
+                        onValue={(sampleAnswer) => updateQuestion(qIdx, { sampleAnswer })}
                       />
                       <small className="muted" style={{ display: "block", marginTop: "0.3rem" }}>
                         The AI marks each student&apos;s answer against this, out of {q.marks}.
                       </small>
+                      {q.answerDoubt && (
+                        <div className="scan-sug-inline is-doubt" role="note">
+                          <span>
+                            Check the paper&apos;s answer: <MathText text={q.answerDoubt} />
+                            {q.suggestedAnswer && <> AI suggests: <b><MathText text={q.suggestedAnswer} /></b></>}
+                          </span>
+                          <span className="row" style={{ gap: "0.4rem" }}>
+                            <button type="button" className="btn btn-ghost scan-mini" onClick={() => updateQuestion(qIdx, { answerDoubt: undefined })}>
+                              Keep mine
+                            </button>
+                            {q.suggestedAnswer && (
+                              <button type="button" className="btn btn-ghost scan-mini" onClick={() => updateQuestion(qIdx, { sampleAnswer: q.suggestedAnswer })}>
+                                Use suggestion
+                              </button>
+                            )}
+                          </span>
+                        </div>
+                      )}
                       {q.needsAnswer && (
                         <div className="scan-sug-inline">
                           <span>
                             No answer was written on the paper. Type the model answer above.
-                            {q.suggestedAnswer && <> AI suggests: <b>{q.suggestedAnswer}</b></>}
+                            {q.suggestedAnswer && <> AI suggests: <b><MathText text={q.suggestedAnswer} /></b></>}
                           </span>
                           {q.suggestedAnswer && (
                             <button

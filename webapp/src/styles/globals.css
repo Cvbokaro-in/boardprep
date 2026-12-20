@@ -1325,3 +1325,21 @@ html, body { overscroll-behavior: none; }
 :root[data-theme="light"] .view-badge.is-teacher { --vb: #5d7a4c; }
 @media (max-width: 560px) { .view-badge-kicker { display: none; } }
 @media (max-width: 400px) { .view-badge { display: none; } }
+
+/* ---------- maths inside question text ---------- */
+.math-text { white-space: pre-line; overflow-wrap: anywhere; }
+.math-text sup, .math-text sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+.math-text sup { top: -0.45em; }
+.math-text sub { bottom: -0.2em; }
+/* √5 with its bar, drawn to fit whatever is under it. The √ character stays for screen readers and copying. */
+.math-root { display: inline-block; position: relative; padding-left: 0.6em; line-height: 1.15; white-space: nowrap; }
+.math-root > svg { position: absolute; left: 0.04em; top: 0.02em; width: 0.58em; height: 98%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 0.075em; stroke-linejoin: round; }
+.math-root > svg path { vector-effect: non-scaling-stroke; }
+.math-root-sign { position: absolute; left: 0; opacity: 0; }
+.math-root-in { display: inline-block; border-top: 0.075em solid currentColor; padding: 0.04em 0.08em 0; }
+/* Short formulas flow with the sentence and wrap at = and + signs. Wide ones scroll by themselves instead of widening the page. */
+.math-inline.is-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 0.15em 0.12em; scrollbar-width: none; }
+.math-block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* The site limits every svg to its parent, which shrinks the arrow over a vector to nothing. */
+.math-text .katex svg { max-width: none; }
+.math-text .katex { font-size: 1.08em; white-space: normal; }

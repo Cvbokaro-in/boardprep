@@ -1,5 +1,6 @@
 "use client";
 
+import MathText from "@/components/MathText";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -180,21 +181,21 @@ export default function ResultPage() {
                       : `Wrong, 0 / ${item.marks}`}
                   </strong>
                 </div>
-                <p style={{ color: "var(--ink)", margin: "0.3rem 0" }}>{qText}</p>
+                <p style={{ color: "var(--ink)", margin: "0.3rem 0" }}><MathText text={qText} /></p>
                 {item.answered && (
                   <p style={{ margin: "0.2rem 0" }}>
-                    <strong style={{ color: "var(--ink)" }}>Your answer:</strong> {item.given}
+                    <strong style={{ color: "var(--ink)" }}>Your answer:</strong> <MathText text={String(item.given ?? "")} />
                   </p>
                 )}
                 <p style={{ margin: "0.2rem 0" }}>
                   <strong style={{ color: "var(--ink)" }}>
                     {item.simulated ? "Teacher's reference answer:" : "Correct answer:"}
                   </strong>{" "}
-                  {item.expected}
+                  <MathText text={String(item.expected ?? "")} />
                 </p>
                 {explanation && (
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    {explanation}
+                    <MathText text={explanation} />
                   </p>
                 )}
               </li>
