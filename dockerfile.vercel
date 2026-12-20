@@ -3,6 +3,8 @@ FROM node:22-bookworm-slim AS builder
 WORKDIR /app
 
 COPY webapp/package.json webapp/package-lock.json ./webapp/
+# The lockfile is written by npm 11; npm 10 (bundled with Node 22) rejects it in npm ci.
+RUN npm install -g npm@11 --no-audit --no-fund
 RUN npm ci --prefix webapp --no-audit --no-fund
 
 COPY webapp ./webapp
