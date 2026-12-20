@@ -21,10 +21,24 @@ const unreachable = (err: unknown) => {
   return reply({ error: "The sign-in service did not answer. Please try again." }, 503);
 };
 
+/** Only this site's own pages may use this route: not other websites, and not other subdomains. */
+function fromElsewhere(req: Request): boolean {
+  const site = req.headers.get("sec-fetch-site");
+  if (site) return site !== "same-origin";
+  // Older browsers do not send Sec-Fetch-Site, but do send Origin with a POST or DELETE.
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== (req.headers.get("host") ?? new URL(req.url).host);
+  } catch {
+    return true;
+  }
+}
+const forbidden = () => reply({ error: "This request came from another website." }, 403);
+
 /** The current access token for this site's own pages, renewed when it is about to run out (or when `?renew=1` asks for it). */
 export const GET = guard("session", async (req: Request) => {
-  const site = req.headers.get("sec-fetch-site");
-  if (site && site !== "same-origin") return reply({ error: "Forbidden" }, 403);
+  if (fromElsewhere(req)) return forbidden();
   const { access, refresh } = readTokens(req.headers.get("cookie"));
   if (!refresh) return reply({ session: null });
 
@@ -46,6 +60,9 @@ export const GET = guard("session", async (req: Request) => {
 export const POST = guard(
   "session",
   async (req: Request) => {
+    if (fromElsewhere(req)) return forbidden();
+    // A plain HTML form cannot send JSON, so this also stops a form posted from elsewhere.
+    if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return reply({ error: "Send JSON." }, 415);
     const body = (await req.json().catch(() => ({}))) as { access_token?: unknown; refresh_token?: unknown };
     if (!isToken(body.access_token) || !isToken(body.refresh_token)) return reply({ error: "Sign in first." }, 400);
     try {
@@ -67,6 +84,7 @@ export const POST = guard(
 
 /** Sign out: forget the cookies, and end the sign-in at Supabase. */
 export const DELETE = guard("session", async (req: Request) => {
+  if (fromElsewhere(req)) return forbidden();
   const { access, refresh } = readTokens(req.headers.get("cookie"));
   try {
     const about = describeToken(access);
