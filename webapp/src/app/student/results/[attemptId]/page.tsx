@@ -50,7 +50,7 @@ export default function ResultPage() {
     return (
       <div className="card">
         <h2>Result not found</h2>
-        <p className="muted">We could not find this result in this browser.</p>
+        <p className="muted">We could not find this result.</p>
         <Link href="/student/dashboard" className="btn btn-ghost">
           Back to dashboard
         </Link>
@@ -139,7 +139,7 @@ export default function ResultPage() {
         <p className="label">Question review</p>
         {hasShort && (
           <p className="notice" style={{ marginBottom: "0.75rem" }}>
-            AI Subjective Evaluation: Subjective answers are analyzed against the teacher&apos;s reference answer and awarded marks according to how much of your answer is correct.
+            AI Subjective Evaluation: Subjective answers are checked against the teacher&apos;s reference answer and awarded marks according to how much of your answer is correct.
           </p>
         )}
         <ul className="stack">

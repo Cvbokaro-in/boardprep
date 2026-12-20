@@ -139,7 +139,7 @@ export default function TeacherHomePage() {
     {
       href: `${basePrefix}/revision`,
       title: "Upload Revision Sheets",
-      note: "Add chapter revision PDFs & attach videos",
+      note: "Add chapter revision PDFs for your students",
       icon: "revision",
       tone: "sand",
       doodle: "book",
@@ -176,14 +176,6 @@ export default function TeacherHomePage() {
       icon: "questions",
       tone: "emerald",
       doodle: "bulb",
-    },
-    {
-      href: `${basePrefix}/requests`,
-      title: "Content Requests",
-      note: "Request books or board papers from the admin",
-      icon: "book",
-      tone: "copper",
-      doodle: "clip",
     },
     {
       href: `${basePrefix}/students`,

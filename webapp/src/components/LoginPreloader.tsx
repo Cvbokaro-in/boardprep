@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import Logo from "@/components/Logo";
 import { refreshSession } from "@/lib/auth";
 import { homeForRole } from "@/lib/routes";
@@ -24,7 +23,6 @@ const LOGIN_PREFETCH_ROUTES = [
   "/student/dashboard",
   "/professor",
   "/CVBKadmin",
-  "/",
 ];
 
 function preloadLoginAssets(): Promise<void> {
@@ -196,16 +194,15 @@ export default function LoginPreloader({
   const pctRounded = Math.round(Math.max(0, Math.min(100, displayProgress)));
 
   return (
-    <motion.div
+    <div
       className="panel-loading-screen"
       role="status"
       aria-live="polite"
       aria-busy="true"
       aria-label="Loading BoardPrep"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: exiting ? 0 : 1 }}
-      transition={{ duration: EXIT_FADE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
       style={{
+        opacity: exiting ? 0 : 1,
+        transition: `opacity ${EXIT_FADE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
         position: "fixed",
         inset: 0,
         width: "100vw",
@@ -216,11 +213,8 @@ export default function LoginPreloader({
       }}
     >
       <div className="panel-loading-ambient" aria-hidden="true" />
-      <motion.div
-        className="panel-loading-card"
-        initial={{ opacity: 1, scale: 0.98 }}
-        animate={{ opacity: 1, scale: exiting ? 1.02 : 1 }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      <div
+        className={`panel-loading-card${exiting ? " is-exiting" : ""}`}
       >
         <div className="panel-loading-head">
           <div className="panel-loading-logo">
@@ -250,7 +244,7 @@ export default function LoginPreloader({
           </div>
           <span className="panel-loading-simple-label">Loading…</span>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 }

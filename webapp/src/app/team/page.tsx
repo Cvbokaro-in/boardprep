@@ -26,7 +26,7 @@ export default function TeamPage() {
         <div className="arc-wrap arc-foot-in">
           <div className="arc-foot-brand">
             <b>BoardPrep</b>
-            <p>Board practice for Class 10 and Class 12.</p>
+            <p>Board exam practice for Class 10 and Class 12.</p>
           </div>
           <nav aria-label="Footer">
             <div>
@@ -52,7 +52,7 @@ export default function TeamPage() {
         </div>
         <div className="arc-wrap tm-foot-bottom">
           <span>
-            <Link href="/">Back to the idea</Link> · © 2026 BoardPrep. Built at {SCHOOL}.
+            <Link href="/">Back to home</Link> · © 2026 BoardPrep. Built at {SCHOOL}.
           </span>
           <span className="tm-foot-links">
             <Link href="/terms">Terms</Link>

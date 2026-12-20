@@ -12,7 +12,7 @@ import { useEffect } from "react";
  * What this does on the live site (never on localhost, so development is not in the way):
  *   1. turns off right-click and the usual shortcuts (F12, Ctrl/Cmd + Shift + I, J, C, K, Ctrl + U, Cmd + Option + I, J, C, U);
  *   2. quiets console.log / debug / info so nothing useful is printed;
- *   3. notices when developer tools are open (window size gap, or a `debugger` pause that takes time) and covers the
+ *   3. notices when developer tools are open (a `debugger` pause that takes time) and covers the
  *      page with a notice until they are closed.
  * Typing fields keep their right-click menu so paste still works. Set NEXT_PUBLIC_ALLOW_INSPECT=1 at build time to turn it off.
  */
@@ -71,7 +71,8 @@ export default function InspectLock() {
     console.debug = noop;
     console.info = noop;
 
-    // Developer-tools detection. Desktop only: phones show on-screen keyboards and toolbars that change the window size.
+    // Developer-tools detection. The window size is not used: zooming the page or opening a browser sidebar changes it too, and that
+    // used to block people who only wanted larger text.
     const desktop = window.matchMedia("(pointer: fine)").matches;
     let open = false;
     const mark = (next: boolean) => {
@@ -80,11 +81,6 @@ export default function InspectLock() {
       if (open) showNotice();
       else hideNotice();
     };
-    const sizeGap = () => {
-      const w = window.outerWidth - window.innerWidth;
-      const h = window.outerHeight - window.innerHeight;
-      return w > 200 || h > 260;
-    };
     const timer = window.setInterval(() => {
       if (!desktop) return;
       // A `debugger` statement does nothing when the tools are closed and pauses the page when they are open.
@@ -92,7 +88,7 @@ export default function InspectLock() {
       // eslint-disable-next-line no-debugger
       debugger;
       const paused = performance.now() - t0 > 120;
-      mark(paused || sizeGap());
+      mark(paused);
     }, 1000);
 
     return () => {

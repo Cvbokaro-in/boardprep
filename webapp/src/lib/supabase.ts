@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getAuthSession } from "./authSession";
 import { resolveSupabaseUrl } from "./supabaseUrl";
 
 declare global {
@@ -63,13 +64,18 @@ function getClient(): SupabaseClient {
     );
   }
   clientInstance ??= createClient(url, anonKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: false,
-    },
+    // Queries and live updates run as the signed-in person. The token comes from memory, never from localStorage.
+    accessToken: async () => (await getAuthSession())?.accessToken ?? null,
   });
   return clientInstance;
+}
+
+/** Only for asking for and checking sign-in codes. It stores nothing: lib/authSession.ts takes over the session it returns. */
+export function signInClient(): SupabaseClient {
+  const { url, anonKey } = getPublicSupabaseConfig();
+  return createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
 
 // Function callable as supabase()

@@ -1,5 +1,7 @@
+import "server-only";
 import { cleanReason, MIN_REASON_LENGTH } from "../config/suspension";
 import { applySuspension } from "./suspension";
+import type { User } from "@supabase/supabase-js";
 import {
   getSupabaseAdmin,
   HttpError,
@@ -14,6 +16,7 @@ import {
   asObject,
   fail,
   ok,
+  requireId,
   toResponse,
   type BackendRequest,
   type BackendResponse,
@@ -364,41 +367,47 @@ async function loadSuspensionDetails(): Promise<Map<string, { suspension_reason:
   return map;
 }
 
-async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
-
-  const db = getSupabaseAdmin();
-  const suspensionDetails = await loadSuspensionDetails();
-
-  // Fetch public.profiles and auth.users concurrently
-  let [profilesRes, authUsersRes] = await Promise.all([
-    withTimeout(
-      db
+/** The database sends at most 1000 rows at a time, so read page after page until one comes back short. */
+async function readAllProfiles(columns: string): Promise<{ data: any[] | null; error: { message: string } | null }> {
+  const size = 1000;
+  const rows: any[] = [];
+  for (let from = 0; from < 50_000; from += size) {
+    const { data, error } = await withTimeout(
+      getSupabaseAdmin()
         .from("profiles")
-        .select(
-          "id, full_name, email, reg_no, role, class_level, section, subject, is_suspended, created_at, updated_at"
-        )
+        .select(columns)
         .order("created_at", { ascending: false })
-        .limit(500)
-    ),
-    withTimeout(
-      db.auth.admin.listUsers({ page: 1, perPage: 500 }).catch(() => ({
-        data: { users: [] },
-        error: null,
-      }))
-    ),
-  ]);
-
-  if (profilesRes.error) {
-    profilesRes = (await withTimeout(
-      db
-        .from("profiles")
-        .select(
-          "id, full_name, email, reg_no, role, class_level, section, subject, created_at, updated_at"
-        )
-        .order("created_at", { ascending: false })
-        .limit(500)
-    )) as typeof profilesRes;
+        .order("id")
+        .range(from, from + size - 1)
+    );
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < size) break;
   }
+  return { data: rows, error: null };
+}
+
+async function readAllAuthUsers() {
+  const size = 1000;
+  const users: User[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await withTimeout(getSupabaseAdmin().auth.admin.listUsers({ page, perPage: size }));
+    if (error) break;
+    users.push(...data.users);
+    if (data.users.length < size) break;
+  }
+  return users;
+}
+
+async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
+  const suspensionDetails = await loadSuspensionDetails();
+  const columns = "id, full_name, email, reg_no, role, class_level, section, subject, created_at, updated_at";
+
+  let [profilesRes, authUsers] = await Promise.all([
+    readAllProfiles(`${columns}, is_suspended`),
+    readAllAuthUsers().catch(() => [] as User[]),
+  ]);
+  if (profilesRes.error) profilesRes = await readAllProfiles(columns);
 
   if (profilesRes.error) {
     throw new HttpError(500, `Failed to load user profiles: ${profilesRes.error.message}`);
@@ -415,7 +424,7 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
     }
   >();
 
-  for (const au of authUsersRes?.data?.users ?? []) {
+  for (const au of authUsers) {
     authMap.set(au.id, {
       email: au.email,
       bannedUntil: (au as any).banned_until ?? null,
@@ -469,11 +478,12 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
     const bannedUntil = authInfo?.bannedUntil
       ? new Date(authInfo.bannedUntil).getTime()
       : 0;
+    // The profile flag decides. The other signs are only for a database without that column: they are not updated when a
+    // teacher restores a student, who then stayed "Suspended" in this list for good.
     const isSuspended =
-      Boolean((row as any).is_suspended) ||
-      memorySuspendedIds.has(id) ||
-      Boolean(authInfo?.meta?.is_suspended) ||
-      (bannedUntil > Date.now());
+      typeof row.is_suspended === "boolean"
+        ? row.is_suspended
+        : memorySuspendedIds.has(id) || Boolean(authInfo?.meta?.is_suspended) || bannedUntil > Date.now();
 
     const createdAt = String(
       row.created_at || authInfo?.createdAt || new Date().toISOString()
@@ -1003,7 +1013,8 @@ export async function createAdminUser(
 
   let regNo = (input.regNo ?? input.reg_no ?? "").trim();
   if (!regNo) {
-    const randSuffix = Math.floor(100 + Math.random() * 900);
+    // Six digits: with three, two of about 35 new students were likely to get the same number.
+    const randSuffix = Math.floor(100_000 + Math.random() * 900_000);
     if (rawRole === "teacher") {
       regNo = `TCH-${randSuffix}`;
     } else if (rawRole === "admin") {
@@ -1242,10 +1253,10 @@ export async function deleteAdminUser(userId: string): Promise<{
   const db = getSupabaseAdmin();
 
   // 1. Delete via supabaseAdmin.auth.admin.deleteUser()
-  try {
-    await withTimeout(db.auth.admin.deleteUser(id));
-  } catch (err: any) {
-    console.warn("auth.admin.deleteUser warning:", err?.message);
+  // The sign-in account must really be gone: removing only the profile would let the person sign in again as a new student.
+  const { error: authDeleteErr } = await withTimeout(db.auth.admin.deleteUser(id));
+  if (authDeleteErr && authDeleteErr.status !== 404) {
+    throw new HttpError(500, `The account was not deleted: ${authDeleteErr.message}`);
   }
 
   // 2. Ensure profile row is also deleted from public.profiles
@@ -1329,7 +1340,7 @@ export async function handleAdminUsers(
 
     if (method === "PATCH" || method === "PUT") {
       const id = String(body.id ?? body.userId ?? req.query?.id ?? "").trim();
-      if (!id) return fail(400, "User ID is required.");
+      requireId(id, "user id");
 
       const rawRole = body.role !== undefined ? String(body.role).trim() : undefined;
       const role =
@@ -1425,9 +1436,7 @@ export async function handleAdminUsers(
           ""
       ).trim();
 
-      if (!userId) {
-        return fail(400, "User ID is required.");
-      }
+      requireId(userId, "user id");
 
       if (action === "reset_progress") {
         const res = await resetUserProgress(userId);

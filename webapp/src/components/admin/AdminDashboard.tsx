@@ -111,7 +111,7 @@ export default function AdminDashboard() {
         <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
           <div>
             <h2 id="admin-dashboard-title">Platform Overview</h2>
-            <p className="muted">Live account and AI tutor activity from the database.</p>
+            <p className="muted">Accounts and AI tutor activity.</p>
           </div>
           <button
             type="button"
@@ -132,7 +132,7 @@ export default function AdminDashboard() {
               {loading && !metrics ? "…" : metrics?.totalUsers.toLocaleString() ?? "—"}
             </span>
             <span className="tch-stat-label">Users</span>
-            <span className="tch-stat-sub">Accounts in the profiles database</span>
+            <span className="tch-stat-sub">Students, teachers and admins</span>
           </article>
 
           <article className="card tch-stat" style={{ ["--accent" as string]: "var(--orange)" }}>
@@ -142,7 +142,7 @@ export default function AdminDashboard() {
             </span>
             <span className="tch-stat-label">AI Queries Today</span>
             <span className="tch-stat-sub">
-              {metrics ? `Student tutor messages · ${metrics.dateUtc} UTC` : "Student tutor messages"}
+              Student tutor messages
             </span>
           </article>
 

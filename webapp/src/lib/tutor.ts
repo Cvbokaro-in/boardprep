@@ -97,7 +97,7 @@ export function askTutorLocal(
               "- **Permissions:** The assistant gives guidance only; changes must be made in the app, which enforces your account's permissions.",
             ]
           : []),
-        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) (or [/professor/upload](/professor/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
+        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) to upload chapter PDFs to `REVISION_SHEETS`.",
         "- **Publish Mock Tests:** Go to [Upload Mock Tests](/professor/mock) to create timed MCQ and AI-evaluated subjective papers.",
         "- **Question of the Day:** Go to [Question of the Day](/professor/qotd) to schedule daily questions.",
         "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/professor/doubts) or post class notices at [Announcements](/professor/announcements).",

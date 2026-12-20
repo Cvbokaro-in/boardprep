@@ -151,6 +151,9 @@ const nextConfig: NextConfig = {
   // The teacher area used to be spelled /proffesor. Old links and bookmarks keep working.
   async redirects() {
     return [
+      // Old pages: "upload" repeated the mock test and revision pages, and "requests" never reached the admin.
+      { source: "/:area(professor|proffesor)/upload", destination: "/professor/mock", permanent: false },
+      { source: "/:area(professor|proffesor)/requests", destination: "/professor", permanent: false },
       { source: "/proffesor", destination: "/professor", permanent: true },
       { source: "/proffesor/:path*", destination: "/professor/:path*", permanent: true },
     ];
@@ -159,14 +162,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
-      {
-        source: "/api/announcements",
-        headers: [{ key: "Cache-Control", value: "public, max-age=60, stale-while-revalidate=300" }],
-      },
-      {
-        source: "/api/qotd",
-        headers: [{ key: "Cache-Control", value: "public, max-age=60, stale-while-revalidate=300" }],
-      },
+      // /api routes set their own Cache-Control. A blanket rule here also marked teacher answers and error replies as public.
       {
         source: "/media/:path*",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],

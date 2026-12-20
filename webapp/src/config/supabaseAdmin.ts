@@ -1,3 +1,4 @@
+import "server-only";
 import "./rootEnv";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { hashCacheToken, serverCache } from "../lib/serverCache";

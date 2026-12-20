@@ -84,6 +84,14 @@ const MEMORY_ONLY_PREFIXES = [
   "pyqs:signed:",
   "revision:signed:",
   "revision:pdf:",
+  // The same personal data under the name of the route it came from.
+  "api:/api/doubts",
+  "api:/api/leaderboard",
+  "api:/api/results",
+  "api:/api/teacher",
+  "api:/api/admin",
+  "api:/api/tutor",
+  "api:/api/qotd?teacher",
 ];
 
 /* Safe non-sensitive user-scoped UI/summary prefixes allowed to persist in localStorage (wiped on logout). */

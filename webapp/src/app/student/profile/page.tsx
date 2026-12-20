@@ -99,7 +99,6 @@ export default function ProfilePage() {
           </li>
         ))}
       </ul>
-      <p className="muted">Your results are stored in this browser for now.</p>
       <Link href="/student/results" className="btn btn-ghost" style={{ alignSelf: "flex-start" }}>
         See my results
       </Link>

@@ -1,3 +1,4 @@
+import "server-only";
 import { requireTeacherOrAdmin } from "./adminDoubts";
 import {
   createAnnouncement,
@@ -8,7 +9,7 @@ import {
   updateAnnouncement,
   type AnnouncementInput,
 } from "../services/announcementService";
-import { asObject, fail, ok, okPrivateRead, okPublicRead, toResponse, type BackendRequest, type BackendResponse } from "./http";
+import { asObject, fail, ok, okPrivateRead, requireSignedIn, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 export async function handleAnnouncements(req: BackendRequest): Promise<BackendResponse> {
   try {
@@ -24,9 +25,10 @@ export async function handleAnnouncements(req: BackendRequest): Promise<BackendR
           return okPrivateRead({ announcements });
         }
 
+        await requireSignedIn(req);
         const classParam = req.query?.class;
         const announcements = await listActiveAnnouncements(classParam);
-        return okPublicRead({ announcements });
+        return okPrivateRead({ announcements });
       }
 
       case "POST": {

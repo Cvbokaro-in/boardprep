@@ -1,3 +1,4 @@
+import "server-only";
 import { clampAnswer, fenceStudentAnswer, MAX_ANSWERS_PER_SUBMISSION, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
@@ -249,6 +250,9 @@ export function evaluateSubjectiveHeuristic(
   };
 }
 
+/** How long to keep trying the AI for one answer before the built-in marker takes over. */
+const AI_MARKING_LIMIT_MS = 25_000;
+
 const CANDIDATE_MODELS = [
   "gemini-3.5-flash-lite",
   "gemini-3.8-flash",
@@ -313,7 +317,9 @@ export async function evaluateSubjectiveAnswerWithAI(params: {
       .filter(Boolean)
       .join("\n");
 
+    const giveUpAt = Date.now() + AI_MARKING_LIMIT_MS;
     for (const model of modelsToTry) {
+      if (Date.now() >= giveUpAt) break;
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
         model
       )}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -655,6 +661,14 @@ export function validateCreateMockInput(
   };
 }
 
+/** Publishing writes four tables. If a later one fails, remove the earlier rows so students never see a broken test. */
+async function discardHalfSavedTest(testId: string, questionIds: string[]) {
+  const db = getSupabaseAdmin();
+  const { error } = await db.from("tests").delete().eq("id", testId);
+  if (error) console.error("Could not remove a half-saved mock test:", error.message);
+  await db.from("questions").delete().in("id", questionIds);
+}
+
 /**
  * Creates and publishes a teacher-uploaded mock test for all students of a class (10 or 12).
  * Persists to Supabase when configured and keeps a local copy only as a fallback.
@@ -728,7 +742,11 @@ export async function createMockTest(rawInput: any): Promise<Test> {
     if (subjectMeta) {
       await db
         .from("subjects")
-        .upsert({ id: subjectMeta.id, class_level: subjectMeta.classLevel, name: subjectMeta.name });
+        // Only add what is missing: names an admin has changed must stay changed.
+        .upsert(
+          { id: subjectMeta.id, class_level: subjectMeta.classLevel, name: subjectMeta.name },
+          { onConflict: "id", ignoreDuplicates: true }
+        );
       if (subjectMeta.chapters.length > 0) {
         await db.from("chapters").upsert(
           subjectMeta.chapters.map((c, idx) => ({
@@ -736,7 +754,8 @@ export async function createMockTest(rawInput: any): Promise<Test> {
             subject_id: subjectMeta.id,
             name: c.name,
             display_order: idx + 1,
-          }))
+          })),
+          { onConflict: "id", ignoreDuplicates: true }
         );
       }
     }
@@ -766,7 +785,10 @@ export async function createMockTest(rawInput: any): Promise<Test> {
         source_label: "sample",
       }))
     );
-    if (qErr) throw new HttpError(500, `Could not save questions: ${qErr.message}`);
+    if (qErr) {
+      await discardHalfSavedTest(testId, builtQuestions.map((q) => q.id));
+      throw new HttpError(500, `Could not save questions: ${qErr.message}`);
+    }
 
     const { error: ansErr } = await db.from("question_answers").insert(
       builtQuestions.map((q) => {
@@ -780,7 +802,10 @@ export async function createMockTest(rawInput: any): Promise<Test> {
         };
       })
     );
-    if (ansErr) throw new HttpError(500, `Could not save answer keys: ${ansErr.message}`);
+    if (ansErr) {
+      await discardHalfSavedTest(testId, builtQuestions.map((q) => q.id));
+      throw new HttpError(500, `Could not save answer keys: ${ansErr.message}`);
+    }
 
     const { error: tqErr } = await db.from("test_questions").insert(
       builtQuestions.map((q, idx) => ({
@@ -789,7 +814,10 @@ export async function createMockTest(rawInput: any): Promise<Test> {
         question_order: idx + 1,
       }))
     );
-    if (tqErr) throw new HttpError(500, `Could not link questions to test: ${tqErr.message}`);
+    if (tqErr) {
+      await discardHalfSavedTest(testId, builtQuestions.map((q) => q.id));
+      throw new HttpError(500, `Could not link questions to test: ${tqErr.message}`);
+    }
   } else {
     // Offline/unconfigured mode only: persist to .data/custom-mocks.json
     const store = loadCustomStore();
@@ -1298,6 +1326,30 @@ export async function submitTestAttempt(
   const qMap = new Map((qRows ?? []).map((q) => [String(q.id), q]));
   const aMap = new Map((ansRows ?? []).map((a) => [String(a.question_id), a]));
 
+  // Written answers are marked at the same time. One after another, a long paper outlasted the browser's wait.
+  const evaluations = new Map(
+    await Promise.all(
+      orderedQIds
+        .filter((qId) => qMap.get(qId) && qMap.get(qId)!.type !== "mcq" && String(answers[qId] ?? "").trim() !== "")
+        .map(async (qId): Promise<[string, SubjectiveEvaluation]> => {
+          const q = qMap.get(qId)!;
+          const ans = aMap.get(qId);
+          const expected = ans?.sample_answer ? String(ans.sample_answer) : "";
+          return [
+            qId,
+            await evaluateSubjectiveAnswerWithAI({
+              questionText: String(q.text),
+              studentAnswer: String(answers[qId]).trim(),
+              expectedAnswer: expected,
+              keywords: Array.isArray(ans?.keywords) ? ans.keywords.map(String) : extractKeywordsFromAnswer(expected),
+              maxMarks: Number(q.marks ?? 1),
+              classLevel: Number(q.class_level) === 12 ? 12 : 10,
+            }),
+          ];
+        })
+    )
+  );
+
   const items: QuestionResult[] = [];
   for (const qId of orderedQIds) {
     const q = qMap.get(qId);
@@ -1333,19 +1385,9 @@ export async function submitTestAttempt(
       }
     } else {
       expected = ans?.sample_answer ? String(ans.sample_answer) : "";
-      const kw = Array.isArray(ans?.keywords)
-        ? ans.keywords.map(String)
-        : extractKeywordsFromAnswer(expected);
-      if (answered) {
+      const evalRes = evaluations.get(qId);
+      if (answered && evalRes) {
         given = String(rawGiven).trim();
-        const evalRes = await evaluateSubjectiveAnswerWithAI({
-          questionText: String(q.text),
-          studentAnswer: given,
-          expectedAnswer: expected,
-          keywords: kw,
-          maxMarks: marks,
-          classLevel: Number(q.class_level) === 12 ? 12 : 10,
-        });
         earned = evalRes.earnedMarks;
         correct = evalRes.correct;
         partial = evalRes.partial;
@@ -1425,25 +1467,29 @@ export async function submitTestAttempt(
       })
       .select("id, submitted_at")
       .single();
-    if (!insErr && attemptRow) {
-      attemptId = String(attemptRow.id);
-      if (items.length > 0) {
-        await db.from("attempt_answers").insert(
-          items.map((item) => ({
-            attempt_id: attemptId,
-            question_id: item.questionId,
-            student_answer: item.given,
-            is_correct: item.correct,
-            earned_marks: item.earned,
-          }))
-        );
-      }
-      await db
-        .from("test_progress")
-        .delete()
-        .eq("student_id", studentId)
-        .eq("test_id", testId);
+    // Without this row the student would see a score that no teacher, report or later visit can find.
+    if (insErr || !attemptRow) {
+      console.error("Could not save the test attempt:", insErr?.message);
+      throw new HttpError(503, "Your test could not be saved. Please try again.");
     }
+    attemptId = String(attemptRow.id);
+    if (items.length > 0) {
+      const { error: answersErr } = await db.from("attempt_answers").insert(
+        items.map((item) => ({
+          attempt_id: attemptId,
+          question_id: item.questionId,
+          student_answer: item.given,
+          is_correct: item.correct,
+          earned_marks: item.earned,
+        }))
+      );
+      if (answersErr) console.error("Attempt saved without its answers:", answersErr.message);
+    }
+    await db
+      .from("test_progress")
+      .delete()
+      .eq("student_id", studentId)
+      .eq("test_id", testId);
   }
   serverCache.invalidateByTags("attempts", `attempts:${studentId}`, `progress:${studentId}`);
 

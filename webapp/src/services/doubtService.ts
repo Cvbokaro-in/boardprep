@@ -1,3 +1,4 @@
+import "server-only";
 import { getSupabaseAdmin, HttpError, backendSupabaseConfigured } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
 
@@ -67,7 +68,6 @@ export function toDoubtRecord(r: Row): DoubtRecord {
 }
 
 const COLUMNS = "id, student_id, class_level, subject_id, text, status, answer, answered_by, created_at, answered_at";
-const isIdValid = (s: unknown): s is string => typeof s === "string" && s.trim().length > 0;
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isUuid(val: unknown): val is string {
@@ -82,6 +82,25 @@ export async function listDoubts(studentId?: string, role: string = "student"): 
     return memoryDoubts
       .filter((d) => !studentId || d.student_id === studentId || studentId === "admin" || studentId === "teacher")
       .map(toDoubtRecord);
+  }
+
+  // A student's own doubts are read directly. Picking them out of the school's newest 250 made older ones disappear.
+  if (studentId && role === "student") {
+    if (!isUuid(studentId)) return [];
+    return serverCache.getOrFetch<DoubtRecord[]>(
+      `doubts:student:${studentId}`,
+      async () => {
+        const { data, error } = await getSupabaseAdmin()
+          .from("doubts")
+          .select(COLUMNS)
+          .eq("student_id", studentId)
+          .order("created_at", { ascending: false })
+          .limit(250);
+        if (error) throw error;
+        return ((data ?? []) as Row[]).map(toDoubtRecord);
+      },
+      { ttlMs: 60 * 1000, staleWhileRevalidateMs: 120 * 1000, tags: ["doubts"] }
+    );
   }
 
   // Load all recent doubts once into Server RAM and filter per-student/role in Node.js CPU
@@ -103,14 +122,6 @@ export async function listDoubts(studentId?: string, role: string = "student"): 
       tags: ["doubts"],
     }
   );
-
-  // A student only ever sees their own doubts. The old code fell back to the full
-  // list when they had none, which leaked every other student's questions and answers.
-  if (studentId && role === "student") {
-    return allRows
-      .filter((r) => r.student_id === studentId)
-      .map(toDoubtRecord);
-  }
 
   return allRows.map(toDoubtRecord);
 }
@@ -167,7 +178,7 @@ export async function deleteDoubt(
   id: unknown,
   role: string = "student"
 ): Promise<DoubtRecord[]> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }
@@ -187,7 +198,7 @@ export async function deleteDoubt(
 
 /** Answer & Resolve a doubt. Sets status to 'resolved', stores answer, responder ID and answered_at timestamp. */
 export async function resolveDoubt(responderId: string, id: unknown, answer: string): Promise<DoubtRecord> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }
@@ -212,7 +223,7 @@ export async function resolveDoubt(responderId: string, id: unknown, answer: str
 
 /** Discard / Dismiss a spam or invalid doubt. Sets status to 'discarded'. */
 export async function discardDoubt(responderId: string, id: unknown, reason?: string): Promise<DoubtRecord> {
-  if (!isIdValid(id)) throw new HttpError(400, "Doubt id is not valid.");
+  if (!isUuid(id)) throw new HttpError(400, "Doubt id is not valid.");
   if (!backendSupabaseConfigured) {
     throw new HttpError(500, "Backend database is not configured.");
   }

@@ -113,6 +113,7 @@ export default function DoubtBoard() {
 
   async function handleDelete(id: string) {
     if (busy) return;
+    setError("");
     try {
       const updated = await removeDoubt(session.userId, id);
       setList(updated);

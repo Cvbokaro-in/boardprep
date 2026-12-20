@@ -174,7 +174,7 @@ export default function AnnouncementsPage() {
       setPriority("normal");
       setIsPinned(false);
       setExpiresAt("");
-      setStatusMessage("Announcement published successfully to database!");
+      setStatusMessage("Announcement published.");
       setTimeout(() => setStatusMessage(""), 5000);
     } finally {
       setBusy(false);
@@ -183,6 +183,8 @@ export default function AnnouncementsPage() {
 
   const handleTogglePin = async (id: string, current: boolean) => {
     const nextPinned = !Boolean(current);
+    const before = announcements;
+    setErrorMessage("");
     setAnnouncements((prev) =>
       [...prev]
         .map((a) => (a.id === id ? { ...a, isPinned: nextPinned, updatedAt: new Date().toISOString() } : a))
@@ -191,40 +193,38 @@ export default function AnnouncementsPage() {
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
         })
     );
-    try {
-      const res = await updateAnnouncementAction(id, { isPinned: nextPinned });
-      if (res.announcements) setAnnouncements(res.announcements);
-      else await refreshAnnouncements(true);
-    } catch {
-      // ignore
-    }
+    const res = await updateAnnouncementAction(id, { isPinned: nextPinned });
+    if (!res.ok) {
+      setAnnouncements(before);
+      setErrorMessage(res.error || "The change was not saved.");
+    } else if (res.announcements) setAnnouncements(res.announcements);
   };
 
   const handleToggleActive = async (id: string, current: boolean) => {
     const nextActive = !Boolean(current);
+    const before = announcements;
+    setErrorMessage("");
     setAnnouncements((prev) =>
       prev.map((a) => (a.id === id ? { ...a, isActive: nextActive, updatedAt: new Date().toISOString() } : a))
     );
-    try {
-      const res = await updateAnnouncementAction(id, { isActive: nextActive });
-      if (res.announcements) setAnnouncements(res.announcements);
-      else await refreshAnnouncements(true);
-    } catch {
-      // ignore
-    }
+    const res = await updateAnnouncementAction(id, { isActive: nextActive });
+    if (!res.ok) {
+      setAnnouncements(before);
+      setErrorMessage(res.error || "The change was not saved.");
+    } else if (res.announcements) setAnnouncements(res.announcements);
   };
 
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to permanently delete this announcement?")) return;
-    try {
-      const res = await deleteAnnouncementAction(id);
-      if (res.announcements) setAnnouncements(res.announcements);
-      else await refreshAnnouncements(true);
-      setStatusMessage("Announcement removed.");
-      setTimeout(() => setStatusMessage(""), 4000);
-    } catch {
-      // ignore
+    setErrorMessage("");
+    const res = await deleteAnnouncementAction(id);
+    if (!res.ok) {
+      setErrorMessage(res.error || "The announcement was not deleted.");
+      return;
     }
+    if (res.announcements) setAnnouncements(res.announcements);
+    setStatusMessage("Announcement removed.");
+    setTimeout(() => setStatusMessage(""), 4000);
   };
 
   // Filter existing announcements by active class selector
@@ -242,9 +242,6 @@ export default function AnnouncementsPage() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
               <h2>Post Class Announcement</h2>
-              <span className="badge badge-answered" style={{ fontSize: "0.82rem" }}>
-                ● Database Connected
-              </span>
             </div>
             <p className="muted tch-lead">
               Share exam dates, study reminders, and urgent alerts with {scopeText(sel)}.
@@ -433,7 +430,7 @@ export default function AnnouncementsPage() {
               className="btn btn-primary tch-send"
             >
               <Icon name="send" size={17} />
-              {busy ? "Publishing to Database..." : "Publish Announcement"}
+              {busy ? "Publishing..." : "Publish Announcement"}
             </button>
           </div>
         </form>
@@ -461,7 +458,7 @@ export default function AnnouncementsPage() {
 
         {loading ? (
           <p className="muted" style={{ padding: "1.5rem 0", textAlign: "center" }}>
-            Loading announcements from database...
+            Loading announcements...
           </p>
         ) : filteredList.length === 0 ? (
           <div style={{ padding: "2rem 1rem", textAlign: "center", color: "var(--ink-muted)" }}>

@@ -1,6 +1,7 @@
 import type { SuspensionInfo } from "@/config/suspension";
 import type { AppRole, AppSession } from "./types";
-import { supabase, supabaseConfigured } from "./supabase";
+import { adoptSession, endAuthSession, getAuthSession, keepSession } from "./authSession";
+import { signInClient, supabase, supabaseConfigured } from "./supabase";
 import { clearClientCache, setCacheScope } from "./clientCache";
 
 /*
@@ -13,6 +14,7 @@ import { clearClientCache, setCacheScope } from "./clientCache";
 const SESSION_KEY = "boardprep.session";
 const PENDING_KEY = "boardprep.pending";
 const CLASS_KEY = "boardprep.class";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const RESEND_COOLDOWN_MS = 30 * 1000;
 const MAX_SENDS = 4;
 const CODE_LENGTH = 6;
@@ -425,8 +427,9 @@ async function requestLive(email: string, regNo: string, getProof: GetProof): Pr
         "We could not match that email and registration number / Employee ID. Check both, or ask your school.",
     };
   }
+  const { auth } = signInClient();
   const send = (shouldCreateUser: boolean) =>
-    sb.auth.signInWithOtp({ email, options: { shouldCreateUser, data: { reg_no: regNo } } });
+    auth.signInWithOtp({ email, options: { shouldCreateUser, data: { reg_no: regNo } } });
   let sent = await send(false);
   if (sent.error && sent.error.status !== 429) sent = await send(true);
   if (sent.error) {
@@ -486,23 +489,24 @@ async function verifyLive(code: string, getProof: GetProof): Promise<Result> {
   if (!pending) return { ok: false, error: "Start again and request a new code." };
   const refused = await passGate("verify", pending.email, getProof);
   if (refused) return { ok: false, error: refused };
-  const sb = supabase();
-  const { data, error } = await sb.auth.verifyOtp({
+  const { data, error } = await signInClient().auth.verifyOtp({
     email: pending.email,
     token: code.trim(),
     type: "email",
   });
-  if (error || !data.user) {
+  if (error || !data.user || !data.session) {
     return {
       ok: false,
       error: "That code is not right, or it has expired. Check it, or request a new one.",
     };
   }
+  adoptSession(data.session);
   const session = await loadSession(data.user.id, pending.email);
   if (!session) {
     // A suspended account cannot read its own profile, so say why instead of "not set up".
-    const suspension = data.session?.access_token ? await fetchSuspension({ token: data.session.access_token }) : null;
-    await sb.auth.signOut();
+    const suspension = await fetchSuspension({ token: data.session.access_token });
+    await keepSession(data.session); // so that signing out can also end it at Supabase
+    await endAuthSession();
     if (suspension?.suspended) {
       return { ok: false, error: "This account is suspended.", suspended: suspension };
     }
@@ -516,7 +520,7 @@ async function verifyLive(code: string, getProof: GetProof): Promise<Result> {
   } catch {
     /* nothing to clear */
   }
-  await rememberDevice(data.session?.access_token);
+  await Promise.all([keepSession(data.session), rememberDevice(data.session.access_token)]);
   return saveSession(session);
 }
 
@@ -669,30 +673,38 @@ export async function refreshSession(): Promise<AppSession | null> {
     return null;
   }
   const cached = getSession();
-  const authRes = await withTimeout(supabase().auth.getSession(), 3000);
-  if (!authRes) {
+  // A slow or unreachable server must not sign anyone out.
+  const auth = await withTimeout(getAuthSession({ ask: true }).then((value) => ({ value })), 8000);
+  if (!auth || auth.value === undefined) {
     return cached;
   }
-  const user = authRes.data.session?.user;
-  if (!user) {
-    if (cached) return cached;
-    clearLocal();
+  if (!auth.value) {
+    // Local test accounts have no Supabase sign-in.
+    if (cached && !UUID.test(cached.userId)) return cached;
+    if (!cached) return null;
+    // The sign-in is over. Ask for a code again, but leave unsent test answers in place for when this person is back.
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* nothing to clear */
+    }
+    setCacheScope(null);
     return null;
   }
+  const { user, accessToken: token } = auth.value;
   // Signed in for more than 3 days (or no sign-in cookie on this device): ask for the code again.
   if ((await rememberStillValid(user.id)) === false) {
     signOut();
     return null;
   }
   // Suspended while signed in? Sign out now and show the reason on the sign-in screen. Asked at most once a minute.
-  const token = authRes.data.session?.access_token;
   let lastCheck = 0;
   try {
     lastCheck = Number(sessionStorage.getItem(SUSPENDED_CHECK_KEY) ?? 0);
   } catch {
     /* ask again */
   }
-  if (token && Date.now() - lastCheck > 60_000) {
+  if (Date.now() - lastCheck > 60_000) {
     const info = await fetchSuspension({ token });
     try {
       sessionStorage.setItem(SUSPENDED_CHECK_KEY, String(Date.now()));
@@ -712,7 +724,7 @@ export async function refreshSession(): Promise<AppSession | null> {
   ) {
     return cached;
   }
-  const session = await withTimeout(loadSession(user.id, user.email ?? ""), 3000);
+  const session = await withTimeout(loadSession(user.id, user.email), 3000);
   if (!session) return cached;
   saveSession(session);
   return session;
@@ -797,10 +809,5 @@ export function signOut() {
       .catch(() => undefined);
   }
 
-  // The access token is cached for 60 s inside apiAuth; drop it on sign-out.
-  void import("./apiAuth")
-    .then((m) => m.clearCachedAccessToken())
-    .catch(() => undefined);
-
-  if (authIsLive) void supabase().auth.signOut();
+  if (authIsLive) void endAuthSession();
 }

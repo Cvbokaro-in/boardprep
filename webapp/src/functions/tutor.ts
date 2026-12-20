@@ -1,3 +1,4 @@
+import "server-only";
 import { validateAttachment } from "../services/aiFiles";
 import { hasAdminSession } from "../config/adminKey";
 import { backendSupabaseConfigured, bearerToken, verifyStudentToken } from "../config/supabaseAdmin";

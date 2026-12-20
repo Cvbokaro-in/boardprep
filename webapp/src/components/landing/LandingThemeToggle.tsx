@@ -41,6 +41,18 @@ export default function LandingThemeToggle() {
     };
   }, []);
 
+  // Only the pictures for the current theme are downloaded with the page. Fetch the other set once the page is settled, or the moment
+  // someone reaches for the button, so switching never shows an empty frame.
+  function warmOtherTheme(selector = "img.shot-dark, img.shot-light") {
+    document.querySelectorAll<HTMLImageElement>(selector).forEach((img) => {
+      img.loading = "eager";
+    });
+  }
+  useEffect(() => {
+    const id = window.setTimeout(() => warmOtherTheme(".arc-app-shot img"), 8000);
+    return () => window.clearTimeout(id);
+  }, []);
+
   function toggle() {
     const root = document.documentElement;
     const isLight = root.dataset.theme === "light";
@@ -88,6 +100,9 @@ export default function LandingThemeToggle() {
       type="button"
       className={`arc-theme-toggle${switching ? " is-switching" : ""}`}
       onClick={toggle}
+      onPointerEnter={() => warmOtherTheme()}
+      onPointerDown={() => warmOtherTheme()}
+      onFocus={() => warmOtherTheme()}
       aria-label={label}
       title={label}
     >

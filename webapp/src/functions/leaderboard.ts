@@ -1,3 +1,4 @@
+import "server-only";
 import {
   backendSupabaseConfigured,
   bearerToken,
@@ -233,14 +234,14 @@ export function buildLeaderboard(
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 
 /** The database sends at most 1000 rows per request, so read page after page until a page comes back short. */
-async function fetchAll<T>(
+export async function fetchAll<T>(
   page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>
 ): Promise<T[]> {
   const size = 1000;
   const out: T[] = [];
   for (let from = 0; from < 100_000; from += size) {
     const { data, error } = await page(from, from + size - 1);
-    if (error) throw new HttpError(500, `Could not load rankings: ${error.message}`);
+    if (error) throw new HttpError(500, `Could not load class data: ${error.message}`);
     out.push(...(data ?? []));
     if (!data || data.length < size) break;
   }

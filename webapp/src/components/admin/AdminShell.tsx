@@ -198,7 +198,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <TextType
               as="p"
               className="muted sd-sub tch-subline"
-              text="CBSE Class 10 & Class 12 command center · Manage users, announcements, syllabus chapters, storage buckets, doubts escalation, and Gemini AI telemetry."
+              text="Manage users, announcements, syllabus chapters, files, doubts and AI tutor activity for Class 10 and Class 12."
               typingSpeed={18}
               initialDelay={300}
               showCursor={false}
