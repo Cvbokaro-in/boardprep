@@ -276,27 +276,7 @@ export default function AdminDoubts() {
     }
   }
 
-  if (!session.admin && session.role !== "admin") {
-    return (
-      <div className="card">
-        <h2>Admin only</h2>
-        <p className="muted">
-          Sign in with an admin account or admin key to open this screen.
-        </p>
-        <div style={{ marginTop: "1rem" }}>
-          <Link
-            href="/student/dashboard"
-            className="btn btn-primary"
-            style={{ textDecoration: "none" }}
-          >
-            Go to Student Dashboard
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const allDoubts = rows ?? [];
+  const allDoubts = useMemo(() => rows ?? [], [rows]);
   const checkOverdue = (r: DoubtRow) =>
     Boolean(
       r.is_overdue ??
@@ -355,6 +335,27 @@ export default function AdminDoubts() {
       return true;
     });
   }, [telemetry.topStudents, classFilter]);
+
+  // This check must stay below every hook above: React needs the same hooks called on every render.
+  if (!session.admin && session.role !== "admin") {
+    return (
+      <div className="card">
+        <h2>Admin only</h2>
+        <p className="muted">
+          Sign in with an admin account or admin key to open this screen.
+        </p>
+        <div style={{ marginTop: "1rem" }}>
+          <Link
+            href="/student/dashboard"
+            className="btn btn-primary"
+            style={{ textDecoration: "none" }}
+          >
+            Go to Student Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="tch-content">
