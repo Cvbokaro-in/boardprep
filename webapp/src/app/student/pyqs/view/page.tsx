@@ -2,7 +2,6 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { getAccessToken } from "@/lib/apiAuth";
 import { getCachedSignedPaper, setCachedSignedPaper } from "@/lib/papers";
 
@@ -32,17 +31,7 @@ function ViewerContent() {
 
     async function loadPaper() {
       try {
-        let token: string | null = null;
-        if (supabaseConfigured) {
-          try {
-            const client = supabase();
-            const { data: { session } } = await client.auth.getSession();
-            token = session?.access_token ?? null;
-          } catch {}
-        }
-        if (!token) {
-          token = await getAccessToken();
-        }
+        const token = await getAccessToken();
         if (!token) {
           throw new Error("You must be signed in to view this question paper.");
         }

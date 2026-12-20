@@ -79,8 +79,8 @@ const OVERDUE_MS = 48 * 60 * 60 * 1000;
 
 /*
  * Upgraded 2-Tab Command Center for /CVBKadmin/doubts:
- * - Tab 1: Doubts Escalation & Moderation (Overdue >48h Pending, Pending, Resolved, Class 10/12 filters, admin reply, moderation editor, status toggles, and permanent delete)
- * - Tab 2: AI Tutor Audit & Quota Monitor (Daily AI chat usage stats, per-student query counts, and read-only conversation viewer for tutor_messages)
+ * - Doubts Escalation & Moderation (Overdue >48h Pending, Pending, Resolved, Class 10/12 filters, admin reply, moderation editor, status toggles, and permanent delete)
+ * - AI Tutor Audit & Quota Monitor (Daily AI chat usage stats, per-student query counts, and read-only conversation viewer for tutor_messages)
  */
 export default function AdminDoubts() {
   const session = useSession();
@@ -406,7 +406,7 @@ export default function AdminDoubts() {
             >
               <Icon name="doubt" size={17} />
               <span className="adm-label-long">
-                Tab 1: Doubts Escalation &amp; Moderation
+                Doubts Moderation
               </span>
               <span className="adm-label-short">Doubts Moderation</span>
               <small className="tch-chip-count">{allDoubts.length}</small>
@@ -420,7 +420,7 @@ export default function AdminDoubts() {
             >
               <Icon name="ai" size={17} />
               <span className="adm-label-long">
-                Tab 2: AI Tutor Audit &amp; Quota Monitor
+                AI Tutor Audit
               </span>
               <span className="adm-label-short">AI Tutor Audit</span>
               <small className="tch-chip-count">
@@ -434,7 +434,7 @@ export default function AdminDoubts() {
             className="btn btn-secondary small"
             onClick={() => void load()}
           >
-            Refresh Telemetry
+            Refresh
           </button>
         </div>
 
@@ -821,9 +821,9 @@ export default function AdminDoubts() {
                 <span className="tch-stat-num">
                   {telemetry.summary.totalQueriesToday}
                 </span>
-                <span className="tch-stat-label">Gemini Queries Today</span>
+                <span className="tch-stat-label">AI Questions Today</span>
                 <span className="tch-stat-sub">
-                  Rate limit: {telemetry.summary.rateLimitPerWindow} / 10m window
+                  Rate limit: {telemetry.summary.rateLimitPerWindow} per 10 minutes
                 </span>
               </div>
               <div className="card tch-stat">
@@ -831,7 +831,7 @@ export default function AdminDoubts() {
                   {telemetry.summary.totalQueriesAllTime}
                 </span>
                 <span className="tch-stat-label">Total Logged Prompts</span>
-                <span className="tch-stat-sub">From public.tutor_messages</span>
+                <span className="tch-stat-sub">From recent AI tutor chats</span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
@@ -859,7 +859,7 @@ export default function AdminDoubts() {
                 }}
               >
                 <h3 style={{ marginTop: 0, fontSize: "1.05rem" }}>
-                  Daily Gemini API Message Volume
+                  AI Tutor Messages per Day
                 </h3>
                 {telemetry.dailyUsage.length === 0 ? (
                   <p className="muted">No daily AI Tutor usage recorded yet.</p>
@@ -974,8 +974,7 @@ export default function AdminDoubts() {
             <div>
               <div className="adm-card-head" style={{ marginBottom: "0.65rem" }}>
                 <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                  Read-Only Conversation Audit Viewer (
-                  <code>public.tutor_messages</code>)
+                  AI Tutor Conversations (read only)
                 </h3>
                 <span className="muted" style={{ fontSize: "0.85rem" }}>
                   Showing {filteredTutorLogs.length} message(s)

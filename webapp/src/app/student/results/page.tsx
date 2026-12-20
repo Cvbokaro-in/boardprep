@@ -46,7 +46,7 @@ export default function ResultsListPage() {
     <div className="stack">
       <div>
         <h1 style={{ fontSize: "1.8rem" }}>My results</h1>
-        <p>Every test you have submitted in this browser, newest first.</p>
+        <p>Every test you have submitted, newest first.</p>
       </div>
 
       {attempts === null ? (
@@ -72,7 +72,7 @@ export default function ResultsListPage() {
                   <br />
                   <span className="muted">{new Date(a.submittedAt).toLocaleString()}</span>
                 </span>
-                <span style={{ textAlign: "right" }}>
+                <span style={{ textAlign: "right", flexShrink: 0, whiteSpace: "nowrap" }}>
                   <strong style={{ color: "var(--ink)" }}>
                     {a.result.earned} of {a.result.total}
                   </strong>

@@ -1,3 +1,4 @@
+import "server-only";
 import "./rootEnv.ts";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { rateLimit } from "../lib/rateLimit.ts";

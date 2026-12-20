@@ -4,9 +4,8 @@ import dynamic from "next/dynamic";
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { authIsLive, getSession, refreshSession, signOut } from "@/lib/auth";
-import { clearCachedAccessToken } from "@/lib/apiAuth";
-import { supabase } from "@/lib/supabase";
+import { getSession, refreshSession, signOut } from "@/lib/auth";
+import { onSignedOut } from "@/lib/authSession";
 import type { AppRole, AppSession } from "@/lib/types";
 import Icon from "@/components/Icon";
 import ResumeBar from "@/components/ResumeBar";
@@ -82,22 +81,13 @@ export default function AppShell({
     typeof window !== "undefined" ? hasPostLoginFlag() : false
   );
 
-  useEffect(() => {
-    if (!authIsLive) return;
-    try {
-      const {
-        data: { subscription },
-      } = supabase().auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_OUT") {
-          cachedVerifiedSession = null;
-          clearCachedAccessToken();
-        }
-      });
-      return () => subscription.unsubscribe();
-    } catch {
-      return undefined;
-    }
-  }, []);
+  useEffect(
+    () =>
+      onSignedOut(() => {
+        cachedVerifiedSession = null;
+      }),
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;

@@ -62,15 +62,36 @@ Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), whic
 
 | Policy | Used for | Per person and route | Per network address |
 | --- | --- | --- | --- |
-| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 60 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
-| `adminLogin` | `POST /api/admin/login` | - | 5 / 10 min, plus the 15 minute lock after 5 wrong keys |
-| `ai` | AI tutor, question drafting, question-of-the-day answers, mock test submit | 15 / min | 150 / min |
+| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 600 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
+| `adminLogin` | `POST /api/admin/login` | - | 30 / 10 min, plus the 15 minute lock after 5 wrong keys |
+| `ai` | AI tutor, question drafting, question-of-the-day answers | 15 / min | 600 / min |
+| `submit` | handing in a mock test | 10 / min | 1500 / min |
 | `read` / `write` | everything else | 60 / min | 1500 / min, 600 / min |
 | `autosave` | test progress, study time | 120 / min | 3000 / min |
 | `session` | start-up and "still signed in" checks | - | 1500 / min |
 
 The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
-falls back to the address.
+falls back to the address. Counts live in the server's memory, so no keys or paid services are needed. On serverless hosting each
+running copy of the server counts separately.
+
+### Where the sign-in is kept
+
+| What | Where | Readable by page scripts |
+| --- | --- | --- |
+| Refresh token and access token | `bp_rt`, `bp_at` cookies: HttpOnly, Secure in production, SameSite=Lax, sent only to `/api/auth/session`, 3 days | No |
+| Current access token (an hour at most) | Memory of the open page (`webapp/src/lib/authSession.ts`) | Yes, until the page closes |
+| "Signed in on this device" | `bp_login` cookie: HttpOnly, signed, 3 days | No |
+| Admin key session | `bp_admin` cookie: HttpOnly, signed, SameSite=Strict, 8 hours | No |
+
+No token is written to `localStorage` or `sessionStorage`. Sign-ins that older versions left in `localStorage` are moved to the
+cookies on the next visit and then removed.
+
+### API rules
+
+- Every route checks the caller inside its handler, next to the query: `authenticate`, `requireSignedIn`, `requireTeacherOrAdmin` or
+  `requireAdminAccess`. Students' queries are always filtered by their own id.
+- Every answer is `private, no-store`. Only static files are cached publicly.
+- Files that use secrets start with `import "server-only"`, so a build fails if browser code ever imports them.
 
 ### The sign-in bot check
 

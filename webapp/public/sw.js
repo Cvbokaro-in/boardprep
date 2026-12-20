@@ -10,13 +10,13 @@ if (self.location.hostname === "localhost" || self.location.hostname === "127.0.
 }
 
 /*
- * BoardPrep Service Worker (v5):
+ * BoardPrep Service Worker (v8):
  * - Uses Cache-First for `/_next/static/*`, `/_next/image*`, and `/public/*.webp` (and `/*.webp`) assets.
  * - Never intercepts or blocks `/api/*` requests on slow network timeouts; `clientCache.ts` handles API SWR & deduplication cleanly.
  * - Uses Stale-While-Revalidate for public page navigations with offline fallback.
  */
-const STATIC_CACHE = "boardprep-static-v7";
-const PAGE_CACHE = "boardprep-pages-v7";
+const STATIC_CACHE = "boardprep-static-v8";
+const PAGE_CACHE = "boardprep-pages-v8";
 const OFFLINE = "/offline";
 
 // Freshness window: 3 minutes; max stale window: 30 minutes
@@ -111,7 +111,7 @@ function getCacheAgeMs(cachedResponse) {
 }
 
 function isPrivatePage(pathname) {
-  return pathname === "/" || /^\/(student|teacher|admin|login)(\/|$)/.test(pathname);
+  return pathname === "/" || /^\/(student|professor|CVBKadmin|login|verify-otp)(\/|$)/.test(pathname);
 }
 
 // Video: kept whole in the cache, and answered with the byte range the browser asks for (Safari needs this to play it).

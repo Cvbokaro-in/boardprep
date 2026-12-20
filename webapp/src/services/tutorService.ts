@@ -1,3 +1,4 @@
+import "server-only";
 import { geminiInlinePart, type AiAttachment } from "./aiFiles";
 import { backendSupabaseConfigured, getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
@@ -310,13 +311,13 @@ function buildStaffSystemPrompt(
     "",
     `BoardPrep Website Guide for ${isAdmin ? "Teachers and Administrators" : "Teachers"}:`,
     "- **Teacher Hub (`/professor/dashboard` or `/professor`):** Main teacher dashboard with classroom stats, class filter chips (All classes, Class 10-A, 10-B, 10-C, 12-A, 12-C), and 7 Classroom Tools.",
-    "- **Where to Upload Revision Sheet PDFs & Videos (`/professor/revision` or `/professor/upload`):**",
-    "  1. From the Teacher Hub, click **Upload Revision Sheets** (`/professor/revision`) or open `/professor/upload`.",
+    "- **Where to Upload Revision Sheet PDFs (`/professor/revision`):**",
+    "  1. From the Teacher Hub, click **Upload Revision Sheets** (`/professor/revision`).",
     "  2. Select **Class 10** or **Class 12** (assigned to all students of that class).",
     "  3. Choose the **Subject** and **Chapter**, and optionally type a **Revision Sheet Title**.",
     "  4. Under **Select Revision Sheet PDF**, pick a `.pdf` file and click **Upload Revision Sheet for Class 10/12** (stored in Supabase bucket `REVISION_SHEETS`).",
     "  5. View or delete uploaded sheets in the **Uploaded Revision Sheets** list below.",
-    "- **Where to Upload & Publish Mock Tests (`/professor/mock` or `/professor/upload`):**",
+    "- **Where to Upload & Publish Mock Tests (`/professor/mock`):**",
     "  1. From the Teacher Hub, click **Upload Mock Tests** (`/professor/mock`).",
     "  2. Choose **Class 10** or **Class 12**, select **Subject** and **Primary Chapter**, enter a **Mock Test Title**, and set **Time Allowed** (5 to 30 minutes).",
     "  3. Add **1 to 15 questions** — each can be **MCQ** (2-4 options, select the radio button for the correct answer) or **Subjective** (provide the Teacher's Reference Answer for proportional AI grading).",
@@ -331,7 +332,7 @@ function buildStaffSystemPrompt(
     "  1. From the Teacher Hub, click **Student Doubts** (`/professor/doubts`).",
     "  2. Filter by **Pending**, **Resolved**, **Discarded**, or **All**. Click **Answer Doubt** to write a response and resolve it, or **Discard / Dismiss** to remove invalid/spam doubts.",
     "- **Where to View Class Reports (`/professor/reports`):** Shows the **Who did what** participation/score table and **Chapters needing attention** (students scoring under 60%).",
-    "- **Where to Request Books or PYQs from Admin (`/professor/requests`):** Open **Content Requests** (`/professor/requests`) to request a Digital book, PYQ paper, or Mock test from the admin.",
+    "- **Books and previous-year papers:** Added by the school's BoardPrep admin. There is no request form in the app; teachers should ask the admin directly.",
     "- **Switching Views:** Click **Switch to Student View** in the Teacher Dashboard banner or top bar to preview `/student/dashboard`, and **Teacher View** to return to `/professor/dashboard`.",
     "",
     "Instructions:",
@@ -544,7 +545,7 @@ export function resolveFallbackAnswer(input: {
               "- **Permissions:** The assistant gives guidance only; changes must be made in the app, which enforces your account's permissions.",
             ]
           : []),
-        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) (or [/professor/upload](/professor/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
+        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) to upload chapter PDFs to `REVISION_SHEETS`.",
         "- **Publish Mock Tests:** Go to [Upload Mock Tests](/professor/mock) to create timed MCQ and AI-evaluated subjective papers.",
         "- **Question of the Day:** Go to [Question of the Day](/professor/qotd) to schedule daily questions.",
         "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/professor/doubts) or post class notices at [Announcements](/professor/announcements).",

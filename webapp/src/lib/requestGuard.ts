@@ -1,3 +1,4 @@
+import "server-only";
 import { NextResponse } from "next/server";
 import { ADMIN_COOKIE } from "@/config/adminKey";
 import { clientIp } from "@/lib/clientIp";
@@ -16,14 +17,17 @@ const MINUTE = 60;
 export const POLICIES = {
   read: { limit: 60, ipLimit: 1500, windowSec: MINUTE },
   write: { limit: 60, ipLimit: 600, windowSec: MINUTE },
-  ai: { limit: 15, ipLimit: 150, windowSec: MINUTE },
+  ai: { limit: 15, ipLimit: 600, windowSec: MINUTE },
+  /** Handing in a mock test. A timed test ends for a whole year group at the same second. */
+  submit: { limit: 10, ipLimit: 1500, windowSec: MINUTE },
   /** Small saves the app sends by itself during a test. Losing one could cost a student answers. */
   autosave: { limit: 120, ipLimit: 3000, windowSec: MINUTE },
   /** Page start-up and "am I still signed in" checks: counted per address only. */
   session: { limit: null, ipLimit: 1500, windowSec: MINUTE },
-  /** Codes and sign-in look-ups. Per-email limits are applied in /api/auth/otp. */
-  auth: { limit: null, ipLimit: 60, windowSec: 10 * MINUTE },
-  adminLogin: { limit: null, ipLimit: 5, windowSec: 10 * MINUTE },
+  /** Codes and sign-in look-ups: two per person signing in, and a whole school can arrive from one address. Per-email limits are in /api/auth/otp. */
+  auth: { limit: null, ipLimit: 600, windowSec: 10 * MINUTE },
+  /** Wrong keys are also locked out after five tries (config/adminKey.ts). */
+  adminLogin: { limit: null, ipLimit: 30, windowSec: 10 * MINUTE },
 } as const satisfies Record<string, { limit: number | null; ipLimit: number; windowSec: number }>;
 
 export type PolicyName = keyof typeof POLICIES;
@@ -97,6 +101,10 @@ export function guard<Context = unknown>(
   { maxBytes = DEFAULT_MAX_BYTES, tooBig = "That request is too large." }: Options = {}
 ) {
   return async (req: Request, context: Context): Promise<Response> => {
+    // Another website must not be able to act with this visitor's cookies.
+    if (!["GET", "HEAD"].includes(req.method) && req.headers.get("sec-fetch-site") === "cross-site") {
+      return json(403, { error: "This request came from another website." });
+    }
     const refused = await checkLimits(req, name);
     if (refused) return tooMany(refused);
     if (req.method === "GET" || req.method === "HEAD") return handler(req, context);

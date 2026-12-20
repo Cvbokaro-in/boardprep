@@ -3,14 +3,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { motion } from "motion/react";
 import Logo from "@/components/Logo";
-import { apiCall } from "@/lib/apiAuth";
+import { apiCall, getAccessToken } from "@/lib/apiAuth";
+import { swrFetch } from "@/lib/clientCache";
 import { getSession } from "@/lib/auth";
 import { loadAllAnnouncements, loadStudentAnnouncements } from "@/lib/announcements";
 import { loadAllDoubts, loadDoubts } from "@/lib/doubts";
 import { fetchMocks, fetchResults } from "@/lib/mocks";
+import { fetchPapers } from "@/lib/papers";
 import { loadStudentSection } from "@/lib/profile";
+import { fetchRevisionSheets } from "@/lib/revisionClient";
 import { loadStudentQotd, loadTeacherQotd } from "@/lib/qotd";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -39,6 +41,8 @@ const PANEL_PREFETCH_ROUTES: Record<PanelLoadingScreenProps["panel"], string[]> 
     "/student/doubts",
     "/student/books",
     "/student/ai-chat",
+    "/student/leaderboard",
+    "/student/profile",
   ],
   teacher: [
     "/professor",
@@ -103,6 +107,33 @@ function preloadPanelAssets(): Promise<void> {
   ]).then(() => undefined);
 }
 
+/** Loads an admin screen's data into the same cache slot that screen reads, so it opens already filled in. */
+async function preloadAdmin(key: string, path: string, pick: (json: any) => unknown = (json) => json) {
+  return swrFetch(
+    key,
+    async () => {
+      const token = await getAccessToken();
+      const res = await fetch(path, {
+        credentials: "same-origin",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error("Preload failed.");
+      return pick(await res.json());
+    },
+    { ttlMs: 180 * 1000, staleTtlMs: 30 * 60 * 1000 }
+  );
+}
+
+/** The class filter the admin chose last time (AdminShell keeps it under this key). */
+function readAdminClassFilter(): string {
+  try {
+    const saved = JSON.parse(localStorage.getItem("boardprep.admin.class") ?? '"all"');
+    return saved === "10" || saved === "12" ? saved : "all";
+  } catch {
+    return "all";
+  }
+}
+
 function buildPreloadTasks(panel: PanelLoadingScreenProps["panel"]): Array<() => Promise<unknown>> {
   const session = getSession();
   const warmHealth = () =>
@@ -117,6 +148,7 @@ function buildPreloadTasks(panel: PanelLoadingScreenProps["panel"]): Array<() =>
       baseTask,
       () => Promise.allSettled([fetchMocks({ classLevel }), fetchResults()]),
       () => Promise.allSettled([loadStudentAnnouncements(classLevel), loadStudentQotd(classLevel)]),
+      () => Promise.allSettled([fetchPapers(), fetchRevisionSheets()]),
       () =>
         Promise.allSettled([
           loadStudentSection(session.userId),
@@ -130,20 +162,35 @@ function buildPreloadTasks(panel: PanelLoadingScreenProps["panel"]): Array<() =>
     return [
       baseTask,
       () => Promise.allSettled([apiCall("/api/teacher/overview", undefined, { ttlMs: 120 * 1000 })]),
-      () => Promise.allSettled([fetchMocks(), loadTeacherQotd()]),
+      () => Promise.allSettled([fetchMocks({ type: "mock" }), loadTeacherQotd(), fetchRevisionSheets({ onlyCustom: true })]),
       () => Promise.allSettled([loadAllDoubts(), loadAllAnnouncements()]),
     ];
   }
 
+  const filter = readAdminClassFilter();
+  const classParam = filter === "all" ? "" : `class_level=${filter}`;
+  // The storage check compares every file and takes seconds. Start it, but do not keep the panel waiting for it.
+  void preloadAdmin(`admin:storage:${filter}`, `/api/admin/storage?${classParam}`).catch(() => undefined);
   return [
     baseTask,
-    () => Promise.allSettled([apiCall("/api/admin/dashboard", undefined, { ttlMs: 120 * 1000 })]),
     () =>
       Promise.allSettled([
-        apiCall("/api/admin/users", undefined, { ttlMs: 120 * 1000 }).catch(() => undefined),
-        apiCall("/api/admin/curriculum", undefined, { ttlMs: 120 * 1000 }).catch(() => undefined),
+        preloadAdmin("admin:dashboard:metrics", "/api/admin/dashboard", (json) => ({
+          totalUsers: json.totalUsers,
+          aiQueriesToday: json.aiQueriesToday,
+          dateUtc: json.dateUtc,
+        })),
       ]),
-    () => Promise.allSettled([loadAllDoubts(), loadAllAnnouncements()]),
+    () =>
+      Promise.allSettled([
+        preloadAdmin(`admin:users::all:all:${filter}`, `/api/admin/users?${classParam}`),
+        preloadAdmin("admin:curriculum", "/api/admin/curriculum", (json) => json.subjects ?? []),
+      ]),
+    () =>
+      Promise.allSettled([
+        preloadAdmin("admin:doubts", "/api/admin/doubts"),
+        loadAllAnnouncements(),
+      ]),
   ];
 }
 
@@ -286,6 +333,9 @@ export default function PanelLoadingScreen({
         }
       });
 
+      // The AI chat is the largest piece of code. Start it now, but do not keep the dashboard waiting for it.
+      void import("@/components/TutorChat").catch(() => undefined);
+
       const tasks = buildPreloadTasks(panel);
       const total = tasks.length;
       let done = 0;
@@ -330,16 +380,15 @@ export default function PanelLoadingScreen({
   const pctRounded = Math.round(Math.max(0, Math.min(100, displayProgress)));
 
   const screen = (
-    <motion.div
+    <div
       className="panel-loading-screen bp-loader"
       role="status"
       aria-live="polite"
       aria-busy="true"
       aria-label="Loading BoardPrep"
-      initial={{ opacity: 1 }}
-      animate={{ opacity: exiting ? 0 : 1 }}
-      transition={{ duration: EXIT_FADE_MS / 1000, ease: [0.22, 1, 0.36, 1] }}
       style={{
+        opacity: exiting ? 0 : 1,
+        transition: `opacity ${EXIT_FADE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`,
         position: "fixed",
         inset: 0,
         width: "100vw",
@@ -350,11 +399,8 @@ export default function PanelLoadingScreen({
       }}
     >
       <div className="panel-loading-ambient" aria-hidden="true" />
-      <motion.div
-        className="panel-loading-card"
-        initial={{ opacity: 1, scale: 0.98 }}
-        animate={{ opacity: 1, scale: exiting ? 1.02 : 1 }}
-        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      <div
+        className={`panel-loading-card${exiting ? " is-exiting" : ""}`}
       >
         <div className="panel-loading-head">
           <div className="panel-loading-logo">
@@ -384,8 +430,8 @@ export default function PanelLoadingScreen({
           </div>
           <span className="panel-loading-simple-label">Loading…</span>
         </div>
-      </motion.div>
-    </motion.div>
+      </div>
+    </div>
   );
 
   return createPortal(screen, document.body);

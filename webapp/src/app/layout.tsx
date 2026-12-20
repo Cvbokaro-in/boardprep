@@ -62,6 +62,12 @@ const THEME_INIT_SCRIPT = [
   "}catch(e){}",
 ].join("");
 
+/*
+ * The browser needs the Supabase address and public key before the app starts. They are normally built in, so nothing has to be
+ * fetched. Only a build made without them (a Docker image configured later) asks the server, which holds up the first paint.
+ */
+const PUBLIC_ENV_BUILT_IN = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable}`} suppressHydrationWarning>
@@ -75,7 +81,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
-        <script src="/api/env" />
+        {!PUBLIC_ENV_BUILT_IN && <script src="/api/env" />}
         <script id="boardprep-theme" dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script
           id="boardprep-entry"

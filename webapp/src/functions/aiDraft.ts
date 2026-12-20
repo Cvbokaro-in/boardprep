@@ -1,3 +1,4 @@
+import "server-only";
 import { HttpError } from "../config/supabaseAdmin";
 import { aiConfigured, askGeminiJson, validateAttachment, type AiAttachment } from "../services/aiFiles";
 import { requireTeacherOrAdmin } from "./adminDoubts";

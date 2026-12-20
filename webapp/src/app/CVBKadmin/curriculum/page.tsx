@@ -360,7 +360,7 @@ export default function AdminCurriculumPage() {
             <div>
               <h2>Master Syllabus, Subjects &amp; Chapters</h2>
               <p className="muted tch-lead">
-                Manage CBSE Class 10 &amp; Class 12 chapters and syllabus keyword tags used by <code>syllabusMatcher.ts</code> and the AI Tutor.
+                Manage CBSE Class 10 &amp; Class 12 chapters and the keywords that help the AI tutor match questions to them.
               </p>
             </div>
           </div>
@@ -666,7 +666,7 @@ export default function AdminCurriculumPage() {
               Add New Syllabus Chapter
             </h3>
             <p className="muted adm-item-copy" style={{ marginTop: "0.2rem" }}>
-              Add a chapter to <code>public.chapters</code> and configure its AI Tutor syllabus-matching keywords.
+              Add a chapter and the keywords that help the AI tutor recognise questions about it.
             </p>
 
             <div className="tch-up" style={{ marginTop: "0.75rem" }}>

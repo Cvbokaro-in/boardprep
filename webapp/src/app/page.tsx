@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import "@/styles/arc.css";
@@ -9,10 +10,15 @@ import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
 
+export const metadata: Metadata = {
+  description:
+    "Built for CVians at Chinmaya Vidyalaya, Bokaro Steel City: CBSE previous-year papers, timed mock tests and revision for Class 10 and 12.",
+};
+
 const features = [
   {
     title: "Real CBSE papers",
-    desc: "Previous-year papers for Class 10 and 12, organized by year and subject, ready on any phone.",
+    desc: "Previous-year papers for Class 10 and 12, organised by year and subject, ready on any phone.",
     img: "pyqs",
     w: 1200,
     h: 750,
@@ -39,7 +45,7 @@ const features = [
   },
   {
     title: "Doubts, answered by teachers",
-    desc: "Pick your subject, post where you got stuck, and your teacher replies right there—nothing gets lost.",
+    desc: "Pick your subject, post where you got stuck, and your teacher replies right there, so nothing gets lost.",
     img: "doubts",
     w: 1200,
     h: 750,
@@ -50,7 +56,7 @@ const features = [
 
 const steps = [
   { n: "1", h: "Teachers publish", p: "A mock test, a revision sheet or the question of the day, for a class, in minutes. AI can draft questions from a photo or PDF." },
-  { n: "2", h: "Students practise", p: "Real papers and timed tests on any phone, with a daily streak and a class rank that reward showing up." },
+  { n: "2", h: "CVians practise", p: "Real papers and timed tests on any phone, with a daily streak and a class rank that reward showing up." },
   { n: "3", h: "The school sees progress", p: "Class averages, active students and weak chapters, as they happen." },
 ];
 
@@ -116,9 +122,9 @@ export default function HomePage() {
             <span>Ask the AI tutor with a photo or PDF</span>
             <Icon name="chevron" size={14} />
           </a>
-          <h1 id="hero-h">Know how ready your board class is</h1>
+          <h1 id="hero-h">Get ready for your board exam</h1>
           <p className="arc-lead">
-            BoardPrep is one platform where Class 10 and 12 students practise real CBSE papers every day, teachers publish
+            BoardPrep is one platform where CVians in Class 10 and 12 practise real CBSE papers every day, teachers publish
             tests in minutes, and school leaders see where every class stands.
           </p>
           <div className="arc-cta">
@@ -139,7 +145,6 @@ export default function HomePage() {
                 width={1890}
                 height={945}
                 quality={90}
-                loading="eager"
                 fetchPriority="high"
                 sizes="(max-width: 960px) 100vw, 1150px"
                 alt="BoardPrep student dashboard showing Question of the Day, practice cards, and Ask AI"
@@ -237,7 +242,7 @@ export default function HomePage() {
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
               <p>
                 Class 10 and Class 12 students and teachers sign in with their school email and registration number or Employee ID.
-                It was built by students of the school with a mentor, in a steel town, for the students who will build what comes next.
+                It was built by CVians, for CVians, with a mentor, in a steel town.
               </p>
             </div>
           </div>
@@ -253,7 +258,7 @@ export default function HomePage() {
             <Link className="arc-pill big white" href="/login">
               Log in <Icon name="chevron" size={16} />
             </Link>
-            <Link className="arc-ghost light" href="/team">Let&rsquo;s collaborate</Link>
+            <Link className="arc-ghost light" href="/team">Meet the team</Link>
           </div>
         </div>
       </section>
@@ -262,7 +267,7 @@ export default function HomePage() {
         <div className="arc-wrap arc-foot-in">
           <div className="arc-foot-brand">
             <b>BoardPrep</b>
-            <p>Board practice for Class 10 and Class 12.</p>
+            <p>Board exam practice for Class 10 and Class 12.</p>
           </div>
           <nav aria-label="Footer">
             <div><h4>Product</h4><a href="#features">Features</a><a href="#how">How it works</a></div>
@@ -271,7 +276,7 @@ export default function HomePage() {
             <div><h4>Account</h4><Link href="/login">Log in</Link></div>
           </nav>
         </div>
-        <div className="arc-wrap arc-copy">© 2026 BoardPrep. Built at {SCHOOL}.</div>
+        <div className="arc-wrap arc-copy">© 2026 BoardPrep by CVians, {SCHOOL}.</div>
       </footer>
 
       <LandingThemeToggle />

@@ -198,7 +198,7 @@ export default function StudyPage() {
           <TextType
             as="p"
             className="muted sd-sub"
-            text="Pick a practice area, or take today's question on the ribbon."
+            text="Pick a practice area, or answer today's question."
             typingSpeed={22}
             initialDelay={500}
             showCursor={false}

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,7 +26,10 @@ import {
 import type { Test } from "@/lib/types";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
-import ScanAnswerDialog, { type AnswerAskItem, type GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
+import type { AnswerAskItem, GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
+
+/* Opened rarely, so its code is fetched the first time it is needed. */
+const ScanAnswerDialog = dynamic(() => import("@/components/teacher/ScanAnswerDialog"), { ssr: false });
 
 type DraftQuestion = {
   uid: string;
@@ -188,6 +192,7 @@ export default function MockUploadPage() {
   );
   const [deleteCandidate, setDeleteCandidate] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const loadMocks = async () => {
     setUploadedMocks(getInitialMocks({ type: "mock" }));
@@ -1260,20 +1265,27 @@ export default function MockUploadPage() {
           confirmLabel="Delete"
           busyLabel="Deleting..."
           busy={deleting}
-          onCancel={() => setDeleteCandidate(null)}
+          onCancel={() => {
+            setDeleteCandidate(null);
+            setDeleteError("");
+          }}
           onConfirm={async () => {
             setDeleting(true);
             try {
               await handleDeleteMock(deleteCandidate.id);
+              setDeleteCandidate(null);
+              setDeleteError("");
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "It could not be deleted. Please try again.");
             } finally {
               setDeleting(false);
-              setDeleteCandidate(null);
             }
           }}
         >
           <p>
             <strong>{deleteCandidate.name}</strong> will be removed for all students. This cannot be undone.
           </p>
+          {deleteError && <p className="error" role="alert">{deleteError}</p>}
         </ConfirmDialog>
       )}
     </div>

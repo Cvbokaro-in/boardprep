@@ -144,11 +144,11 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(revision|pdf|sheet|video|bucket)\b/.test(q)) {
     return [
       "**Where & How to Upload Revision PDFs:**",
-      "1. Open the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)) and click **Upload Revision Sheets** ([/professor/revision](/professor/revision)), or go to [/professor/upload](/professor/upload).",
+      "1. Open the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)) and click **Upload Revision Sheets** ([/professor/revision](/professor/revision)).",
       "2. Select the target class (**Class 10** or **Class 12** - assigned to all students of that class).",
       "3. Pick the **Subject** and **Chapter**, and optionally enter a custom **Revision Sheet Title**.",
       "4. Under **Select Revision Sheet PDF**, choose your `.pdf` file and click **Upload Revision Sheet for Class 10/12**.",
-      "5. Your PDF is stored in the `REVISION_SHEETS` bucket and listed under **Uploaded Revision Sheets**, where you can **View PDF** or **Delete** it anytime. You can also attach a chapter video in the **Revision Sheet Video** section on [/professor/revision](/professor/revision).",
+      "5. Your PDF is listed under **Uploaded Revision Sheets**, where you can **View PDF** or **Delete** it anytime.",
     ].join("\n");
   }
 
@@ -156,7 +156,7 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
   if (/\b(mock|timed\s*test|create\s*test|publish\s*test)\b/.test(q)) {
     return [
       "**Where & How to Upload Mock Tests:**",
-      "1. From the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)), click **Upload Mock Tests** ([/professor/mock](/professor/mock)) or open [/professor/upload](/professor/upload).",
+      "1. From the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)), click **Upload Mock Tests** ([/professor/mock](/professor/mock)).",
       "2. Select **Class 10** or **Class 12** (shared with all students in that class across all sections).",
       "3. Choose the **Subject**, **Primary Chapter / Topic**, enter a **Mock Test Title**, and set **Time Allowed** (5 to 30 minutes).",
       "4. Add **1 to 15 questions**. Toggle each question between **MCQ** (2-4 options; select the radio button for the correct answer) and **Subjective** (enter the Teacher's Reference Answer so the AI can grade student responses proportionally).",
@@ -203,29 +203,28 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
       "**Where to View Class Reports & Weak Chapters:**",
       "1. From the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)), click **Class Reports** ([/professor/reports](/professor/reports)).",
       "2. Review the **Who did what** table for student participation and average scores across Question of the Day, Mock Tests, Revision Sheets, and PYQ practice.",
-      "3. Check **Chapters needing attention** (chapters where students scored under 60%) and click **Assign revision**.",
+      "3. Check **Chapters needing attention** (chapters where students scored under 60%) and add a revision sheet for them.",
     ].join("\n");
   }
 
-  // 7. Content Requests / PYQ / Books
+  // 7. Books, papers and anything only an admin can add
   if (/\b(request|book|pyq|previous\s*year|admin)\b/.test(q)) {
     return [
-      "**Where to Request Books, PYQ Papers, or Admin Uploads:**",
-      "1. From the **Teacher Hub** ([/professor/dashboard](/professor/dashboard)), open **Content Requests** ([/professor/requests](/professor/requests)).",
-      "2. Choose **Digital book**, **PYQ paper**, or **Mock test**, select the class, describe the book name/year/chapter, and click **Send request**.",
-      "3. If you have admin access, you can also manage curriculum, users, and storage buckets directly from the **Admin Panel** ([/CVBKadmin](/CVBKadmin)).",
+      "**Books, Previous-year Papers and Admin Uploads:**",
+      "1. Digital books and previous-year papers are added by the school's BoardPrep admin. Ask them directly, with the book name or the paper's year and subject.",
+      "2. If you have admin access, you can manage curriculum, users, and files from the **Admin Panel** ([/CVBKadmin](/CVBKadmin)).",
     ].join("\n");
   }
 
   // 8. General Teacher Hub & Navigation Overview
   return [
     "**BoardPrep Teacher Hub Guide ([/professor/dashboard](/professor/dashboard)):**",
-    "- **Upload Revision PDFs & Videos:** Open [Upload Revision Sheets](/professor/revision) (or [/professor/upload](/professor/upload)) to upload chapter PDFs to `REVISION_SHEETS` for Class 10 or 12.",
+    "- **Upload Revision PDFs:** Open [Upload Revision Sheets](/professor/revision) to upload chapter PDFs for Class 10 or 12.",
     "- **Upload Mock Tests:** Open [Upload Mock Tests](/professor/mock) to publish timed MCQ and AI-graded subjective papers (1-15 questions, 5-30 mins).",
     "- **Question of the Day:** Open [Question of the Day](/professor/qotd) to schedule daily MCQ or AI-evaluated subjective questions ahead of time.",
     "- **Student Doubts:** Open [Student Doubts](/professor/doubts) to answer, resolve, or discard student doubts.",
     "- **Announcements:** Open [Announcements](/professor/announcements) to post, pin, or schedule class notices.",
-    "- **Class Reports & Requests:** Open [Class Reports](/professor/reports) for participation stats or [Content Requests](/professor/requests) to request books/PYQs from the admin.",
+    "- **Class Reports:** Open [Class Reports](/professor/reports) for participation stats.",
     "- **Switch View:** Use **Switch to Student View** in the top banner to preview [/student/dashboard](/student/dashboard).",
   ].join("\n");
 }

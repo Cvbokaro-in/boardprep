@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
 import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
 import Leaderboard from "@/components/Leaderboard";
@@ -15,7 +15,6 @@ export default function ReportsPage() {
   const WEAK = live?.weak ?? [];
   const className = (id: string) => CLASSES.find((c) => c.id === id)?.name ?? "";
   const scopeText = (x: string) => (x === "all" ? "all your classes" : `Class ${className(x)}`);
-  const [assigned, setAssigned] = useState<Record<string, boolean>>({});
   const classes = CLASSES.filter((c) => inSel(sel, c.id));
   const students = classes.reduce((n, c) => n + c.students, 0);
   const rows = ACTIVITIES.map((a) => {
@@ -93,20 +92,15 @@ export default function ReportsPage() {
         <ul className="tch-list">
           {weak.map((w) => {
             const key = w.classId + w.chapter;
-            const isDone = Boolean(assigned[key]);
             return (
               <li key={key} className="tch-item">
                 <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "0.3rem" }}>
                   <b>{w.chapter}</b> <span className="tch-class" style={{ margin: 0 }}>{className(w.classId)}</span>
                   <small style={{ display: "block", width: "100%", marginTop: "0.15rem" }}>{w.students} students under 60%</small>
                 </span>
-                <button
-                  type="button"
-                  className={`btn ${isDone ? "btn-primary" : "btn-ghost"}`}
-                  onClick={() => setAssigned((prev) => ({ ...prev, [key]: !prev[key] }))}
-                >
-                  {isDone ? "Revision assigned ✓" : "Assign revision"}
-                </button>
+                <Link href="/professor/revision" className="btn btn-ghost">
+                  Add a revision sheet
+                </Link>
               </li>
             );
           })}

@@ -63,6 +63,7 @@ export default function RevisionUploadPage() {
   const [uploadedSheets, setUploadedSheets] = useState<RevisionSheetItem[]>([]);
   const [deleteCandidate, setDeleteCandidate] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Sync Revision Sheet Subject & Chapter when classLevel changes
@@ -381,20 +382,27 @@ export default function RevisionUploadPage() {
           confirmLabel="Delete"
           busyLabel="Deleting..."
           busy={deleting}
-          onCancel={() => setDeleteCandidate(null)}
+          onCancel={() => {
+            setDeleteCandidate(null);
+            setDeleteError("");
+          }}
           onConfirm={async () => {
             setDeleting(true);
             try {
               await handleDeleteRevisionSheet(deleteCandidate.id);
+              setDeleteCandidate(null);
+              setDeleteError("");
+            } catch (err) {
+              setDeleteError(err instanceof Error ? err.message : "It could not be deleted. Please try again.");
             } finally {
               setDeleting(false);
-              setDeleteCandidate(null);
             }
           }}
         >
           <p>
             <strong>{deleteCandidate.name}</strong> will be removed for all students. This cannot be undone.
           </p>
+          {deleteError && <p className="error" role="alert">{deleteError}</p>}
         </ConfirmDialog>
       )}
     </div>

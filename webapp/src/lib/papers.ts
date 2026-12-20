@@ -1,3 +1,4 @@
+import { getAccessToken } from "./apiAuth";
 import { getCached, setCached, swrFetch } from "./clientCache";
 
 export type Paper = {
@@ -29,7 +30,8 @@ export async function fetchPapers(onUpdate?: (papers: Paper[]) => void): Promise
   return swrFetch<Paper[]>(
     PAPERS_CACHE_KEY,
     async () => {
-      const res = await fetch("/api/pyqs");
+      const token = await getAccessToken();
+      const res = await fetch("/api/pyqs", token ? { headers: { Authorization: `Bearer ${token}` } } : {});
       if (!res.ok) throw new Error("Could not load the papers. Please try again.");
       const data = (await res.json()) as { papers: Paper[] };
       return Array.isArray(data.papers) ? data.papers : [];

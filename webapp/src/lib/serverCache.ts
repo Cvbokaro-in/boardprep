@@ -1,3 +1,4 @@
+import "server-only";
 import "../config/rootEnv";
 import { createHash } from "node:crypto";
 import fs from "node:fs";

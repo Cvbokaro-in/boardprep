@@ -360,3 +360,9 @@ html[data-lite="1"] .bp-stage::before {
     animation: none !important;
   }
 }
+
+/* The card eases in, and lifts slightly as the screen fades away. */
+.panel-loading-card { animation: panel-card-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.panel-loading-card.is-exiting { animation: panel-card-out 240ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes panel-card-in { from { transform: scale(0.98); } to { transform: none; } }
+@keyframes panel-card-out { from { transform: none; } to { transform: scale(1.02); } }

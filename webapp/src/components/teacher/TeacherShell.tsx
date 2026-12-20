@@ -40,7 +40,6 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
   const isUpload =
     pathname.endsWith("/mock") ||
     pathname.endsWith("/revision") ||
-    pathname.includes("/upload") ||
     pathname.includes("/ai-chat");
 
   const teacherHubHref = "/professor/dashboard";
@@ -48,7 +47,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
   if (session.role !== "teacher" && !session.admin) {
     return (
       <div className="tch">
-        <p className="notice">The teacher dashboard is a preview and is open to teachers and admins only for now.</p>
+        <p className="notice">The teacher dashboard is open to teachers and admins only.</p>
       </div>
     );
   }

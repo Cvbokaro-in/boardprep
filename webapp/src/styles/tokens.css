@@ -33,6 +33,7 @@
   --input-bg: #120e0b;
   --input-bg-focus: #18130f;
   --input-ink: var(--ink);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f6e7d6' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
 
   /* compact Arclight hover tokens (dark) */
   --hover-lift: -3px;
@@ -101,6 +102,7 @@
   --input-bg: #fffdfb;
   --input-bg-focus: #ffffff;
   --input-ink: var(--coffee);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f2205' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   --hover-lift: -3px;
   --hover-scale: 1.01;
   --hover-border: color-mix(in srgb, var(--yellow) 38%, transparent);

@@ -482,7 +482,7 @@ export default function AdminStoragePage() {
             <div>
               <h2>Storage &amp; Content Audit Hub</h2>
               <p className="muted tch-lead">
-                Cross-reference <code>REVISION_SHEETS</code> &amp; <code>PYQS</code> buckets against database tables, preview PDFs, edit metadata, or archive broken content.
+                Check that every uploaded PDF matches its record, preview files, edit details, or archive broken content.
               </p>
             </div>
           </div>
@@ -1070,7 +1070,7 @@ export default function AdminStoragePage() {
                 style={{ justifyContent: "center", padding: "2rem" }}
               >
                 <span className="muted">
-                  All storage buckets and database records are in sync! Zero orphaned files or broken DB links detected.
+                  Every file matches its record. No leftover files or broken links found.
                 </span>
               </div>
             ) : (
@@ -1138,7 +1138,7 @@ export default function AdminStoragePage() {
                 {brokenLinks.length > 0 && (
                   <div>
                     <h3 style={{ margin: "0 0 0.5rem", fontSize: "1rem" }}>
-                      Broken Database Links ({brokenLinks.length})
+                      Broken Links ({brokenLinks.length})
                     </h3>
                     <ul className="tch-list">
                       {brokenLinks.map((brk) => (
@@ -1168,7 +1168,7 @@ export default function AdminStoragePage() {
                                 })
                               }
                             >
-                              Remove Broken DB Row
+                              Remove broken record
                             </button>
                           </div>
                         </li>

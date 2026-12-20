@@ -1170,6 +1170,22 @@ button.tch-tag { background: transparent; color: inherit; font-family: inherit; 
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+select.tch-input {
+  appearance: none;
+  -webkit-appearance: none;
+  resize: none;
+  cursor: pointer;
+  padding-right: 2.25rem;
+  background-color: color-mix(in srgb, var(--bg) 65%, transparent);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+:root[data-theme="light"] select.tch-input {
+  border-color: color-mix(in srgb, var(--coffee) 32%, transparent);
+}
+
 .tch-input:focus-visible {
   outline: none;
   border-color: var(--yellow);
