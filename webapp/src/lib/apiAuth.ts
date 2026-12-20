@@ -23,8 +23,10 @@ export async function getAccessToken(): Promise<string | null> {
 export const SAVE_UNCONFIRMED = "The server did not confirm it. Check your connection and try again.";
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
