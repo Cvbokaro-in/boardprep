@@ -1,0 +1,118 @@
+/* Landing page pictures that open (button.arc-shot) and their full-screen preview (components/landing/ShotViewer.tsx).
+   The preview keeps a dark ground in both themes, so either version of a screenshot stands out. */
+.arc-shot {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: zoom-in;
+}
+.arc-shot:focus-visible { outline: 3px solid var(--ember); outline-offset: -3px; }
+.arc-shot.is-crest { flex: none; width: auto; height: auto; }
+.arc-shot.is-crest:focus-visible { outline-offset: 4px; border-radius: 0.5rem; }
+.arc-shot-hint {
+  position: absolute;
+  left: 0.7rem; /* the screenshots have an Ask AI button in the right corner */
+  bottom: 0.7rem;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 999px;
+  background: rgba(14, 11, 8, 0.82);
+  color: #f6e7d6;
+  pointer-events: none;
+  transition: background-color 0.2s ease;
+}
+.arc-shot:hover .arc-shot-hint, .arc-shot:focus-visible .arc-shot-hint { background: #c2470c; }
+
+.shotv {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border: 0;
+  overflow: hidden;
+  background: #0e0b08;
+  color: #f6e7d6;
+}
+.shotv[open] { display: flex; flex-direction: column; animation: shotv-in 0.18s ease-out; }
+.shotv::backdrop { background: #0e0b08; }
+@keyframes shotv-in { from { opacity: 0; } }
+
+.shotv-bar { flex: none; display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1rem; }
+.shotv-title { flex: 1; min-width: 0; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.75rem; line-height: 1.3; }
+.shotv .shotv-title, .shotv .shotv-title b { color: #f6e7d6; }
+.shotv .shotv-title span { color: rgba(246, 231, 214, 0.72); font-size: 0.9rem; }
+.shotv button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(246, 231, 214, 0.22);
+  border-radius: 999px;
+  background: #1d1611;
+  color: inherit;
+  cursor: pointer;
+}
+.shotv button:hover:not(:disabled) { border-color: #ea5a15; }
+.shotv button:focus-visible { outline: 2px solid #ff732e; outline-offset: 2px; }
+.shotv button:disabled { opacity: 0.4; cursor: default; }
+
+.shotv-stage {
+  flex: 1;
+  min-height: 0;
+  margin: 0 4.75rem 1.25rem;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* As large as fits, never blown up past its own size until the visitor zooms. */
+.shotv-stage img {
+  display: block;
+  width: min(100cqw, 100cqh * var(--ratio), var(--w));
+  height: auto;
+  max-width: none;
+  aspect-ratio: var(--ratio);
+  border-radius: 8px;
+  background-size: 100% 100%;
+  cursor: zoom-in;
+  -webkit-touch-callout: none;
+}
+.shotv-stage.is-zoomed img { cursor: grab; }
+.shotv-stage.is-zoomed img:active { cursor: grabbing; }
+
+/* above the zoomed picture, which may spill over the edges of the stage */
+.shotv-bar, .shotv .shotv-step { z-index: 1; }
+.shotv-bar { position: relative; background: #0e0b08; }
+.shotv .shotv-step { position: absolute; top: 50%; }
+.shotv .is-prev { left: max(1rem, env(safe-area-inset-left)); }
+.shotv .is-prev svg { transform: scaleX(-1); }
+.shotv .is-next { right: max(1rem, env(safe-area-inset-right)); }
+
+/* On a phone the picture gets the full width and the arrows sit below it, in reach of a thumb. */
+@media (max-width: 700px) {
+  .shotv-stage { margin: 0 0.5rem 5rem; }
+  .shotv .shotv-step { top: auto; bottom: calc(1rem + env(safe-area-inset-bottom)); }
+  .shotv .is-prev { left: calc(50% - 56px); }
+  .shotv .is-next { right: calc(50% - 56px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shotv[open] { animation: none; }
+  .arc-shot-hint { transition: none; }
+}
