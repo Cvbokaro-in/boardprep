@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -7,6 +8,7 @@ import ArcFx from "@/components/landing/ArcFx";
 import ArcHeader from "@/components/landing/ArcHeader";
 import ArcBlocks from "@/components/landing/ArcBlocks";
 import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
+import ShotViewer from "@/components/landing/ShotViewer";
 import HomeLink from "@/components/landing/HomeLink";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
@@ -107,6 +109,17 @@ function Kulhad() {
   );
 }
 
+/* A picture that opens in the full-screen preview (ShotViewer). Each image inside carries its original file in data-full. */
+function Shot({ title, className = "", children }: { title: string; className?: string; children: ReactNode }) {
+  return (
+    <button type="button" className={`arc-shot ${className}`} data-shot={title} title="Open larger preview" aria-haspopup="dialog">
+      {children}
+    </button>
+  );
+}
+
+const shotHint = <span className="arc-shot-hint"><Icon name="expand" size={18} /></span>;
+
 export default function HomePage() {
   return (
     <main className="arc">
@@ -136,32 +149,37 @@ export default function HomePage() {
 
         <figure className="arc-app arc-wrap" aria-label="BoardPrep student study dashboard">
           <div className="arc-app-shot">
-            {(["dark", "light"] as const).map((t) => (
-              <Image
-                key={`phone-${t}`}
-                className={`shot-${t} for-phone`}
-                src={`/landing/dashboard-phone-${t}.webp`}
-                width={780}
-                height={1240}
-                quality={90}
-                fetchPriority="high"
-                sizes="300px"
-                alt="BoardPrep student dashboard on a phone, with Question of the Day and practice cards"
-              />
-            ))}
-            {(["dark", "light"] as const).map((t) => (
-              <Image
-                key={t}
-                className={`shot-${t} for-desktop`}
-                src={`/landing/dashboard-preview-${t}.webp`}
-                width={1890}
-                height={945}
-                quality={90}
-                fetchPriority="high"
-                sizes="(max-width: 960px) 100vw, 1150px"
-                alt="BoardPrep student dashboard showing Question of the Day, practice cards, and Ask AI"
-              />
-            ))}
+            <Shot title="Student dashboard">
+              {(["dark", "light"] as const).map((t) => (
+                <Image
+                  key={`phone-${t}`}
+                  className={`shot-${t} for-phone`}
+                  src={`/landing/dashboard-phone-${t}.webp`}
+                  data-full={`/landing/dashboard-phone-${t}.webp`}
+                  width={780}
+                  height={1240}
+                  quality={90}
+                  fetchPriority="high"
+                  sizes="300px"
+                  alt="BoardPrep student dashboard on a phone, with Question of the Day and practice cards"
+                />
+              ))}
+              {(["dark", "light"] as const).map((t) => (
+                <Image
+                  key={t}
+                  className={`shot-${t} for-desktop`}
+                  src={`/landing/dashboard-preview-${t}.webp`}
+                  data-full={`/landing/dashboard-preview-${t}.webp`}
+                  width={1890}
+                  height={945}
+                  quality={90}
+                  fetchPriority="high"
+                  sizes="(max-width: 960px) 100vw, 1150px"
+                  alt="BoardPrep student dashboard showing Question of the Day, practice cards, and Ask AI"
+                />
+              ))}
+              {shotHint}
+            </Shot>
           </div>
         </figure>
       </section>
@@ -177,18 +195,22 @@ export default function HomePage() {
             {features.map((f) => (
               <article key={f.title} id={f.img} className="arc-card" data-arc>
                 <div className="arc-viz shot">
-                  {(["dark", "light"] as const).map((t) => (
-                    <Image
-                      key={t}
-                      className={`shot-${t}`}
-                      src={`/landing/${f.img}-preview-${t}.webp`}
-                      width={f.w}
-                      height={f.h}
-                      quality={90}
-                      sizes="(max-width: 960px) 100vw, 640px"
-                      alt={f.alt}
-                    />
-                  ))}
+                  <Shot title={f.title}>
+                    {(["dark", "light"] as const).map((t) => (
+                      <Image
+                        key={t}
+                        className={`shot-${t}`}
+                        src={`/landing/${f.img}-preview-${t}.webp`}
+                        data-full={`/landing/${f.img}-preview-${t}.webp`}
+                        width={f.w}
+                        height={f.h}
+                        quality={90}
+                        sizes="(max-width: 960px) 100vw, 640px"
+                        alt={f.alt}
+                      />
+                    ))}
+                    {shotHint}
+                  </Shot>
                 </div>
                 <div className="arc-card-foot">
                   <div>
@@ -249,7 +271,9 @@ export default function HomePage() {
       <section id="school" className="arc-sec" aria-labelledby="school-h">
         <div className="arc-wrap">
           <div className="arc-school-card" data-arc>
-            <Image src="/chinmaya-logo.webp" width={280} height={480} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
+            <Shot title="Chinmaya Vidyalaya crest" className="is-crest">
+              <Image src="/chinmaya-logo.webp" data-full="/chinmaya-logo.webp" width={280} height={480} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
+            </Shot>
             <div>
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
               <p>
@@ -290,6 +314,7 @@ export default function HomePage() {
       </footer>
 
       <LandingThemeToggle />
+      <ShotViewer />
     </main>
   );
 }
