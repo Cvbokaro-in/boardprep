@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, swrFetch } from "@/lib/clientCache";
 import Icon from "@/components/Icon";
+import StatValue from "@/components/StatValue";
 
 type DashboardMetrics = {
   totalUsers: number;
@@ -108,10 +109,9 @@ export default function AdminDashboard() {
   return (
     <>
       <section className="tch-sec" aria-labelledby="admin-dashboard-title">
-        <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
+        <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap", marginBottom: "1.1rem" }}>
           <div>
             <h2 id="admin-dashboard-title">Platform Overview</h2>
-            <p className="muted">Accounts and AI tutor activity.</p>
           </div>
           <button
             type="button"
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
           <article className="card tch-stat" style={{ ["--accent" as string]: "var(--yellow)" }}>
             <span className="tch-stat-ico"><Icon name="users" size={20} /></span>
             <span className="tch-stat-num">
-              {loading && !metrics ? "…" : metrics?.totalUsers.toLocaleString() ?? "—"}
+              <StatValue loading={loading && !metrics}>{metrics?.totalUsers.toLocaleString("en-IN") ?? "–"}</StatValue>
             </span>
             <span className="tch-stat-label">Users</span>
             <span className="tch-stat-sub">Students, teachers and admins</span>
@@ -138,7 +138,7 @@ export default function AdminDashboard() {
           <article className="card tch-stat" style={{ ["--accent" as string]: "var(--orange)" }}>
             <span className="tch-stat-ico"><Icon name="sparkle" size={20} /></span>
             <span className="tch-stat-num">
-              {loading && !metrics ? "…" : metrics?.aiQueriesToday.toLocaleString() ?? "—"}
+              <StatValue loading={loading && !metrics}>{metrics?.aiQueriesToday.toLocaleString("en-IN") ?? "–"}</StatValue>
             </span>
             <span className="tch-stat-label">AI Queries Today</span>
             <span className="tch-stat-sub">
@@ -158,8 +158,8 @@ export default function AdminDashboard() {
               <Icon name="users" size={20} />
             </span>
             <span className="tch-stat-num adm-stat-word">Users</span>
-            <span className="tch-stat-label">User &amp; Role Manager</span>
-            <span className="tch-stat-sub">Promote teachers &amp; assign classes →</span>
+            <span className="tch-stat-label">Users &amp; Roles</span>
+            <span className="tch-stat-sub">Promote teachers &amp; assign classes</span>
           </Link>
 
           <Link
@@ -175,7 +175,7 @@ export default function AdminDashboard() {
             </span>
             <span className="tch-stat-num adm-stat-word">Audit</span>
             <span className="tch-stat-label">Storage &amp; Syllabus</span>
-            <span className="tch-stat-sub">Audit PDFs, mocks &amp; chapters →</span>
+            <span className="tch-stat-sub">Audit PDFs, mocks &amp; chapters</span>
           </Link>
         </div>
       </section>

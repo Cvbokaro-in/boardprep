@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
+import { formatDateTime } from "@/lib/format";
 import CardDoodle from "@/components/CardDoodle";
 import { scopeText, useClassChoice } from "@/components/teacher/teacher";
 import { useSession } from "@/components/session";
@@ -404,7 +405,7 @@ export default function AnnouncementsPage() {
               onChange={(e) => setExpiresAt(e.target.value)}
             />
             <small style={{ color: "var(--ink-muted)", marginTop: "0.3rem", display: "block" }}>
-              {expiresAt ? `Automatically hides from students on ${new Date(expiresAt).toLocaleString()}` : "Leaves the announcement visible until manually deactivated or deleted."}
+              {expiresAt ? `Automatically hides from students on ${formatDateTime(expiresAt)}` : "Leaves the announcement visible until manually deactivated or deleted."}
             </small>
           </div>
 

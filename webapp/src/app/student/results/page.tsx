@@ -7,6 +7,8 @@ import { loadAttempts } from "@/lib/store";
 import { testById } from "@/data/contentMeta";
 import { fetchResults, findTestTitleById, getCachedResults } from "@/lib/mocks";
 import type { Attempt } from "@/lib/types";
+import { formatDateTime } from "@/lib/format";
+import { REVISION_THRESHOLD } from "@/lib/scoring";
 
 function mergeAttempts(remote: Attempt[], local: Attempt[]): Attempt[] {
   const seen = new Set(remote.map((r) => r.id));
@@ -70,15 +72,19 @@ export default function ResultsListPage() {
                     {title}
                   </Link>
                   <br />
-                  <span className="muted">{new Date(a.submittedAt).toLocaleString()}</span>
+                  <span className="muted">{formatDateTime(a.submittedAt)}</span>
                 </span>
-                <span style={{ textAlign: "right", flexShrink: 0, whiteSpace: "nowrap" }}>
-                  <strong style={{ color: "var(--ink)" }}>
-                    {a.result.earned} of {a.result.total}
-                  </strong>
-                  <br />
-                  <span className="muted">{a.result.percentage} percent</span>
-                </span>
+                <div className="result-score">
+                  <span>
+                    <strong style={{ color: "var(--ink)" }}>{a.result.percentage}%</strong>{" "}
+                    <span className="muted">
+                      {a.result.earned} of {a.result.total}
+                    </span>
+                  </span>
+                  <div className={`bar ${a.result.percentage < REVISION_THRESHOLD ? "copper" : ""}`} aria-hidden="true">
+                    <div style={{ width: `${a.result.percentage}%` }} />
+                  </div>
+                </div>
               </li>
             );
           })}

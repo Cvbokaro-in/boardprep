@@ -14,24 +14,6 @@ const MAX_LEAN = 0.075; // radians the pass leans away from the pointer
 const DRAG_PX = 6; // less than this is a click
 const HOLD_MS = 170; // on touch, hold this long to pick a pass up; a quicker swipe scrolls
 
-/* A stylized QR mark: three finder squares plus a fixed pattern per person. Decorative, it does not scan. */
-const QR_SIZE = 15;
-function qrPath(seed: number) {
-  const inFinder = (r: number, c: number) => (r < 6 && c < 6) || (r < 6 && c > 8) || (r > 8 && c < 6);
-  let d = "";
-  let s = seed * 7919 + 17;
-  for (let r = 0; r < QR_SIZE; r++) {
-    for (let c = 0; c < QR_SIZE; c++) {
-      s = (s * 1103515245 + 12345) % 2147483648;
-      if (!inFinder(r, c) && (s >> 12) % 100 < 50) d += `M${c} ${r}h1v1h-1z`;
-    }
-  }
-  for (const [x, y] of [[0, 0], [10, 0], [0, 10]]) {
-    d += `M${x} ${y}h5v5h-5zM${x + 1} ${y + 1}v3h3v-3zM${x + 2} ${y + 2}h1v1h-1z`;
-  }
-  return d;
-}
-
 const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
 
 type Props = { person: TeamPerson; index: number; highlighted: boolean; physics: LanyardPhysics };
@@ -281,9 +263,6 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                           </div>
                           <div className="ly-back-foot">
                             <span>BoardPrep Team</span>
-                            <svg className="ly-qr" viewBox={`0 0 ${QR_SIZE} ${QR_SIZE}`} shapeRendering="crispEdges">
-                              <path fillRule="evenodd" d={qrPath(person.n)} />
-                            </svg>
                           </div>
                         </div>
                       </motion.div>

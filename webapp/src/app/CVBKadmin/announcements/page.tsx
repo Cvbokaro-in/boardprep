@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import CardDoodle from "@/components/CardDoodle";
 import Icon from "@/components/Icon";
+import { formatDate } from "@/lib/format";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import { useSession } from "@/components/session";
 import {
@@ -218,8 +219,8 @@ export default function AdminAnnouncementsPage() {
                   </div>
                   <p style={{ whiteSpace: "pre-wrap" }}>{item.content}</p>
                   <small className="muted">
-                    {item.targetClasses.join(", ")} · By: {item.authorName} ({authorRole ?? "Unknown role"}) · {new Date(item.createdAt).toLocaleDateString()}
-                    {item.expiresAt ? ` · Expires ${new Date(item.expiresAt).toLocaleDateString()}` : ""}
+                    {item.targetClasses.join(", ")} · By: {item.authorName} ({authorRole ?? "Unknown role"}) · {formatDate(item.createdAt)}
+                    {item.expiresAt ? ` · Expires ${formatDate(item.expiresAt)}` : ""}
                     {!item.isActive ? " · Inactive" : ""}
                   </small>
                 </article>

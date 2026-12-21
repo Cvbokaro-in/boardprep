@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Icon from "@/components/Icon";
+import { count } from "@/lib/format";
 import CardDoodle from "@/components/CardDoodle";
 import Leaderboard from "@/components/Leaderboard";
 import { inSel, useClassChoice, useOverview } from "@/components/teacher/teacher";
@@ -9,7 +10,7 @@ import { inSel, useClassChoice, useOverview } from "@/components/teacher/teacher
 /* Who did and who did not do each activity, and the weak chapters with a suggested action. */
 export default function ReportsPage() {
   const { sel } = useClassChoice();
-  const { data: live } = useOverview();
+  const { data: live, error, reload } = useOverview();
   const CLASSES = live?.classes ?? [];
   const ACTIVITIES = live?.activities ?? [];
   const WEAK = live?.weak ?? [];
@@ -37,10 +38,19 @@ export default function ReportsPage() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2>Who did what</h2>
             <p className="muted tch-lead">
-              Activity participation across {scopeText(sel)} ({students} students).
+              {live
+                ? `The last 7 days across ${scopeText(sel)} (${count(students, "student")}). The latest mock test counts the last 30 days.`
+                : "The last 7 days across your classes."}
             </p>
           </div>
         </div>
+        {error && (
+          <p className="notice" role="alert">
+            {error} <button type="button" className="tch-mini-link" onClick={reload}>Try again</button>
+          </p>
+        )}
+        {!live && !error && <div className="skeleton" style={{ height: 150 }} role="status" aria-label="Loading" />}
+        {live && (
         <div className="tch-table-wrap">
           <table className="tch-table">
             <thead>
@@ -64,7 +74,7 @@ export default function ReportsPage() {
                     </td>
                     <td>{a.notDid}</td>
                     <td>
-                      {a.score === null ? (
+                      {a.score === null || a.did === 0 ? (
                         <span className="muted">No score</span>
                       ) : (
                         <span className={`tch-tag ${a.score >= 65 ? "ok" : "mid"}`}>{a.score}%</span>
@@ -76,6 +86,7 @@ export default function ReportsPage() {
             </tbody>
           </table>
         </div>
+        )}
       </section>
 
       <section className="card tinted a-copper has-doodle tch-block">
@@ -89,6 +100,13 @@ export default function ReportsPage() {
             <p className="muted tch-lead">Chapters where students scored under 60% and could use a quick revision set.</p>
           </div>
         </div>
+        {live && weak.length === 0 && (
+          <p className="tch-empty">
+            {classes.some((c) => c.hasScores)
+              ? "No chapter is below 60% right now."
+              : "Nothing to show yet. Weak chapters appear here after your class takes a mock test."}
+          </p>
+        )}
         <ul className="tch-list">
           {weak.map((w) => {
             const key = w.classId + w.chapter;
@@ -96,7 +114,7 @@ export default function ReportsPage() {
               <li key={key} className="tch-item">
                 <span style={{ display: "inline-flex", alignItems: "center", flexWrap: "wrap", gap: "0.3rem" }}>
                   <b>{w.chapter}</b> <span className="tch-class" style={{ margin: 0 }}>{className(w.classId)}</span>
-                  <small style={{ display: "block", width: "100%", marginTop: "0.15rem" }}>{w.students} students under 60%</small>
+                  <small style={{ display: "block", width: "100%", marginTop: "0.15rem" }}>{count(w.students, "student")} under 60%</small>
                 </span>
                 <Link href="/professor/revision" className="btn btn-ghost">
                   Add a revision sheet
@@ -113,7 +131,7 @@ export default function ReportsPage() {
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <h2>Rankings</h2>
-            <p className="muted tch-lead">Section and whole-class ranking. Points are the average score plus a bonus for daily streaks.</p>
+            <p className="muted tch-lead">Section and whole-class ranking over the last 30 days, so it can include students who were not active this week.</p>
           </div>
         </div>
         <Leaderboard staff />

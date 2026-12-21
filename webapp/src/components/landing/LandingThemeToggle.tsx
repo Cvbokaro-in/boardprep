@@ -1,17 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY, applyTheme, resolveTheme } from "@/lib/theme";
-
-type ViewTransitionDocument = Document & {
-  startViewTransition?: (update: () => void) => { finished?: Promise<void> } | undefined;
-};
+import { THEME_CHANGE_EVENT, THEME_STORAGE_KEY, resolveTheme } from "@/lib/theme";
+import { switchTheme } from "@/lib/themeSwitch";
 
 /*
- * The landing page's small round light/dark button, parked in the bottom-right corner.
+ * The landing and team pages' small round light/dark button, parked in the bottom-right corner.
  * The sun sits in dark mode (tap it to bring the light), the moon in light mode (tap it to dim the room).
- * Switching uses a circular View Transition growing out of the button when the browser supports it, with a
- * soft colour cross-fade as a fallback. The icon spins and the button squishes with a liquid blob so the tap
+ * The new theme opens as a circle out of the button (lib/themeSwitch.ts). The icon spins and the button squishes with a liquid blob so the tap
  * itself feels alive. Reduced motion just changes the theme.
  */
 export default function LandingThemeToggle() {
@@ -54,42 +50,14 @@ export default function LandingThemeToggle() {
   }, []);
 
   function toggle() {
-    const root = document.documentElement;
-    const isLight = root.dataset.theme === "light";
-    const next = isLight ? "dark" : "light";
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-
-    const rect = btn.current?.getBoundingClientRect();
-    const x = rect ? rect.left + rect.width / 2 : window.innerWidth - 44;
-    const y = rect ? rect.top + rect.height / 2 : window.innerHeight - 44;
-    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-    root.style.setProperty("--arc-vt-x", `${x}px`);
-    root.style.setProperty("--arc-vt-y", `${y}px`);
-    root.style.setProperty("--arc-vt-r", `${radius}px`);
-
-    const apply = () => {
-      applyTheme(next, { persist: true, broadcast: true });
-    };
-
-    if (!reduce) {
-      setSwitching(false);
-      // restart the icon/button animation even on rapid taps
-      requestAnimationFrame(() => setSwitching(true));
-      if (timer.current) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => setSwitching(false), 700);
-    }
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    setSwitching(false);
+    // restart the icon/button animation even on rapid taps (the stylesheet keeps it still for reduced motion)
+    requestAnimationFrame(() => setSwitching(true));
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setSwitching(false), 700);
     setLight(next === "light");
-
-    const doc = document as ViewTransitionDocument;
-    if (!reduce && typeof doc.startViewTransition === "function") {
-      doc.startViewTransition(apply);
-    } else if (!reduce) {
-      root.classList.add("arc-theme-switching");
-      apply();
-      window.setTimeout(() => root.classList.remove("arc-theme-switching"), 700);
-    } else {
-      apply();
-    }
+    switchTheme(next, btn.current);
   }
 
   const label = light === null ? "Toggle light and dark theme" : light ? "Switch to dark theme" : "Switch to light theme";

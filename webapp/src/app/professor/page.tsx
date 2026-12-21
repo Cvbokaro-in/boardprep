@@ -4,6 +4,8 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Icon, { type IconName } from "@/components/Icon";
+import StatValue from "@/components/StatValue";
+import { count } from "@/lib/format";
 import type { DoodleName } from "@/components/CardDoodle";
 import OfferFrame from "@/components/OfferFrame";
 import GlareHover from "@/components/reactbits/GlareHover/GlareHover";
@@ -29,7 +31,7 @@ export default function TeacherHomePage() {
   const scopeText = (x: string) => (x === "all" ? "all your classes" : `Class ${className(x)}`);
   const basePrefix = "/professor";
 
-  const [doubts, setDoubts] = useState<Doubt[]>(() => loadCachedAllDoubts() ?? []);
+  const [doubts, setDoubts] = useState<Doubt[] | null>(() => loadCachedAllDoubts() ?? null);
 
   const refreshDoubts = useCallback(async (forceNetwork = false) => {
     try {
@@ -39,7 +41,7 @@ export default function TeacherHomePage() {
       });
       setDoubts(list);
     } catch {
-      // keep existing state
+      setDoubts((now) => now ?? []);
     }
   }, []);
 
@@ -101,9 +103,9 @@ export default function TeacherHomePage() {
   // Filter live doubts from database by active class selection and open/pending status
   // Before the overview arrives, show a dash, not a misleading 0. With no mock results yet, say so.
   const loadingStats = !live && !error;
-  const noResults = !loadingStats && totalActive === 0 && chosen.every((c) => !c.avg);
+  const noResults = Boolean(live) && totalActive === 0 && chosen.every((c) => !c.avg);
   const dash = "\u2013";
-  const openDoubts = doubts.filter((d) => {
+  const openDoubts = (doubts ?? []).filter((d) => {
     const isPending = d.status === "open" || d.status === "pending";
     if (!isPending) return false;
     if (!sel || sel === "all") return true;
@@ -118,6 +120,7 @@ export default function TeacherHomePage() {
 
   const weakTopics = WEAK.filter((w) => inSel(sel, w.classId));
 
+  // Publishing a test is the main job here, so it is the only filled card.
   const tools: {
     href: string;
     title: string;
@@ -125,32 +128,29 @@ export default function TeacherHomePage() {
     icon: IconName;
     tone: Tone;
     doodle: DoodleName;
-    badge?: string;
   }[] = [
     {
       href: `${basePrefix}/mock`,
-      title: "Upload Mock Tests",
+      title: "Mock Tests",
       note: "Publish timed MCQ and AI-evaluated mock papers for Class 10 or 12",
       icon: "upload",
       tone: "highlight",
       doodle: "clip",
-      badge: "Mocks",
     },
     {
       href: `${basePrefix}/revision`,
-      title: "Upload Revision Sheets",
+      title: "Revision Sheets",
       note: "Add chapter revision PDFs for your students",
       icon: "revision",
-      tone: "sand",
+      tone: "blue",
       doodle: "book",
-      badge: "PDFs",
     },
     {
       href: `${basePrefix}/doubts`,
       title: "Student Doubts",
-      note: `${openDoubts.length} open ${openDoubts.length === 1 ? "doubt" : "doubts"} waiting for your answer`,
+      note: doubts === null ? "Answer what your students are stuck on" : openDoubts.length === 0 ? "No doubts are waiting for an answer" : `${count(openDoubts.length, "open doubt")} waiting for your answer`,
       icon: "doubt",
-      tone: "highlight",
+      tone: "blue",
       doodle: "pencil",
     },
     {
@@ -158,7 +158,7 @@ export default function TeacherHomePage() {
       title: "Announcements",
       note: "Post exam reminders and study tips for your classes",
       icon: "megaphone",
-      tone: "emerald",
+      tone: "blue",
       doodle: "wave",
     },
     {
@@ -166,7 +166,7 @@ export default function TeacherHomePage() {
       title: "Class Reports",
       note: "See activity completion and chapters needing revision",
       icon: "results",
-      tone: "copper",
+      tone: "blue",
       doodle: "chart",
     },
     {
@@ -174,7 +174,7 @@ export default function TeacherHomePage() {
       title: "Question of the Day",
       note: "Schedule daily practice questions 5 days ahead",
       icon: "questions",
-      tone: "emerald",
+      tone: "blue",
       doodle: "bulb",
     },
     {
@@ -182,17 +182,16 @@ export default function TeacherHomePage() {
       title: "Students",
       note: "Suspend or restore a student's account and write the reason they will see",
       icon: "users",
-      tone: "copper",
+      tone: "blue",
       doodle: "clip",
     },
     {
       href: `${basePrefix}/ai-chat`,
       title: "Ask AI Assistant",
-      note: "Ask anything — subject questions, test ideas, or website help",
+      note: "Subject questions, test ideas or help with the website",
       icon: "ai",
       tone: "blue",
       doodle: "bulb",
-      badge: "AI",
     },
   ];
 
@@ -206,26 +205,26 @@ export default function TeacherHomePage() {
       {/* Quick Stats: 4 across on desktop, 2x2 grid on tablet & mobile */}
       <section className="tch-sec" aria-label="Class summary">
         <div className="tch-stats">
-          <div className="card tinted a-emerald has-doodle tch-stat">
+          <div className="card tinted a-blue has-doodle tch-stat">
             <CardDoodle name="atom" />
             <span className="tch-stat-ico">
               <Icon name="users" size={20} />
             </span>
-            <span className="tch-stat-num">{loadingStats ? dash : totalStudents}</span>
+            <span className="tch-stat-num"><StatValue loading={loadingStats}>{live ? totalStudents : dash}</StatValue></span>
             <span className="tch-stat-label">Students</span>
             <span className="tch-stat-sub">
-              {!loadingStats && totalStudents === 0 ? "No students in this class yet" : `In ${scopeText(sel)}`}
+              {live && totalStudents === 0 ? "No students in this class yet" : `In ${scopeText(sel)}`}
             </span>
           </div>
 
-          <div className="card tinted a-sand has-doodle tch-stat">
+          <div className="card tinted a-blue has-doodle tch-stat">
             <CardDoodle name="bulb" />
             <span className="tch-stat-ico">
               <Icon name="flame" size={20} />
             </span>
-            <span className="tch-stat-num">{loadingStats ? dash : totalActive}</span>
+            <span className="tch-stat-num"><StatValue loading={loadingStats}>{live ? totalActive : dash}</StatValue></span>
             <span className="tch-stat-label">Active This Week</span>
-            <span className="tch-stat-sub">{totalActive === 0 ? "No practice yet this week" : "Practising regularly"}</span>
+            <span className="tch-stat-sub">{live && totalActive === 0 ? "No practice yet this week" : "Practising regularly"}</span>
           </div>
 
           <div className="card tinted a-blue has-doodle tch-stat">
@@ -233,19 +232,19 @@ export default function TeacherHomePage() {
             <span className="tch-stat-ico">
               <Icon name="results" size={20} />
             </span>
-            <span className="tch-stat-num">{loadingStats || noResults ? dash : `${avgScore}%`}</span>
+            <span className="tch-stat-num"><StatValue loading={loadingStats}>{!live || noResults ? dash : `${avgScore}%`}</StatValue></span>
             <span className="tch-stat-label">Class Average</span>
             <span className="tch-stat-sub">{noResults ? "Appears after the first mock" : "Across recent mocks"}</span>
           </div>
 
-          <div className="card tinted a-copper has-doodle tch-stat">
+          <div className="card tinted a-blue has-doodle tch-stat">
             <CardDoodle name="pencil" />
             <span className="tch-stat-ico">
               <Icon name="doubt" size={20} />
             </span>
-            <span className="tch-stat-num">{openDoubts.length}</span>
+            <span className="tch-stat-num"><StatValue loading={doubts === null}>{openDoubts.length}</StatValue></span>
             <span className="tch-stat-label">Open Doubts</span>
-            <span className="tch-stat-sub">{openDoubts.length === 0 ? "All caught up" : "Need teacher review"}</span>
+            <span className="tch-stat-sub">{doubts !== null && openDoubts.length === 0 ? "All caught up" : "Waiting for an answer"}</span>
           </div>
         </div>
         {noResults && (
@@ -296,12 +295,6 @@ export default function TeacherHomePage() {
                   </span>
                   <div className="tch-offer-body">
                     <div className="tch-offer-title">
-                      {t.badge && (
-                        <span className="tch-new">
-                          <span className="tch-new-dot" />
-                          {t.badge}
-                        </span>
-                      )}
                       <span className="tch-offer-title-text">{t.title}</span>
                     </div>
                     <small>{t.note}</small>
@@ -325,7 +318,7 @@ export default function TeacherHomePage() {
               Recent Activity Completion
             </p>
             <Link href={`${basePrefix}/reports`} className="tch-mini-link">
-              Full Report →
+              Full report
             </Link>
           </div>
           <ul className="sd-topics">
@@ -356,9 +349,20 @@ export default function TeacherHomePage() {
               Chapters Needing Revision
             </p>
             <Link href={`${basePrefix}/revision`} className="tch-mini-link">
-              Upload Revision PDF →
+              Upload revision PDF
             </Link>
           </div>
+          {weakTopics.length === 0 && (
+            <p className="tch-empty">
+              {loadingStats
+                ? "Loading…"
+                : !live
+                  ? "Could not load this right now."
+                  : noResults
+                    ? "Weak chapters show up here after your class takes a mock test."
+                    : "No chapter is below 60%. Your class is on track."}
+            </p>
+          )}
           <ul className="sd-list">
             {weakTopics.map((w) => (
               <li key={`${w.classId}-${w.chapter}`}>
@@ -367,7 +371,7 @@ export default function TeacherHomePage() {
                   <span className="tch-class" style={{ margin: 0 }}>Class {className(w.classId)}</span>
                 </span>
                 <span className="sd-score" style={{ color: "var(--copper)" }}>
-                  {w.students} students
+                  {count(w.students, "student")}
                 </span>
               </li>
             ))}

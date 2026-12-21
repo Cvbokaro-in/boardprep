@@ -31,17 +31,18 @@ const barClass = (pct: number) => (pct >= 75 ? "" : pct >= REVISION_THRESHOLD ? 
 
 type Tone = "emerald" | "blue" | "sand" | "copper" | "highlight";
 
+// Mock tests are the main job here, so theirs is the only filled tile.
 const offerings: { href: string; label: string; note: string; icon: IconName; tone: Tone; doodle: DoodleName }[] = [
-  { href: "/student/pyqs", label: "Previous-year papers", note: "Original CBSE PDFs", icon: "questions", tone: "emerald", doodle: "book" },
+  { href: "/student/pyqs", label: "Previous-year papers", note: "Original CBSE PDFs", icon: "questions", tone: "blue", doodle: "book" },
   { href: "/student/mock-tests", label: "Mock tests", note: "Full timed papers", icon: "mock", tone: "highlight", doodle: "clip" },
-  { href: "/student/revision", label: "Revision", note: "Cheat sheets and short videos", icon: "revision", tone: "sand", doodle: "bulb" },
-  { href: "/student/results", label: "My results", note: "Every test you took", icon: "results", tone: "copper", doodle: "chart" },
-  { href: "/student/announcements", label: "Announcements", note: "School updates and notices", icon: "megaphone", tone: "blue", doodle: "wave" },
+  { href: "/student/revision", label: "Revision", note: "Cheat sheets and short videos", icon: "revision", tone: "blue", doodle: "bulb" },
+  { href: "/student/results", label: "My results", note: "Every test you took", icon: "results", tone: "blue", doodle: "chart" },
 ];
 
 const learn: typeof offerings = [
-  { href: "/student/doubts", label: "Doubts", note: "Write what you could not understand", icon: "doubt", tone: "highlight", doodle: "pencil" },
+  { href: "/student/doubts", label: "Doubts", note: "Write what you could not understand", icon: "doubt", tone: "blue", doodle: "pencil" },
   { href: "/student/books", label: "Digital books", note: "Read your books on screen", icon: "book", tone: "blue", doodle: "book" },
+  { href: "/student/announcements", label: "Announcements", note: "School updates and notices", icon: "megaphone", tone: "blue", doodle: "wave" },
 ];
 
 /* One row of linked boxes. Each box is a ReactBits Glare Hover card. */
@@ -254,12 +255,12 @@ export default function StudyPage() {
 
       <section aria-labelledby="practice-title">
         <h2 id="practice-title">Practice</h2>
-        <OfferGrid items={offerings} three />
+        <OfferGrid items={offerings} two />
       </section>
 
       <section aria-labelledby="learn-title">
         <h2 id="learn-title">Learn and ask</h2>
-        <OfferGrid items={learn} two />
+        <OfferGrid items={learn} three />
       </section>
 
       {(topics.length > 0 || weak.length > 0) && (
@@ -302,7 +303,7 @@ export default function StudyPage() {
                   ))}
                 </ul>
                 <p className="muted sd-note">
-                  Orange bars are under {REVISION_THRESHOLD} percent.
+                  Orange bars are under {REVISION_THRESHOLD}%.
                 </p>
               </section>
             </AnimatedContent>

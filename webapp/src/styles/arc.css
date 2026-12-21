@@ -93,7 +93,7 @@ body:has(.arc) .bg-doodles { display: none; }
   padding: 0 1.2rem;
   border-radius: 999px;
   background: var(--ember);
-  color: #000;
+  color: var(--on-ember);
   font-weight: 700;
   font-size: 0.95rem;
   border: 1px solid rgba(255, 180, 125, 0.35);
@@ -150,11 +150,9 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), background 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.22s ease;
 }
 .arc-ghost:hover {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #000;
+  background: rgba(234, 90, 21, 0.2);
+  border-color: rgba(234, 90, 21, 0.75);
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px -10px rgba(234, 90, 21, 0.65);
 }
 .arc-ghost:active { transform: translateY(0) scale(0.98); }
 .arc-ghost.wide { width: 100%; }
@@ -164,13 +162,9 @@ body:has(.arc) .bg-doodles { display: none; }
   border-color: rgba(246, 231, 214, 0.58);
 }
 .arc-ghost.light:hover {
-  background: #fff8f0;
+  background: rgba(21, 17, 13, 0.42);
   border-color: #fff8f0;
-  color: #15110d;
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 248, 240, 0.18);
 }
-.arc-ghost.light:active { transform: translateY(-1px) scale(0.99); }
 
 /* ---------- floating navigation ---------- */
 .arc-nav-wrap { position: fixed; top: 0.9rem; left: 0; right: 0; z-index: 60; display: flex; justify-content: center; padding: 0 0.75rem; pointer-events: none; }
@@ -215,10 +209,8 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .arc-meet:hover {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #000;
-  transform: translateY(-1px);
+  background: rgba(234, 90, 21, 0.2);
+  border-color: rgba(234, 90, 21, 0.75);
 }
 
 .arc-links { display: flex; align-items: center; gap: 0.2rem; }
@@ -272,6 +264,8 @@ body:has(.arc) .bg-doodles { display: none; }
     radial-gradient(90% 45% at 50% 100%, rgba(234, 90, 21, 0.5), transparent 75%),
     linear-gradient(180deg, #0b0806 0%, #120d0a 40%, #1d110a 64%, #381808 84%, #62260a 100%);
 }
+/* Without this the gradient starts again under the border and shows as an orange line along the top. */
+:root[data-theme] .arc .arc-hero { background-origin: border-box; }
 .arc-grid {
   position: absolute;
   inset: 0;
@@ -377,10 +371,21 @@ body:has(.arc) .bg-doodles { display: none; }
 :root[data-theme="light"] .arc-app-shot img.shot-light,
 :root[data-theme="light"] .arc-viz.shot img.shot-light { display: block; }
 
+/* On a phone the desktop screenshot is too small to read, so the hero shows the phone screen instead. */
+.arc-app-shot img.for-phone,
+:root[data-theme] .arc-app-shot img.for-phone { display: none; }
+@media (max-width: 600px) {
+  :root[data-theme] .arc-app-shot img.for-desktop { display: none; }
+  :root[data-theme="dark"] .arc-app-shot img.shot-dark.for-phone,
+  :root[data-theme="light"] .arc-app-shot img.shot-light.for-phone { display: block; }
+  .arc-app.arc-wrap { width: min(18rem, 100% - 2.5rem); }
+}
+
 /* ---------- sections ---------- */
-.arc-sec { padding: 6rem 0; }
+.arc-sec { padding: 4rem 0; scroll-margin-top: 2rem; }
+.arc-card { scroll-margin-top: 6rem; }
 .arc-sec.tight { padding-bottom: 3rem; }
-.arc-head { max-width: 42rem; margin: 0 auto 3rem; text-align: center; }
+.arc-head { max-width: 42rem; margin: 0 auto 2.25rem; text-align: center; }
 .arc-head.left { text-align: left; margin: 0; }
 .arc-head h2 { font-size: clamp(2rem, 4.2vw, 3.1rem); font-weight: 700; text-wrap: balance; }
 .arc-head p { margin-top: 0.9rem; color: var(--ink2); font-size: 1.08rem; }
@@ -425,7 +430,6 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: opacity 0.28s ease;
 }
 .arc-card:hover {
-  transform: translateY(-3px) scale(1.008);
   border-color: var(--arc-hover-border);
   box-shadow: var(--arc-hover-shadow);
 }
@@ -435,7 +439,6 @@ body:has(.arc) .bg-doodles { display: none; }
 .arc-card:hover::after,
 .arc-steps3 li:hover .arc-step-card::after,
 .arc-school-card:hover::after { opacity: 1; }
-.arc-card:active { transform: translateY(-1px) scale(0.995); }
 
 .arc-viz {
   position: relative;
@@ -456,7 +459,6 @@ body:has(.arc) .bg-doodles { display: none; }
   object-position: center top;
   transition: transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.3s ease;
 }
-.arc-card:hover .arc-viz.shot img { transform: scale(1.04); filter: brightness(1.04); }
 
 .arc-card-foot { padding: 1.05rem 0.25rem 0.2rem; }
 .arc-card-tag {
@@ -472,18 +474,12 @@ body:has(.arc) .bg-doodles { display: none; }
   border: 1px solid rgba(234, 90, 21, 0.36);
   transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
-.arc-card:hover .arc-card-tag {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #000;
-}
 .arc-card h3 {
   font-size: 1.32rem;
   font-weight: 700;
   margin-top: 0.6rem;
   transition: color 0.2s ease;
 }
-.arc-card:hover h3 { color: var(--sand); }
 .arc-card p { margin-top: 0.42rem; color: var(--ink2); font-size: 0.97rem; }
 
 /* ---------- how it works: 3 cards with OfferFrame hover + icon-pop number ---------- */
@@ -521,18 +517,10 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, box-shadow 0.28s ease;
 }
 .arc-steps3 li:hover .arc-step-card {
-  transform: translateY(-3px) scale(1.01);
   border-color: var(--arc-hover-border);
   box-shadow: var(--arc-hover-shadow);
 }
-.arc-steps3 li:hover .arc-num {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #000;
-  animation: arc-icon-pop 0.55s ease;
-}
 .arc-steps3 h3 { font-size: 1.3rem; font-weight: 700; margin-top: 0.15rem; transition: color 0.2s ease; }
-.arc-steps3 li:hover h3 { color: var(--sand); }
 .arc-steps3 p { margin-top: 0.5rem; color: var(--ink2); }
 
 /* ---------- the chai pitch, with animated kulhad & interactive list tiles ---------- */
@@ -568,7 +556,6 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.2s ease, background 0.2s ease;
 }
 .arc-chai li:hover {
-  transform: translateX(6px);
   border-color: rgba(234, 90, 21, 0.52);
   background: rgba(234, 90, 21, 0.1);
 }
@@ -604,7 +591,6 @@ body:has(.arc) .bg-doodles { display: none; }
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.24s ease, box-shadow 0.28s ease;
 }
 .arc-school-card:hover {
-  transform: translateY(-3px) scale(1.006);
   border-color: var(--arc-hover-border);
   box-shadow: var(--arc-hover-shadow);
 }
@@ -623,7 +609,7 @@ body:has(.arc) .bg-doodles { display: none; }
 .arc-school-card p { margin: 0.8rem 0 0; color: var(--ink2); max-width: 38rem; }
 
 /* ---------- closing call to action ---------- */
-.arc-end { padding-bottom: 5rem; }
+.arc-end { padding-top: 1rem; padding-bottom: 5rem; }
 .arc-cta-card {
   position: relative;
   overflow: hidden;
@@ -633,14 +619,10 @@ body:has(.arc) .bg-doodles { display: none; }
   border: 1px solid rgba(246, 231, 214, 0.24);
   background:
     radial-gradient(ellipse at 50% 120%, #f5a96b, transparent 60%),
-    linear-gradient(180deg, #ea5a15, #b83d09);
+    linear-gradient(180deg, #cc480d, #a83606);
   color: var(--ink);
   box-shadow: 0 20px 44px -18px rgba(234, 90, 21, 0.45);
   transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.28s ease;
-}
-.arc-cta-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 26px 52px -16px rgba(234, 90, 21, 0.58);
 }
 .arc-cta-card h2 { font-size: clamp(2rem, 5vw, 3.4rem); font-weight: 700; color: #fff8f0; }
 .arc-cta-card p { max-width: 34rem; margin: 1rem auto 1.8rem; color: rgba(255, 244, 232, 0.92); font-size: 1.08rem; }
@@ -697,30 +679,43 @@ html[data-lite="1"] .arc-field { display: none; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 960px) {
-  .arc-links { display: none; }
-  .arc-bento, .arc-steps3 { grid-template-columns: 1fr; }
   .arc-chai { grid-template-columns: 1fr; }
   .kulhad { max-width: 12rem; order: -1; }
   .arc-foot-in { grid-template-columns: 1fr; gap: 2rem; }
 }
+@media (min-width: 768px) and (max-width: 960px) {
+  .arc-links { gap: 0; }
+  .arc-links a { padding-inline: 0.6rem; }
+  .arc-step-card { padding: 1.2rem; }
+}
+@media (max-width: 767.98px) {
+  .arc-bento, .arc-steps3 { grid-template-columns: 1fr; }
+
+  /* The bar: name on the left, "Meet the team" and "Log in" on the right. */
+  .arc-nav { width: 100%; min-height: 3.6rem; }
+  .arc-brand { margin-right: auto; }
+  .arc-links { display: none; }
+  .arc-nav .arc-pill, .arc-meet { display: inline-flex; flex: none; align-items: center; min-height: 40px; padding: 0 0.95rem; font-size: 0.9rem; }
+}
+@media (max-width: 340px) { .arc-brand b { display: none; } }
 @media (max-width: 600px) {
-  .arc-brand b { display: none; }
-  .arc-brand { margin-right: 0.2rem; }
-  .arc-meet { padding: 0.4rem 0.75rem; font-size: 0.82rem; }
   .arc-hero { margin: 0.4rem 0.4rem 0; border-radius: 20px; padding-top: 7rem; }
-  .arc-sec { padding: 4rem 0; }
+  .arc-sec { padding: 2.75rem 0; }
   .arc-school-card { flex-direction: column; align-items: flex-start; }
   .arc-foot nav { grid-template-columns: repeat(2, 1fr); }
 }
 
 /* touch devices & reduced motion */
+/* A tap leaves :hover on until the next tap, which made cards look selected. On touch, hover changes nothing. */
 @media (hover: none) {
-  .arc-pill:hover, .arc-ghost:hover, .arc-meet:hover, .arc-badge:hover,
-  .arc-card:hover, .arc-steps3 li:hover .arc-step-card, .arc-chai li:hover,
-  .arc-school-card:hover, .arc-cta-card:hover, .arc-app:hover {
-    transform: none;
+  .arc-pill:hover, .arc-ghost:hover, .arc-badge:hover, .arc-app:hover, .arc-chai:hover .kulhad, .arc-school-card:hover img { transform: none; }
+  .arc-app:hover .arc-app-shot img { transform: none; }
+  :root .arc, :root[data-theme="light"] .arc {
+    --arc-hover-glow: transparent;
+    --arc-hover-sheen: transparent;
+    --arc-hover-border: var(--line);
+    --arc-hover-shadow: 0 10px 28px -14px rgba(12, 12, 13, 0.18);
   }
-  .arc-card:hover .arc-viz.shot img, .arc-app:hover .arc-app-shot img { transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arc.fx [data-arc] { opacity: 1; translate: none; animation: none; transition: none; }
@@ -728,14 +723,14 @@ html[data-lite="1"] .arc-field { display: none; }
   .arc-card, .arc-card::before, .arc-card::after, .arc-step-card, .arc-step-card::before, .arc-step-card::after,
   .arc-school-card, .arc-school-card::before, .arc-school-card::after, .arc-chai li, .arc-app,
   .arc-viz.shot img, .arc-app-shot img { transition: none; }
-  .arc-brand:hover .logo-lockup, .arc-steps3 li:hover .arc-num,
+  .arc-brand:hover .logo-lockup, 
   .kl-cup, .kl-glow, .kl-steam path, .kl-foam { animation: none; }
   .kl-steam path { stroke-dasharray: none; opacity: 0.5; }
 }
 /* ==========================================================================
    Light theme (inspired by the Arclight template: white paper, ink black,
    ember orange accents, soft peach/coral light fields and a fine grid)
-   + the floating bottom-right light/dark button with fluid transitions.
+   + the floating bottom-right light/dark button.
    ========================================================================== */
 
 .arc {
@@ -769,12 +764,11 @@ html[data-lite="1"] .arc-field { display: none; }
   --sand: #b23f0a;
   --sage: #f1601f;
   --ember: #f1601f;
-  --ember2: #d9500f;
+  --ember2: #ff7a3d;
   --ember-t: #fdeee3;
   --ok: #2f8f5b;
   --mid: #b23f0a;
   --low: #c2412f;
-  --on-ember: #ffffff;
   --toggle-bg: #ffffff;
   --toggle-border: #e9e7e2;
   --toggle-ink: #0c0c0d;
@@ -830,10 +824,8 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   -webkit-backdrop-filter: blur(10px);
 }
 :root[data-theme="light"] .arc-ghost:hover {
-  background: var(--ember);
+  background: var(--ember-t);
   border-color: var(--ember);
-  color: #ffffff;
-  box-shadow: 0 10px 24px -10px rgba(241, 96, 31, 0.5);
 }
 :root[data-theme="light"] .arc-ghost.light {
   background: rgba(21, 17, 13, 0.28);
@@ -844,13 +836,9 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 :root[data-theme="light"] .arc-ghost.light:hover {
-  background: #fff8f0;
+  background: rgba(21, 17, 13, 0.42);
   border-color: #fff8f0;
-  color: #15110d;
-  transform: translateY(-3px) scale(1.04);
-  box-shadow: 0 14px 30px -10px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 248, 240, 0.18);
 }
-:root[data-theme="light"] .arc-ghost.light:active { transform: translateY(-1px) scale(0.99); }
 
 /* ---------- floating navigation stays a dark pill, as on Arclight ---------- */
 :root[data-theme="light"] .arc-nav {
@@ -876,9 +864,8 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   color: #f7f6f3;
 }
 :root[data-theme="light"] .arc-meet:hover {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #ffffff;
+  background: rgba(241, 96, 31, 0.24);
+  border-color: rgba(241, 96, 31, 0.75);
 }
 
 /* ---------- hero: soft light field with a warm grid, like Arclight ---------- */
@@ -961,11 +948,6 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   background: var(--ember-t);
   border-color: rgba(241, 96, 31, 0.2);
 }
-:root[data-theme="light"] .arc-card:hover .arc-card-tag {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #ffffff;
-}
 
 /* how it works */
 :root[data-theme="light"] .arc-num {
@@ -980,11 +962,6 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
 :root[data-theme="light"] .arc-steps3 li:hover .arc-step-card {
   border-color: var(--arc-hover-border);
   box-shadow: var(--arc-hover-shadow);
-}
-:root[data-theme="light"] .arc-steps3 li:hover .arc-num {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #ffffff;
 }
 
 /* chai pitch */
@@ -1026,9 +1003,6 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
 :root[data-theme="light"] .arc-cta-card {
   border-color: rgba(255, 244, 232, 0.28);
   box-shadow: 0 24px 50px -20px rgba(234, 90, 21, 0.55);
-}
-:root[data-theme="light"] .arc-cta-card:hover {
-  box-shadow: 0 30px 58px -18px rgba(234, 90, 21, 0.65);
 }
 
 /* footer */
@@ -1126,38 +1100,8 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
   100% { transform: scale(1.7) rotate(260deg); opacity: 0; }
 }
 
-/* ---------- fluid page transition between light and dark ---------- */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-::view-transition-old(root) { z-index: 1; }
-::view-transition-new(root) {
-  z-index: 2;
-  animation: arc-theme-reveal 0.68s cubic-bezier(0.22, 0.8, 0.24, 1) both;
-}
-@keyframes arc-theme-reveal {
-  from {
-    clip-path: circle(0px at var(--arc-vt-x, calc(100% - 44px)) var(--arc-vt-y, calc(100% - 44px)));
-  }
-  to {
-    clip-path: circle(var(--arc-vt-r, 150vmax) at var(--arc-vt-x, calc(100% - 44px)) var(--arc-vt-y, calc(100% - 44px)));
-  }
-}
-
-/* fallback cross-fade for browsers without the View Transition API */
-html.arc-theme-switching .arc,
-html.arc-theme-switching .arc *:not(.arc-theme-toggle):not(.arc-theme-toggle *) {
-  transition-property: background-color, color, border-color, box-shadow, fill, stroke !important;
-  transition-duration: 0.5s !important;
-  transition-timing-function: ease !important;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .arc-theme-toggle,
   .arc-theme-toggle *,
   .arc-theme-toggle::before { animation: none !important; transition: none !important; }
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation: none !important; }
 }

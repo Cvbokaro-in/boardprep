@@ -62,7 +62,7 @@ export default function MissionBanner({ percentage }: { percentage: number }) {
       <div>
         <p className="mission-word">{pass ? "Well done" : "Keep practising"}</p>
         <p className="mission-sub">
-          You scored <strong><GsapNumber to={percentage} suffix=" percent" /></strong>.
+          You scored <strong><GsapNumber to={percentage} suffix="%" /></strong>.
           {pass ? " Nice work." : " Revise the weak topics and go again."}
         </p>
       </div>

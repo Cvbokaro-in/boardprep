@@ -7,6 +7,7 @@ import ArcFx from "@/components/landing/ArcFx";
 import ArcHeader from "@/components/landing/ArcHeader";
 import ArcBlocks from "@/components/landing/ArcBlocks";
 import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
+import HomeLink from "@/components/landing/HomeLink";
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
 
@@ -36,7 +37,7 @@ const features = [
   },
   {
     title: "Ask the AI tutor",
-    desc: "Stuck on a concept or numerical? Open Ask AI from any screen and get step-by-step explanations.",
+    desc: "Stuck on a concept or numerical? Type it, or send a photo or PDF of the page, and get a step-by-step explanation.",
     img: "ai-tutor",
     w: 1517,
     h: 948,
@@ -117,7 +118,7 @@ export default function HomePage() {
         <div className="arc-grid" aria-hidden="true" />
         <ArcBlocks />
         <div className="arc-wrap arc-hero-in">
-          <a className="arc-badge" href="#features">
+          <a className="arc-badge" href="#ai-tutor">
             <em>New</em>
             <span>Ask the AI tutor with a photo or PDF</span>
             <Icon name="chevron" size={14} />
@@ -128,9 +129,7 @@ export default function HomePage() {
             tests in minutes, and school leaders see where every class stands.
           </p>
           <div className="arc-cta">
-            <Link className="arc-pill big" href="/login">
-              Log in <Icon name="chevron" size={16} />
-            </Link>
+            <HomeLink className="arc-pill big" />
             <a className="arc-ghost" href="#how">See how it works</a>
           </div>
         </div>
@@ -139,8 +138,21 @@ export default function HomePage() {
           <div className="arc-app-shot">
             {(["dark", "light"] as const).map((t) => (
               <Image
+                key={`phone-${t}`}
+                className={`shot-${t} for-phone`}
+                src={`/landing/dashboard-phone-${t}.webp`}
+                width={780}
+                height={1240}
+                quality={90}
+                fetchPriority="high"
+                sizes="300px"
+                alt="BoardPrep student dashboard on a phone, with Question of the Day and practice cards"
+              />
+            ))}
+            {(["dark", "light"] as const).map((t) => (
+              <Image
                 key={t}
-                className={`shot-${t}`}
+                className={`shot-${t} for-desktop`}
                 src={`/landing/dashboard-preview-${t}.webp`}
                 width={1890}
                 height={945}
@@ -163,7 +175,7 @@ export default function HomePage() {
           </div>
           <div className="arc-bento">
             {features.map((f) => (
-              <article key={f.title} className="arc-card" data-arc>
+              <article key={f.title} id={f.img} className="arc-card" data-arc>
                 <div className="arc-viz shot">
                   {(["dark", "light"] as const).map((t) => (
                     <Image
@@ -253,11 +265,9 @@ export default function HomePage() {
       <section className="arc-wrap arc-end" aria-label="Get started">
         <div className="arc-cta-card" data-arc>
           <h2>Want to see it working?</h2>
-          <p>Log in with your school email and registration number or Employee ID. It is free for the school&rsquo;s students and teachers.</p>
+          <p>BoardPrep is free for the school&rsquo;s students and teachers.</p>
           <div className="arc-cta center">
-            <Link className="arc-pill big white" href="/login">
-              Log in <Icon name="chevron" size={16} />
-            </Link>
+            <HomeLink className="arc-pill big white" />
             <Link className="arc-ghost light" href="/team">Meet the team</Link>
           </div>
         </div>

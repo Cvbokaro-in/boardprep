@@ -198,9 +198,16 @@ export function splitMath(text: string): MathPart[] {
   return parts;
 }
 
+/** The AI sometimes spells a symbol out as a code: \\u221a for √. Turn those back into the symbol. */
+export const readSymbolCodes = (text: string): string =>
+  text.replace(/\\{1,2}u([0-9a-f]{4})/gi, (code, hex: string) => {
+    const n = parseInt(hex, 16);
+    return n < 0x20 || (n >= 0xd800 && n <= 0xdfff) ? code : String.fromCharCode(n);
+  });
+
 /** Tidies text that came from the AI: real line breaks, and simple maths as plain characters. */
 export function tidyMath(raw: string): string {
-  const text = raw
+  const text = readSymbolCodes(raw)
     .replace(/\r\n?/g, "\n")
     .replace(/\\n(?![a-z])/g, "\n")
     .replace(/[ \t\f\v\u00a0]+/g, " ")

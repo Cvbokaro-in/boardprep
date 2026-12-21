@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import katex from "katex";
-import { comparableMath, formulaToInsert, insideFormula, needsMathPreview, plainMath, repairJsonBackslashes, simpleFormula, splitMath, tidyMath, toFormula, typedMath } from "../src/lib/mathText";
+import { comparableMath, formulaToInsert, insideFormula, needsMathPreview, plainMath, readSymbolCodes, repairJsonBackslashes, simpleFormula, splitMath, tidyMath, toFormula, typedMath } from "../src/lib/mathText";
 
 test("maths: simple formulas become plain characters", () => {
   for (const [tex, want] of [
@@ -34,6 +34,12 @@ test("maths: single backslashes in the AI's JSON survive", () => {
   assert.equal(read("$\\theta \\times \\neq \\beta \\rho \\sqrt{2}$"), "$\\theta \\times \\neq \\beta \\rho \\sqrt{2}$");
   assert.equal(read("$3\\,cm \\{1\\}$"), "$3\\,cm \\{1\\}$");
   assert.equal(read("Line one\\nLine two\\ni) first\\tTab \\\"q\\\" \\u00b2"), 'Line one\nLine two\ni) first\tTab "q" ²');
+});
+
+test("maths: symbols the AI spelled out as codes become the symbol", () => {
+  assert.equal(tidyMath("sin\\u00b2\\u03b8 + \\u221a5"), "sin²θ + √5");
+  assert.equal(readSymbolCodes("\\\\u221a3"), "√3");
+  assert.equal(readSymbolCodes("$\\upsilon$ and \\u0007"), "$\\upsilon$ and \\u0007"); // a real command and a control code stay as they are
 });
 
 test("maths: money is not a formula", () => {
