@@ -203,7 +203,7 @@ export function buildOverview(
       did: Object.fromEntries(ordered.map((g) => [g.cls.id, pct(g.active, g.members.length)])),
     },
     {
-      name: "Question of the Day",
+      name: "Question of the Day this week",
       did: Object.fromEntries(ordered.map((g) => [g.cls.id, pct(g.qotdDone, g.members.length)])),
       score: Object.fromEntries(ordered.map((g) => [g.cls.id, pct(g.qotdRight, g.qotdTotal)])),
     },

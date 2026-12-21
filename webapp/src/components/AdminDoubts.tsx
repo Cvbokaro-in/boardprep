@@ -8,6 +8,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { subjectById } from "@/data/contentMeta";
 import Icon from "@/components/Icon";
+import StatValue from "@/components/StatValue";
 
 type DoubtStatus =
   | "open"
@@ -84,7 +85,7 @@ const OVERDUE_MS = 48 * 60 * 60 * 1000;
  */
 export default function AdminDoubts() {
   const session = useSession();
-  const { classFilter, setClassFilter } = useAdminClass();
+  const { classFilter } = useAdminClass();
 
   const [activeCenterTab, setActiveCenterTab] = useState<"doubts" | "tutor">(
     "doubts"
@@ -116,6 +117,7 @@ export default function AdminDoubts() {
   const [discardReason, setDiscardReason] = useState<Record<string, string>>({});
   const [discardingId, setDiscardingId] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
+  const waiting = rows === null && !error;
 
   const call = useCallback(
     async (init?: { method: string; body?: unknown; query?: string }) => {
@@ -368,10 +370,10 @@ export default function AdminDoubts() {
             <span className="tch-stat-ico">
               <Icon name="doubt" size={20} />
             </span>
-            <span className="tch-stat-num">{openCount}</span>
+            <span className="tch-stat-num"><StatValue loading={waiting}>{openCount}</StatValue></span>
             <span className="tch-stat-label">Pending Doubts</span>
             <span className="tch-stat-sub">
-              {overdueCount} overdue (&gt;48h) · {resolvedCount} resolved
+              {waiting ? "Waiting for an answer" : `${overdueCount} overdue (>48h) · ${resolvedCount} resolved`}
             </span>
           </div>
 
@@ -383,12 +385,13 @@ export default function AdminDoubts() {
               <Icon name="ai" size={20} />
             </span>
             <span className="tch-stat-num">
-              {telemetry.summary.totalQueriesToday}
+              <StatValue loading={waiting}>{telemetry.summary.totalQueriesToday}</StatValue>
             </span>
             <span className="tch-stat-label">AI Queries Today</span>
             <span className="tch-stat-sub">
-              {telemetry.summary.totalQueriesAllTime} total ·{" "}
-              {telemetry.summary.syllabusMatchRate}% matched
+              {waiting
+                ? "Student tutor messages"
+                : `${telemetry.summary.totalQueriesAllTime} total · ${telemetry.summary.syllabusMatchRate}% matched`}
             </span>
           </div>
         </div>
@@ -480,27 +483,6 @@ export default function AdminDoubts() {
                   >
                     <span>{f.label}</span>
                     <small className="tch-chip-count">{f.count}</small>
-                  </button>
-                ))}
-              </div>
-
-              <div className="tch-chips adm-filter-group adm-filter-group--end adm-class-chips">
-                {(
-                  [
-                    { id: "all", label: "All Classes" },
-                    { id: "10", label: "Class 10" },
-                    { id: "12", label: "Class 12" },
-                  ] as const
-                ).map((cf) => (
-                  <button
-                    key={cf.id}
-                    type="button"
-                    className="tch-chip"
-                    aria-pressed={classFilter === cf.id}
-                    onClick={() => setClassFilter(cf.id)}
-                    style={{ minHeight: "36px", padding: "0 0.85rem", fontSize: "0.84rem" }}
-                  >
-                    <span>{cf.label}</span>
                   </button>
                 ))}
               </div>
@@ -819,7 +801,7 @@ export default function AdminDoubts() {
             <div className="tch-stats">
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.totalQueriesToday}
+                  <StatValue loading={waiting}>{telemetry.summary.totalQueriesToday}</StatValue>
                 </span>
                 <span className="tch-stat-label">AI Questions Today</span>
                 <span className="tch-stat-sub">
@@ -828,21 +810,21 @@ export default function AdminDoubts() {
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.totalQueriesAllTime}
+                  <StatValue loading={waiting}>{telemetry.summary.totalQueriesAllTime}</StatValue>
                 </span>
                 <span className="tch-stat-label">Total Logged Prompts</span>
                 <span className="tch-stat-sub">From recent AI tutor chats</span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.activeStudentsCount}
+                  <StatValue loading={waiting}>{telemetry.summary.activeStudentsCount}</StatValue>
                 </span>
                 <span className="tch-stat-label">Active AI Learners</span>
                 <span className="tch-stat-sub">Students using Ask AI</span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.syllabusMatchRate}%
+                  <StatValue loading={waiting}>{telemetry.summary.syllabusMatchRate}%</StatValue>
                 </span>
                 <span className="tch-stat-label">Syllabus Compliance</span>
                 <span className="tch-stat-sub">Matched CBSE responses</span>

@@ -2,9 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import "@/styles/arc.css";
 import "@/styles/team.css";
-import TeamHeader from "@/components/landing/TeamHeader";
-import TeamMap from "@/components/landing/TeamMap";
+import ArcHeader from "@/components/landing/ArcHeader";
 import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
+import TeamMap from "@/components/landing/TeamMap";
 
 export const revalidate = 3600;
 
@@ -18,7 +18,7 @@ const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";
 export default function TeamPage() {
   return (
     <main className="arc tm-page">
-      <TeamHeader />
+      <ArcHeader page="team" />
 
       <TeamMap />
 
@@ -53,11 +53,6 @@ export default function TeamPage() {
         <div className="arc-wrap tm-foot-bottom">
           <span>
             <Link href="/">Back to home</Link> · © 2026 BoardPrep. Built at {SCHOOL}.
-          </span>
-          <span className="tm-foot-links">
-            <Link href="/terms">Terms</Link>
-            <span aria-hidden="true">·</span>
-            <Link href="/privacy">Privacy</Link>
           </span>
         </div>
       </footer>

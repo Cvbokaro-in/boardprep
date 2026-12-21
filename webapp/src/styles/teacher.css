@@ -290,13 +290,19 @@
   box-sizing: border-box;
 }
 
+a.tch-chip {
+  text-decoration: none;
+}
+
 .tch-chip:hover {
+  text-decoration: none;
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--yellow) 65%, transparent);
   background: color-mix(in srgb, var(--yellow) 14%, var(--surface));
 }
 
-.tch-chip[aria-pressed="true"] {
+.tch-chip[aria-pressed="true"],
+.tch-chip[aria-current="page"] {
   background: var(--yellow);
   color: var(--on-emerald, #000);
   border-color: var(--yellow);
@@ -456,6 +462,12 @@
   flex: none;
 }
 
+/* The app's icon tints are too pale for an icon on a light card. */
+:root[data-theme="light"] .tch .tch-stat-ico {
+  color: var(--yellow);
+  background: color-mix(in srgb, var(--yellow) 12%, #fff);
+}
+
 .tch-stat:hover .tch-stat-ico {
   animation: icon-pop 0.55s ease;
 }
@@ -473,6 +485,13 @@
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--ink);
+}
+
+/* A panel with nothing in it says why. */
+.tch .tch-empty {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+  color: var(--ink-muted);
 }
 
 .tch-stat-sub {
@@ -543,7 +562,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start; /* icons and titles line up across a row; "Open" sits at the bottom */
   text-align: center;
   gap: 0.7rem;
   padding: 1.35rem 1.15rem 1.2rem;
@@ -634,7 +653,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.48rem;
-  margin-top: 0.25rem;
+  margin-top: auto;
   padding: 0.3rem 0.95rem;
   border-radius: 999px;
   font-weight: 800;
@@ -659,38 +678,6 @@
 
 .offer.tch-offer:hover .tch-card-go svg {
   transform: translateX(2px);
-}
-
-.tch-new {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  font-size: 0.63rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  padding: 0.2rem 0.65rem;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--yellow), color-mix(in srgb, var(--yellow) 82%, var(--orange)));
-  color: var(--on-emerald, #000);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--yellow) 35%, transparent);
-  border: 1px solid color-mix(in srgb, var(--cream) 28%, transparent);
-  vertical-align: middle;
-  flex: none;
-  margin-bottom: 0.15rem;
-  white-space: nowrap;
-}
-
-.tch-new-dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 4px currentColor;
-  display: inline-block;
-  flex: none;
 }
 
 /* Tablet Breakpoints (640px to 1024px) */

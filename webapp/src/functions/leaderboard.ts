@@ -64,6 +64,9 @@ export type LeaderboardData = {
   classBoard: LeaderEntry[];
   sectionSize: number;
   classSize: number;
+  /** Everyone in the section and class, ranked or not. */
+  sectionTotal: number;
+  classTotal: number;
   me: LeaderEntry | null;
   sectionRank: number | null;
   classRank: number | null;
@@ -220,6 +223,8 @@ export function buildLeaderboard(
     classBoard: trim(classBoard, opts.meId),
     sectionSize: sectionBoard.length,
     classSize: classBoard.length,
+    sectionTotal: level.filter((s) => secOf(s) === opts.section).length,
+    classTotal: level.length,
     me,
     sectionRank: sectionBoard.find((e) => e.id === opts.meId)?.rank ?? null,
     classRank: me?.rank ?? null,

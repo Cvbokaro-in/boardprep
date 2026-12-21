@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
+import { count } from "@/lib/format";
 import { apiCall } from "@/lib/apiAuth";
 import type { LeaderEntry, LeaderboardData } from "@/functions/leaderboard";
 import "@/styles/leaderboard.css";
@@ -49,7 +50,7 @@ function Row({ e }: { e: LeaderEntry }) {
         {e.name}
         {e.isMe && <em>You</em>}
         <small>
-          {e.attempts === 0 ? "Daily question only" : `${e.attempts} ${e.attempts === 1 ? "test" : "tests"} · ${e.avg}% average`}
+          {e.attempts === 0 ? "No tests yet" : `${count(e.attempts, "test")} · ${e.avg}% average`} · {count(e.activeDays, "active day")}
         </small>
       </span>
       <span className={`lb-streak${e.streak > 0 ? " on" : ""}`} title={`${e.streak} ${e.streak === 1 ? "day" : "days"} in a row`}>
@@ -63,6 +64,9 @@ function Row({ e }: { e: LeaderEntry }) {
     </li>
   );
 }
+
+/* Students with nothing in the last 30 days have no rank, so say how many of the class are on the board. */
+const ranked = (size: number, total?: number) => (total ? `${size} of ${total} students ranked` : `${size} ranked`);
 
 const WINDOW = 5; // rows shown at first, around you
 const STEP = 5; // rows each arrow reveals
@@ -184,23 +188,23 @@ export default function Leaderboard({ staff = false }: { staff?: boolean }) {
         <Board
           key={`s-${data.classLevel}-${data.section}-${data.sectionBoard.length}`}
           title={`Section ${data.classLevel}-${data.section}`}
-          sub={`${data.sectionSize} ranked`}
+          sub={ranked(data.sectionSize, data.sectionTotal)}
           rows={data.sectionBoard}
           empty="Nobody in this section has taken a test or answered the daily question in the last 30 days."
         />
         <Board
           key={`c-${data.classLevel}-${data.classBoard.length}`}
           title={`All of Class ${data.classLevel}`}
-          sub={`${data.classSize} ranked, every section`}
+          sub={ranked(data.classSize, data.classTotal)}
           rows={data.classBoard}
           empty="Nobody in this class has taken a test or answered the daily question in the last 30 days."
         />
       </div>
 
       <p className="lb-note">
-        Rank rewards consistency, not just marks. Your streak grows by one for each day you spend at least 15 minutes on BoardPrep. Points come from your average mock score, your streak, how many days you
-        studied in the last {data.formula.windowDays} days, mock tests taken, Question of the Day answers, revision sheets opened and
-        papers opened. Show up every day to climb the board.
+        {staff
+          ? `Points come from the average mock score, the daily streak (days with at least 15 minutes on BoardPrep), active days in the last ${data.formula.windowDays} days, mock tests taken, Question of the Day answers, and revision sheets and papers opened. Students with no activity in that time are not ranked.`
+          : `Rank rewards consistency, not just marks. Your streak grows by one for each day you spend at least 15 minutes on BoardPrep. Points come from your average mock score, your streak, how many days you studied in the last ${data.formula.windowDays} days, mock tests taken, Question of the Day answers, revision sheets opened and papers opened. Show up every day to climb the board.`}
       </p>
     </div>
   );

@@ -68,20 +68,10 @@ html:has(.tm-page) body { background: #0b0908; }
   color: var(--sand);
   box-shadow: inset 0 1px 0 rgba(255, 220, 190, 0.16);
 }
-.arc-meet.is-active:hover {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #000000;
-}
 :root[data-theme="light"] .arc-meet.is-active {
   background: rgba(241, 96, 31, 0.2);
   border-color: rgba(241, 96, 31, 0.56);
   color: #ffb169;
-}
-:root[data-theme="light"] .arc-meet.is-active:hover {
-  background: var(--ember);
-  border-color: var(--ember);
-  color: #ffffff;
 }
 
 /* ---------- page shell ---------- */
@@ -357,7 +347,7 @@ html:has(.tm-page) body { background: #0b0908; }
   text-transform: uppercase;
 }
 .ly-view i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ly-round); color: var(--ly-round-ink); }
-.is-mentor .ly-view i { background: var(--ember); color: #fff; }
+.is-mentor .ly-view i { background: var(--ember); color: var(--on-ember); }
 
 /* back */
 .ly-back-head { display: flex; align-items: center; gap: calc(8 * var(--u)); margin-top: calc(9 * var(--u)); }
@@ -390,7 +380,7 @@ html:has(.tm-page) body { background: #0b0908; }
   text-transform: uppercase;
 }
 .ly-focus span { display: block; padding: calc(2.6 * var(--u)) 0; border-top: 1px solid var(--ly-card-line); }
-.ly-face > .ly-back-foot { /* pinned, so the QR can sit beside the last focus row when a bio runs long */
+.ly-face > .ly-back-foot {
   position: absolute;
   inset: auto calc(13 * var(--u)) calc(12 * var(--u));
   display: flex;
@@ -401,7 +391,6 @@ html:has(.tm-page) body { background: #0b0908; }
   font-weight: 600;
   line-height: 1.2;
 }
-.ly-qr { width: 34px; height: 34px; fill: var(--ly-strong); }
 
 /* ---------- desktop: six on one wire ---------- */
 @media (min-width: 1280px) {
@@ -767,7 +756,7 @@ html:has(.tm-page) body { background: #0b0908; }
 :root[data-theme="light"] .tm-pill:hover em,
 :root[data-theme="light"] .tm-pill.is-active em {
   background: var(--ember);
-  color: #ffffff;
+  color: var(--on-ember);
 }
 
 @media (max-width: 720px) {
@@ -830,11 +819,6 @@ html:has(.tm-page) body { background: #0b0908; }
 }
 .tm-foot-bottom a:hover {
   color: var(--sand);
-}
-.tm-foot-links {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
 }
 
 /* ---------- Reduced motion / Lite mode ---------- */

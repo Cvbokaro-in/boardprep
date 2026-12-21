@@ -38,7 +38,8 @@ table { max-width: 100%; }
   /* No 300ms tap delay and no accidental double-tap zoom on buttons and links. */
   a, button, summary, label, select, [role="button"], [role="menuitem"], input, textarea { touch-action: manipulation; }
   /* A finger needs about 44px. */
-  button, .btn, .chip-btn, [role="menuitem"], select, .menu a { min-height: 44px; }
+  button, .btn, .chip-btn, select { min-height: 44px; }
+  .menu .menu-group a, .menu > a, .menu > button { min-height: 40px; }
   /* Round and square icon buttons grow both ways, or not at all: a taller circle is an oval. */
   .avatar { width: 40px; height: 40px; min-height: 0; }
   button.prompt-bar__send { width: 44px; height: 44px; border-radius: 12px; }
@@ -57,15 +58,20 @@ table { max-width: 100%; }
   .main { padding-left: 0.85rem; padding-right: 0.85rem; }
   /* Long words and URLs wrap instead of stretching a card. */
   .main, .card { overflow-wrap: anywhere; }
-  /* Admin sections sit two to a row instead of filling a whole screen with one long list. */
-  .tch-chips.adm-module-nav { display: grid; grid-template-columns: 1fr 1fr; }
-  .tch-chips.adm-module-nav .tch-chip { width: 100%; min-width: 0; padding-inline: 0.7rem; white-space: normal; text-align: left; line-height: 1.2; }
-  /* Two or three short class filters share one row. */
-  .tch-chips.adm-class-filter,
-  .tch-chips.adm-class-chips { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 0.4rem; }
-  .tch-chips.adm-class-filter .tch-chip,
-  .tch-chips.adm-class-chips .tch-chip { width: 100%; min-width: 0; justify-content: center; padding-inline: 0.5rem; }
-  .tch-chips.adm-class-filter .tch-chip-count { display: none; }
+  /* Admin sections are one sliding row that stays at the top. It includes the dashboard, so the Back button is not needed. */
+  .tch-chips.adm-module-nav {
+    position: sticky; top: 0; z-index: 30; flex-wrap: nowrap; justify-content: flex-start; gap: 0.35rem; padding: 0.35rem;
+    overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; background: color-mix(in srgb, var(--surface) 96%, transparent);
+  }
+  .tch-chips.adm-module-nav::-webkit-scrollbar { display: none; }
+  .tch-chips.adm-module-nav .tch-chip { flex: none; min-height: 40px; }
+  .adm-shell .tch-back-wrap, .adm-shell .adm-banner-left { display: none; }
+  :root .adm-shell .tch-banner-note.adm-banner { padding: 0; border: 0; background: none; box-shadow: none; }
+  /* All classes, Class 10 and Class 12 share one row. */
+  .tch-chips.adm-class-filter { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 0.4rem; }
+  .tch-chips.adm-class-filter .tch-chip { width: 100%; min-width: 0; padding-inline: 0.5rem; }
+  /* Room under the last card for the round Ask AI button. */
+  .main:not(:has(.ai-page)) { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
   /* The AI page fills the screen; teachers have the hub heading above it, so it gets less. */
   .tch .ai-page { height: calc(100dvh - var(--topbar-h, 68px) - 14.5rem); min-height: 19rem; }
   /* A search box and its checkbox each take a full line. */

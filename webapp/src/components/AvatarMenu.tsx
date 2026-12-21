@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { AppRole } from "@/lib/types";
-import { THEME_CHANGE_EVENT, applyTheme, resolveTheme } from "@/lib/theme";
 
 const items: Record<AppRole, { href: string; label: string }[]> = {
   student: [
@@ -42,29 +41,7 @@ export default function AvatarMenu({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() ?? "";
-  const [light, setLight] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-
-  // Keep menu theme label synced with active theme on mount, open, and external toggles.
-  useEffect(() => {
-    const sync = () => {
-      const current = document.documentElement.dataset.theme;
-      setLight((current === "dark" || current === "light" ? current : resolveTheme()) === "light");
-    };
-    sync();
-    document.addEventListener(THEME_CHANGE_EVENT, sync);
-    window.addEventListener("storage", sync);
-    return () => {
-      document.removeEventListener(THEME_CHANGE_EVENT, sync);
-      window.removeEventListener("storage", sync);
-    };
-  }, [open]);
-
-  function changeTheme() {
-    const next = light ? "dark" : "light";
-    setLight(next === "light");
-    applyTheme(next, { persist: true, broadcast: true });
-  }
 
   useEffect(() => {
     if (!open) return;
@@ -142,9 +119,6 @@ export default function AvatarMenu({
             </Link>
           ))}
           <div className="menu-sep" aria-hidden="true" />
-          <button type="button" role="menuitem" onClick={changeTheme}>
-            Theme: {light ? "Light" : "Dark"} (switch to {light ? "dark" : "light"})
-          </button>
           <button type="button" role="menuitem" onClick={onLogout}>
             Log out
           </button>

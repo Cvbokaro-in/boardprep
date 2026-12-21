@@ -83,7 +83,7 @@ export default function ResultPage() {
         </div>
         <div>
           <p className="label">Percentage</p>
-          <h2 style={{ marginBottom: 0 }}>{result.percentage} percent</h2>
+          <h2 style={{ marginBottom: 0 }}>{result.percentage}%</h2>
         </div>
         <div>
           <p className="label">Correct / Partial</p>
@@ -108,7 +108,7 @@ export default function ResultPage() {
                 <div className="row-between" style={{ fontSize: "0.9rem" }}>
                   <span>{t.name}</span>
                   <span>
-                    {t.earned} of {t.total}, {t.percentage} percent
+                    {t.earned} of {t.total}, {t.percentage}%
                   </span>
                 </div>
                 <div className={`bar ${barClass(t.percentage)}`} style={{ marginTop: 4 }}>
@@ -121,13 +121,13 @@ export default function ResultPage() {
         <div className="card">
           <p className="label">Suggested revision</p>
           {weak.length === 0 ? (
-            <p className="muted">No topic fell below {REVISION_THRESHOLD} percent. Nice work.</p>
+            <p className="muted">No topic fell below {REVISION_THRESHOLD}%. Nice work.</p>
           ) : (
             <ul>
               {weak.map((t) => (
                 <li key={t.chapterId} className="list-row">
                   <Link href={`/student/revision?chapter=${t.chapterId}`}>{t.name}</Link>
-                  <span style={{ color: "var(--copper)" }}>{t.percentage} percent</span>
+                  <span style={{ color: "var(--copper)" }}>{t.percentage}%</span>
                 </li>
               ))}
             </ul>

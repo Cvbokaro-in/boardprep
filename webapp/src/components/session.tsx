@@ -10,6 +10,7 @@ import type { AppRole, AppSession } from "@/lib/types";
 import Icon from "@/components/Icon";
 import ResumeBar from "@/components/ResumeBar";
 import AvatarMenu from "@/components/AvatarMenu";
+import ThemeButton from "@/components/ThemeButton";
 import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
@@ -207,6 +208,7 @@ export default function AppShell({
                 )}
                 <span className="hi">Hi, {session.displayName}</span>
                 {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
+                <ThemeButton />
                 <AvatarMenu
                   name={session.displayName}
                   role={session.role}

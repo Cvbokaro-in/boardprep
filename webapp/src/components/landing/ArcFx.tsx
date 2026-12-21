@@ -5,24 +5,12 @@ import { shouldSkipMotion } from "@/lib/lite";
 
 const INTERACTIVE_CARD_SELECTOR = ".arc-card, .arc-steps3 li, .arc-school-card, .arc-chai, .arc-app";
 
-/* Scroll reveals, floating nav edge, and compact pointer-tracked Arclight card spotlight.
+/* Scroll reveals and compact pointer-tracked Arclight card spotlight.
    With reduced motion, touch-only devices, or lite mode everything stays calm and static. */
 export default function ArcFx() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".arc");
     if (!root) return;
-    const nav = root.querySelector<HTMLElement>(".arc-nav");
-    let frame = 0;
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        nav?.classList.toggle("scrolled", window.scrollY > 12);
-      });
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-arc]"));
     let io: IntersectionObserver | null = null;
     if (shouldSkipMotion() || typeof IntersectionObserver === "undefined") {
@@ -76,9 +64,7 @@ export default function ArcFx() {
     }
 
     return () => {
-      if (frame) window.cancelAnimationFrame(frame);
       if (hoverRaf) window.cancelAnimationFrame(hoverRaf);
-      window.removeEventListener("scroll", onScroll);
       root.removeEventListener("pointermove", onPointerMove);
       io?.disconnect();
       root.classList.remove("fx");

@@ -1,11 +1,10 @@
 "use client";
 
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon, { type IconName } from "@/components/Icon";
-import StatOrb from "@/components/StatOrb";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
@@ -31,8 +30,10 @@ type NavItem = {
   href: string;
   label: string;
   shortLabel: string;
+  intro: string;
   icon: IconName;
-  matchPrefix?: string[];
+  /** This page's own content is limited by the "All classes / 10 / 12" choice. */
+  byClass?: boolean;
 };
 
 const ADMIN_NAV_ITEMS: NavItem[] = [
@@ -40,37 +41,47 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     href: "/CVBKadmin",
     label: "Admin Dashboard",
     shortLabel: "Dashboard",
+    intro: "Accounts and AI tutor activity at a glance.",
     icon: "sparkle",
   },
   {
     href: "/CVBKadmin/doubts",
     label: "Doubts & AI Audit",
-    shortLabel: "Doubts & AI Audit",
+    shortLabel: "Doubts & AI",
+    intro: "Follow up on student doubts and review AI tutor conversations.",
     icon: "doubt",
+    byClass: true,
   },
   {
     href: "/CVBKadmin/users",
-    label: "User & Role Manager",
-    shortLabel: "Users & Roles",
+    label: "Users & Roles",
+    shortLabel: "Users",
+    intro: "Add people, change their role or class, and suspend or restore accounts.",
     icon: "users",
+    byClass: true,
   },
   {
     href: "/CVBKadmin/curriculum",
-    label: "Syllabus & Chapters Manager",
+    label: "Curriculum",
     shortLabel: "Curriculum",
+    intro: "Edit the chapters of each subject and the keywords the AI tutor matches.",
     icon: "book",
   },
   {
     href: "/CVBKadmin/announcements",
-    label: "Announcements Manager",
+    label: "Announcements",
     shortLabel: "Announcements",
+    intro: "Post updates for Class 10, Class 12 or both.",
     icon: "megaphone",
+    byClass: true,
   },
   {
     href: "/CVBKadmin/storage",
-    label: "Storage & Content Audit Hub",
-    shortLabel: "Storage & Content",
+    label: "Storage & Content",
+    shortLabel: "Storage",
+    intro: "Check that every uploaded PDF and mock test is in place.",
     icon: "mock",
+    byClass: true,
   },
 ];
 
@@ -80,14 +91,13 @@ function isRouteActive(pathname: string, item: NavItem): boolean {
   }
   return (
     pathname === item.href ||
-    pathname.startsWith(`${item.href}/`) ||
-    Boolean(item.matchPrefix?.some((p) => pathname.startsWith(p)))
+    pathname.startsWith(`${item.href}/`)
   );
 }
 
 /*
  * Shared layout shell for every Admin Panel page (/CVBKadmin/*), modeled after TeacherShell.tsx
- * with cheerful centered cards, StatOrbs, Class 10 & 12 filtering, and quick view switchers.
+ * with a class filter on the pages that use it, and quick view switchers.
  */
 export default function AdminShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -97,7 +107,15 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     "all"
   );
   const rootRef = useRef<HTMLDivElement>(null);
+  const navRef = useRef<HTMLElement>(null);
   useDashboardIntro(rootRef);
+
+  // On a phone the tabs are one sliding row: bring the current one into view.
+  useEffect(() => {
+    const row = navRef.current;
+    const tab = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && tab) row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.clientWidth) / 2;
+  }, [pathname]);
 
   const isAllowed = session.role === "admin" || Boolean(session.admin);
 
@@ -134,7 +152,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
     ADMIN_NAV_ITEMS.find((item) => isRouteActive(pathname, item)) ??
     ADMIN_NAV_ITEMS[0];
 
-  const isDoubtsPage = pathname === "/CVBKadmin/doubts" || pathname.startsWith("/CVBKadmin/doubts/");
+  const isHome = activeNav === ADMIN_NAV_ITEMS[0];
 
   return (
     <AdminClassContext.Provider value={{ classFilter, setClassFilter }}>
@@ -167,7 +185,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </div>
         </div>
 
-        {!isDoubtsPage && (
+        {!isHome && (
           <div className="tch-back-wrap">
             <Link href="/CVBKadmin" className="tch-back adm-back-dashboard">
               <span style={{ display: "inline-flex", transform: "rotate(180deg)" }}>
@@ -178,16 +196,12 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           </div>
         )}
 
-        {/* Header with SplitText, TextType, and StatOrbs */}
+        {/* Page title and what the page is for */}
         <header className="sd-head tch-head">
           <div className="tch-head-text">
             <SplitText
               key={activeNav.href}
-              text={
-                isDoubtsPage
-                  ? `Doubts & AI Audit · ${session.displayName || "Admin"}`
-                  : activeNav.label
-              }
+              text={activeNav.label}
               tag="h1"
               className="sd-title tch-title"
               splitType="chars"
@@ -198,34 +212,18 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
             <TextType
               as="p"
               className="muted sd-sub tch-subline"
-              text="Manage users, announcements, syllabus chapters, files, doubts and AI tutor activity for Class 10 and Class 12."
+              text={activeNav.intro}
               typingSpeed={18}
               initialDelay={300}
               showCursor={false}
               loop={false}
             />
           </div>
-
-          <div className="stats tch-orbs" aria-label="Platform scope">
-            <StatOrb
-              tone="streak"
-              value={10}
-              tip="CBSE Class 10 board prep modules active."
-            >
-              <span className="orb-xp-l">CLS</span>
-            </StatOrb>
-            <StatOrb
-              tone="xp"
-              value={12}
-              tip="CBSE Class 12 board prep modules active."
-            >
-              <span className="orb-xp-l">CLS</span>
-            </StatOrb>
-          </div>
         </header>
 
         {/* Primary Module Navigation Bar with Active-Route Highlighting */}
         <nav
+          ref={navRef}
           className="tch-chips adm-module-nav"
           aria-label="Admin Panel Modules"
         >
@@ -237,16 +235,6 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
                 href={item.href}
                 className="tch-chip"
                 aria-current={active ? "page" : undefined}
-                aria-pressed={active}
-                style={{
-                  textDecoration: "none",
-                  background: active ? "var(--yellow)" : undefined,
-                  color: active ? "var(--on-emerald)" : undefined,
-                  borderColor: active ? "var(--yellow)" : undefined,
-                  boxShadow: active
-                    ? "0 8px 20px -8px color-mix(in srgb, var(--yellow) 65%, transparent)"
-                    : undefined,
-                }}
               >
                 <Icon name={item.icon} size={17} />
                 <span>{item.shortLabel}</span>
@@ -255,31 +243,27 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
           })}
         </nav>
 
-        {/* Global Class 10 / Class 12 Scope Selector Pills */}
-        <div
-          className="tch-chips adm-class-filter"
-          role="group"
-          aria-label="Filter by CBSE Class Level"
-        >
-          {(
-            [
-              { id: "all", label: "All Classes (10 & 12)", badge: "10+12" },
-              { id: "10", label: "Class 10 Only", badge: "CBSE 10" },
-              { id: "12", label: "Class 12 Only", badge: "CBSE 12" },
-            ] as const
-          ).map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              className="tch-chip"
-              aria-pressed={classFilter === c.id}
-              onClick={() => setClassFilter(c.id)}
-            >
-              <span>{c.label}</span>
-              <small className="tch-chip-count">{c.badge}</small>
-            </button>
-          ))}
-        </div>
+        {activeNav.byClass && (
+          <div className="tch-chips adm-class-filter" role="group" aria-label="Show one class or both">
+            {(
+              [
+                { id: "all", label: "All classes" },
+                { id: "10", label: "Class 10" },
+                { id: "12", label: "Class 12" },
+              ] as const
+            ).map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className="tch-chip"
+                aria-pressed={classFilter === c.id}
+                onClick={() => setClassFilter(c.id)}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Active Module Content */}
         <div className="tch-content">{children}</div>

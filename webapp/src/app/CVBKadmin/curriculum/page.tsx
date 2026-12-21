@@ -50,6 +50,18 @@ const SUBJECT_TABS = [
 
 type SubjectTabId = (typeof SUBJECT_TABS)[number]["id"];
 
+/** Subjects CBSE teaches in only one of the two classes. */
+const ONLY_IN: Partial<Record<SubjectTabId, 10 | 12>> = {
+  "social-science": 10,
+  ai: 10,
+  "computer-science": 12,
+  accountancy: 12,
+  "business-studies": 12,
+  psychology: 12,
+  sociology: 12,
+  "physical-education": 12,
+};
+
 function matchesSubjectTab(group: SubjectGroup, tab: SubjectTabId): boolean {
   const code = group.subject_code.toLowerCase();
   const name = group.subject_name.toLowerCase();
@@ -87,7 +99,7 @@ export default function AdminCurriculumPage() {
   const { classFilter, setClassFilter } = useAdminClass();
   const activeClass: 10 | 12 = classFilter === "12" ? 12 : 10;
 
-  const [activeSubjectTab, setActiveSubjectTab] = useState<SubjectTabId>("maths");
+  const [pickedTab, setActiveSubjectTab] = useState<SubjectTabId>("maths");
   const [subjects, setSubjects] = useState<SubjectGroup[]>(() => getCached<SubjectGroup[]>("admin:curriculum") ?? []);
   const [loading, setLoading] = useState<boolean>(() => !getCached<SubjectGroup[]>("admin:curriculum"));
   const [busyId, setBusyId] = useState<string>("");
@@ -174,6 +186,15 @@ export default function AdminCurriculumPage() {
   useEffect(() => {
     void loadCurriculum();
   }, [loadCurriculum]);
+
+  // This class's subjects, plus any other that already has chapters.
+  const tabs = SUBJECT_TABS.map((tab) => ({
+    ...tab,
+    count: subjects
+      .filter((g) => g.class_level === activeClass && matchesSubjectTab(g, tab.id))
+      .reduce((acc, g) => acc + g.chapters.length, 0),
+  })).filter((tab) => tab.count > 0 || (ONLY_IN[tab.id] ?? activeClass) === activeClass);
+  const activeSubjectTab = tabs.some((t) => t.id === pickedTab) ? pickedTab : tabs[0].id;
 
   const activeGroups = useMemo(() => {
     return subjects.filter(
@@ -395,10 +416,12 @@ export default function AdminCurriculumPage() {
             ))}
           </div>
 
-          <span className="tch-tag ok">
-            {activeChapters.length} Chapter{activeChapters.length === 1 ? "" : "s"} in{" "}
-            {SUBJECT_TABS.find((t) => t.id === activeSubjectTab)?.label} (Class {activeClass})
-          </span>
+          {!loading && (
+            <span className="tch-tag ok">
+              {activeChapters.length} chapter{activeChapters.length === 1 ? "" : "s"} in{" "}
+              {SUBJECT_TABS.find((t) => t.id === activeSubjectTab)?.label} (Class {activeClass})
+            </span>
+          )}
         </div>
 
         {/* Subject Tabs: Maths, Science, Social Science, Hindi, English, AI */}
@@ -407,10 +430,7 @@ export default function AdminCurriculumPage() {
           role="tablist"
           aria-label="CBSE Subjects"
         >
-          {SUBJECT_TABS.map((tab) => {
-            const count = subjects
-              .filter((g) => g.class_level === activeClass && matchesSubjectTab(g, tab.id))
-              .reduce((acc, g) => acc + g.chapters.length, 0);
+          {tabs.map((tab) => {
             const isSelected = activeSubjectTab === tab.id;
             return (
               <button
@@ -424,7 +444,7 @@ export default function AdminCurriculumPage() {
                 style={{ minHeight: "40px", padding: "0 1rem" }}
               >
                 <span>{tab.label}</span>
-                <small className="tch-chip-count">{count}</small>
+                {!loading && <small className="tch-chip-count">{tab.count}</small>}
               </button>
             );
           })}
@@ -574,12 +594,11 @@ export default function AdminCurriculumPage() {
                           <span className="tch-class">
                             {ch.subject_name} · Class {ch.class_level}
                           </span>
-                          <small>
-                            Slug: <code>{ch.id}</code>
-                            {typeof ch.questionCount === "number" && ch.questionCount > 0
-                              ? ` · ${ch.questionCount} linked sample/daily question(s)`
-                              : ""}
-                          </small>
+                          {typeof ch.questionCount === "number" && ch.questionCount > 0 && (
+                            <small>
+                              {ch.questionCount} linked {ch.questionCount === 1 ? "question" : "questions"}
+                            </small>
+                          )}
                         </div>
 
                         <div className="tch-actions">

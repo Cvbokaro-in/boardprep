@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
+import StatValue from "@/components/StatValue";
+import { count } from "@/lib/format";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
@@ -18,6 +20,18 @@ import {
   useStored,
 } from "@/components/teacher/teacher";
 import Select from "@/components/ui/Select";
+
+/* What each teacher page is called and what it is for. */
+const PAGES: { path: string; title: string; intro: string }[] = [
+  { path: "/professor/mock", title: "Mock tests", intro: "Build a test, publish it and manage the ones your classes can see." },
+  { path: "/professor/revision", title: "Revision sheets", intro: "Upload chapter PDFs for your students." },
+  { path: "/professor/doubts", title: "Student doubts", intro: "Answer the questions your students are stuck on." },
+  { path: "/professor/announcements", title: "Announcements", intro: "Post reminders and notices for your classes." },
+  { path: "/professor/reports", title: "Class reports", intro: "Who practised, how they scored and which chapters need work." },
+  { path: "/professor/qotd", title: "Question of the Day", intro: "Plan the daily question for each class." },
+  { path: "/professor/students", title: "Students", intro: "Find a student, or suspend and restore an account." },
+  { path: "/professor/ai-chat", title: "Ask AI", intro: "Get help with subject questions, test ideas or the website." },
+];
 
 /* Shared frame for every teacher page (/professor routes),
    with cheerful student-dashboard header, StatOrbs, and centered/scrollable class chips across mobile, tablet, and PC. */
@@ -41,6 +55,9 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
     pathname.endsWith("/mock") ||
     pathname.endsWith("/revision") ||
     pathname.includes("/ai-chat");
+
+  const page = PAGES.find((p) => pathname.startsWith(p.path));
+  const loadingClasses = !overview.data && !overview.error;
 
   const teacherHubHref = "/professor/dashboard";
 
@@ -94,8 +111,8 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
         <header className="sd-head tch-head">
           <div className="tch-head-text">
             <SplitText
-              key={home ? "home" : "sub"}
-              text={home ? `Hello, ${session.displayName}` : "Teacher Hub"}
+              key={page?.path ?? "home"}
+              text={home ? `Hello, ${session.displayName}` : page?.title ?? "Teacher Hub"}
               tag="h1"
               className="sd-title tch-title"
               splitType="chars"
@@ -105,7 +122,13 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
             <TextType
               as="p"
               className="muted sd-sub tch-subline"
-              text={`${teacherSubject} · ${classes.length} ${classes.length === 1 ? "class" : "classes"} · ${allCount} ${allCount === 1 ? "student" : "students"}`}
+              text={
+                !home && page
+                  ? page.intro
+                  : loadingClasses || overview.error
+                    ? teacherSubject
+                    : `${teacherSubject} · ${count(classes.length, "class", "classes")} · ${count(allCount, "student")}`
+              }
               typingSpeed={20}
               initialDelay={400}
               showCursor={false}
@@ -129,7 +152,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
                 onClick={() => setSel(c.id)}
               >
                 <span>{c.name}</span>
-                <small className="tch-chip-count">{c.count}</small>
+                <small className="tch-chip-count"><StatValue loading={loadingClasses}>{overview.error ? "–" : c.count}</StatValue></small>
               </button>
             ))}
           </div>

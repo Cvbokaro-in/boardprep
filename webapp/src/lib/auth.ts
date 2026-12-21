@@ -3,6 +3,7 @@ import type { AppRole, AppSession } from "./types";
 import { adoptSession, endAuthSession, getAuthSession, keepSession } from "./authSession";
 import { signInClient, supabase, supabaseConfigured } from "./supabase";
 import { clearClientCache, setCacheScope } from "./clientCache";
+import { forgetHome, rememberHome } from "./savedHome";
 
 /*
  * Sign-in. The school registration number is checked against the school's list, Supabase emails a 6-digit code,
@@ -63,6 +64,7 @@ function saveSession(session: AppSession): Result {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     setCacheScope(session.userId);
+    rememberHome(session.admin ? "admin" : session.role);
   } catch {
     return {
       ok: false,
@@ -682,6 +684,7 @@ export async function refreshSession(): Promise<AppSession | null> {
     // Local test accounts have no Supabase sign-in.
     if (cached && !UUID.test(cached.userId)) return cached;
     if (!cached) return null;
+    forgetHome();
     // The sign-in is over. Ask for a code again, but leave unsent test answers in place for when this person is back.
     try {
       sessionStorage.removeItem(SESSION_KEY);
@@ -761,6 +764,7 @@ function clearLocal() {
     /* nothing to clear */
   }
   setCacheScope(null);
+  forgetHome();
   clearClientCache();
   try {
     localStorage.removeItem(CLASS_KEY);

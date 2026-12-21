@@ -27,6 +27,8 @@ import {
   MIN_MOCK_QUESTIONS,
 } from "@/lib/mocks";
 import type { Test } from "@/lib/types";
+import { count } from "@/lib/format";
+import { readSymbolCodes } from "@/lib/mathText";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import type { AnswerAskItem, GivenAnswer } from "@/components/teacher/ScanAnswerDialog";
@@ -78,6 +80,19 @@ function makeDraftQuestion(
     correctOptionIndex: 0,
     sampleAnswer: "",
     explanation: "",
+  };
+}
+
+/** Drafts saved before symbol codes were read properly still hold them, so fix them when the draft is opened. */
+function cleanDraft(q: DraftQuestion): DraftQuestion {
+  const read = (v: unknown) => (typeof v === "string" ? readSymbolCodes(v) : "");
+  return {
+    ...q,
+    text: read(q.text),
+    options: Array.isArray(q.options) ? q.options.map(read) : [],
+    sampleAnswer: read(q.sampleAnswer),
+    explanation: read(q.explanation),
+    ...(q.suggestedAnswer ? { suggestedAnswer: read(q.suggestedAnswer) } : {}),
   };
 }
 
@@ -164,7 +179,7 @@ export default function MockUploadPage() {
           if (typeof d.chapterId === "string") setChapterId(d.chapterId);
           if (typeof d.title === "string") setTitle(d.title);
           if (Number.isFinite(d.durationMinutes)) setDurationMinutes(d.durationMinutes);
-          setQuestions(d.questions.slice(0, MAX_MOCK_QUESTIONS));
+          setQuestions(d.questions.slice(0, MAX_MOCK_QUESTIONS).map(cleanDraft));
           setRestoredAt(Number(d.savedAt) || Date.now());
         }
       }
@@ -571,7 +586,7 @@ export default function MockUploadPage() {
 
       setLastCreatedTest(created);
       setSuccessMsg(
-        `Mock test "${created.title}" published for all students of Class ${created.classLevel} (${created.questionIds.length} questions, ${created.durationMinutes} mins)!`
+        `Mock test "${created.title}" published for all students of Class ${created.classLevel} (${count(created.questionIds.length, "question")}, ${created.durationMinutes} min)!`
       );
       setTitle("");
       setQuestions([makeDraftQuestion("mcq", chapterId)]);
@@ -883,9 +898,9 @@ export default function MockUploadPage() {
               </div>
               <div className="row" style={{ gap: "0.45rem", flexWrap: "wrap" }}>
                 <span className="tch-tag ok">
-                  {questions.length}/{MAX_MOCK_QUESTIONS} Questions
+                  {questions.length} of {MAX_MOCK_QUESTIONS} questions
                 </span>
-                <span className="tch-tag mid">{totalMarks} Marks Total</span>
+                <span className="tch-tag mid">{count(totalMarks, "mark")}</span>
                 <span className="tch-tag low">
                   {mcqCount} MCQ · {subjectiveCount} Subjective
                 </span>
@@ -1278,7 +1293,7 @@ export default function MockUploadPage() {
             <span className="mock-publish-sum">
               <strong>Class {classLevel}</strong>
               <span>{questions.length} question{questions.length === 1 ? "" : "s"}</span>
-              <span>{totalMarks} marks</span>
+              <span>{count(totalMarks, "mark")}</span>
               <span>{durationMinutes} min</span>
               {needAnswerCount > 0 && <span className="mock-publish-warn">{needAnswerCount} need an answer</span>}
               <span className="mock-publish-saved">Draft saved on this device</span>
@@ -1322,9 +1337,8 @@ export default function MockUploadPage() {
                     <strong>{t.title}</strong>
                     <span className="tch-class">Class {t.classLevel} · All students</span>
                     <small>
-                      {t.subjectName ?? t.subjectId} · {qCount}{" "}
-                      {qCount === 1 ? "question" : "questions"} · {t.totalMarks ?? qCount} marks ·{" "}
-                      {t.durationMinutes} mins
+                      {t.subjectName ?? t.subjectId} · {count(qCount, "question")} · {count(t.totalMarks ?? qCount, "mark")} ·{" "}
+                      {t.durationMinutes} min
                     </small>
                   </div>
                   <div className="tch-actions">
