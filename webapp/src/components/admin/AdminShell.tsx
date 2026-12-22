@@ -269,7 +269,7 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
         {/* Active Module Content */}
         <div className="tch-content">{children}</div>
         {isHome && (
-          <section className="card" aria-label="Appearance">
+          <section id="lite-mode" className="card" aria-label="Appearance">
             <LiteToggle />
           </section>
         )}

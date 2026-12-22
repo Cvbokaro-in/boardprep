@@ -77,3 +77,5 @@
 .dtp-foot .btn { min-height: 36px; padding: 0.3rem 0.7rem; font-size: 0.82rem; }
 /* The browser's own time list cannot be themed; the time is typed instead. */
 .dtp-foot input::-webkit-calendar-picker-indicator { display: none; }
+
+.dtp-warn { display: block; margin-top: 0.3rem; font-weight: 600; color: var(--orange); }

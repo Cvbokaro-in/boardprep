@@ -7,3 +7,6 @@ html[data-lite="1"] *, html[data-lite="1"] *::before, html[data-lite="1"] *::aft
 html[data-lite="1"] .ribbon-wrap::before, html[data-lite="1"] .doodle { display: none; }
 html[data-lite="1"] .offer-frame, html[data-lite="1"] .offer-frame:hover { transform: none; }
 html[data-lite="1"] .bg-doodles { display: none; }
+
+/* The switch on the teacher and admin dashboards. Kept narrow so the floating Ask AI button never covers it. */
+#lite-mode { max-width: 480px; }

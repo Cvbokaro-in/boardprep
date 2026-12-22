@@ -10,3 +10,9 @@ export const formatDateTime = (value: string | number | Date) =>
 
 /** "1 mark", "2 marks" */
 export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** True for a "YYYY-MM-DD" day that exists. JavaScript itself quietly reads 31 February as 3 March. */
+export const isRealDay = (day: string) => {
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+};

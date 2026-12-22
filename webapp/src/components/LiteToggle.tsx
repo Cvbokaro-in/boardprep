@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SquishSwitch from "@/components/reactbits/SquishSwitch/SquishSwitch";
 import { isLite, LITE_KEY } from "@/lib/lite";
 
@@ -8,6 +8,23 @@ import { isLite, LITE_KEY } from "@/lib/lite";
 export default function LiteToggle() {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(isLite()), []);
+
+  // Opened from the account menu: the dashboard grows as its data arrives, so stay on the switch until the person moves.
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const page = row.current?.closest("main");
+    if (!page || location.hash !== "#lite-mode") return;
+    const watch = new ResizeObserver(() => row.current?.scrollIntoView({ block: "center" }));
+    watch.observe(page);
+    const stop = () => watch.disconnect();
+    const moves = ["wheel", "touchstart", "pointerdown", "keydown"];
+    moves.forEach((name) => window.addEventListener(name, stop, { once: true, passive: true }));
+    return () => {
+      stop();
+      moves.forEach((name) => window.removeEventListener(name, stop));
+    };
+  }, []);
+
   function change(next: boolean) {
     setOn(next);
     try {
@@ -18,7 +35,7 @@ export default function LiteToggle() {
     location.reload();
   }
   return (
-    <div className="row-between">
+    <div className="row-between" ref={row}>
       <div>
         <strong style={{ color: "var(--ink)" }}>Lite mode</strong>
         <p className="muted" style={{ margin: 0 }}>Faster on older phones and computers. Turns off heavy effects.</p>

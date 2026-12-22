@@ -11,6 +11,9 @@ test("an announcement cannot be published or edited with an expiry that has pass
     [new Date(Date.now() - 86_400_000).toISOString(), /in the past/],
     [new Date(Date.now() - 1000).toISOString(), /in the past/],
     ["not a date", /not a valid date/],
+    // JavaScript would quietly turn these into 3 March 2099 and the year 99999.
+    ["2099-02-31T10:00:00.000Z", /not a valid date/],
+    ["99999", /not a valid date/],
   ] as const) {
     await assert.rejects(createAnnouncement("t", "T", { ...input, expiresAt }), refused(message));
     await assert.rejects(updateAnnouncement("missing", { expiresAt }), refused(message));

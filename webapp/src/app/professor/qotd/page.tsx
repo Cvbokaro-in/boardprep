@@ -17,6 +17,7 @@ import {
   type QotdInput,
   type QotdQuestion,
 } from "@/lib/qotd";
+import { ApiError } from "@/lib/apiAuth";
 import DateTimePicker from "@/components/ui/DateTimePicker";
 import Select from "@/components/ui/Select";
 
@@ -195,7 +196,13 @@ export default function QotdPage() {
       is_active: formIsActive,
     };
 
-    const res = await saveQotdQuestion(input, editingId || undefined);
+    let res: QotdQuestion | null = null;
+    let refusal = "";
+    try {
+      res = await saveQotdQuestion(input, editingId || undefined);
+    } catch (err) {
+      if (err instanceof ApiError) refusal = err.message;
+    }
     setSaving(false);
 
     if (res) {
@@ -204,7 +211,7 @@ export default function QotdPage() {
       fetchQuestions();
       setTimeout(() => setStatusMessage(""), 4000);
     } else {
-      setFormError("Could not save the question. Check your connection and try again.");
+      setFormError(refusal || "Could not save the question. Check your connection and try again.");
     }
   }
 

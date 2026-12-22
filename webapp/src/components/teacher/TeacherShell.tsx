@@ -161,7 +161,7 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
 
         {children}
         {home && (
-          <section className="card" aria-label="Appearance">
+          <section id="lite-mode" className="card" aria-label="Appearance">
             <LiteToggle />
           </section>
         )}

@@ -578,6 +578,7 @@ export default function AnnouncementsPage() {
                         type="button"
                         className="btn btn-ghost"
                         style={{ fontSize: "0.78rem", padding: "0.3rem 0.65rem", minHeight: "36px" }}
+                        disabled={isExpired && !pinned}
                         onClick={() => handleTogglePin(item.id, pinned)}
                       >
                         {pinned ? "Unpin" : "Pin"}
@@ -586,6 +587,7 @@ export default function AnnouncementsPage() {
                         type="button"
                         className="btn btn-ghost"
                         style={{ fontSize: "0.78rem", padding: "0.3rem 0.65rem", minHeight: "36px" }}
+                        disabled={isExpired && !item.isActive}
                         onClick={() => handleToggleActive(item.id, item.isActive)}
                       >
                         {item.isActive ? "Hide" : "Show"}

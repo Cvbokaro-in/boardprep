@@ -7,7 +7,7 @@ import { formatDate, formatDateTime } from "@/lib/format";
 /**
  * Replaces <input type="datetime-local"> for a moment still to come: the browser's own calendar cannot take the
  * app's colours. The value is the same local "YYYY-MM-DDTHH:MM" string, or "" for none. Days before today are off.
- * With dateOnly it replaces <input type="date"> instead: a "YYYY-MM-DD" value, any day, and picking one closes it.
+ * With dateOnly it replaces <input type="date"> instead: a "YYYY-MM-DD" value, and picking a day closes it.
  */
 
 const WIDTH = 300;
@@ -81,6 +81,9 @@ export default function DateTimePicker({
           <path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7" />
         </svg>
       </button>
+      {!dateOnly && chosen && chosen <= new Date() && (
+        <small className="dtp-warn" role="alert">This time has already passed. Choose a later one.</small>
+      )}
 
       <div
         ref={popRef}
@@ -104,7 +107,7 @@ export default function DateTimePicker({
                 type="button"
                 className="dtp-nav is-prev"
                 aria-label="Previous month"
-                disabled={!dateOnly && dayKey(days[0]) <= today}
+                disabled={dayKey(days[0]) <= today}
                 onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}
               >
                 <Icon name="chevron" size={18} />
@@ -127,7 +130,7 @@ export default function DateTimePicker({
                     type="button"
                     className="dtp-day"
                     style={i === 0 ? { gridColumnStart: d.getDay() + 1 } : undefined}
-                    disabled={!dateOnly && key < today}
+                    disabled={key < today}
                     aria-pressed={key === day}
                     aria-current={key === today ? "date" : undefined}
                     aria-label={d.toLocaleDateString("en-IN", { dateStyle: "full" })}
