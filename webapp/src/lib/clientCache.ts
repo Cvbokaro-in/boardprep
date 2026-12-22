@@ -4,9 +4,8 @@
  * When a user revisits the same webpage after 2-3 minutes:
  * 1. `getCached<T>(key)` synchronously returns the cached page state from memory or localStorage
  *    so the page renders immediately without a loading skeleton.
- * 2. `swrFetch<T>(key, fetcher, options)` serves the cached value immediately and triggers a
- *    background sync with the server, calling `onUpdate(freshData)` and broadcasting a sync event
- *    as soon as the latest server response arrives.
+ * 2. `swrFetch<T>(key, fetcher, options)` can render cached data immediately for screens with an
+ *    update callback; screens without one wait for the fresh response so their state stays current.
  * 3. Concurrent requests for the same key are deduplicated in-flight.
  * 4. Mutations immediately update or invalidate matching cache keys/prefixes.
  */
@@ -329,9 +328,9 @@ async function revalidateKey<T>(
 
 /**
  * Stale-While-Revalidate data loader:
- * - If cached data exists (e.g. user visited the page 2-3 minutes ago), returns the cached data
- *   immediately and syncs with the server in the background, calling `options.onUpdate(fresh)`
- *   when the server responds.
+ * - If cached data exists, screens with an `onUpdate` callback render it immediately and receive
+ *   fresh data in the background. Other screens wait for a fresh response before returning cached data.
+ * - Revalidations are rate-limited per key to avoid duplicate requests during navigation/prefetch.
  * - If no cached data exists (or `forceNetwork: true`), awaits the network fetch, caches the result,
  *   and returns it.
  */
@@ -347,11 +346,13 @@ export async function swrFetch<T>(
   if (cached && !options?.forceNetwork) {
     const minInterval = options?.minRevalidateIntervalMs ?? DEFAULT_MIN_REVALIDATE_MS;
     const lastAttempt = lastRevalidateAttempt.get(cacheKey) ?? 0;
-    const isStale = now > cached.freshUntil;
     const canRevalidate = now - lastAttempt >= minInterval;
 
-    // Always sync in background when stale (e.g. after 2-3 mins) or if onUpdate listener is provided and cooldown passed
-    if (isStale || (options?.onUpdate && canRevalidate)) {
+    if (canRevalidate || inFlightRequests.has(cacheKey)) {
+      if (!options?.onUpdate) {
+        return revalidateKey(key, fetcher, options);
+      }
+
       void revalidateKey(key, fetcher, options).catch(() => {
         // Keep serving cached data if background sync fails
       });
