@@ -264,7 +264,7 @@ export default function QotdPage() {
             className="btn"
             style={{
               background: "var(--yellow)",
-              color: "var(--navy-deep)",
+              color: "var(--on-emerald)",
               fontWeight: 800,
               padding: "0.6rem 1.25rem",
               borderRadius: "999px",
@@ -322,7 +322,7 @@ export default function QotdPage() {
                 cursor: "pointer",
                 padding: "4px 12px",
                 background: dateFilter === filter ? "var(--yellow)" : undefined,
-                color: dateFilter === filter ? "var(--navy-deep)" : undefined,
+                color: dateFilter === filter ? "var(--on-emerald)" : undefined,
                 borderColor: dateFilter === filter ? "var(--yellow)" : undefined,
               }}
               onClick={() => setDateFilter(filter)}
@@ -370,7 +370,7 @@ export default function QotdPage() {
             <button
               type="button"
               className="btn"
-              style={{ background: "var(--yellow)", color: "var(--navy-deep)", fontWeight: 800, padding: "0.5rem 1.2rem", borderRadius: "999px" }}
+              style={{ background: "var(--yellow)", color: "var(--on-emerald)", fontWeight: 800, padding: "0.5rem 1.2rem", borderRadius: "999px" }}
               onClick={() => openCreateModal()}
             >
               + Create Question
@@ -405,7 +405,7 @@ export default function QotdPage() {
                         fontSize: "0.75rem",
                         fontWeight: 800,
                         background: isToday ? "var(--yellow)" : isTomorrow ? "var(--sand-tone)" : "color-mix(in srgb, var(--ink) 12%, transparent)",
-                        color: isToday ? "var(--navy-deep)" : "var(--ink)",
+                        color: isToday ? "var(--on-emerald)" : "var(--ink)",
                       }}
                     >
                       {isToday ? "Today" : isTomorrow ? "Tomorrow" : q.scheduled_date}
@@ -583,7 +583,7 @@ export default function QotdPage() {
                       <button
                         type="button"
                         className="btn"
-                        style={{ background: "var(--yellow)", color: "var(--navy-deep)", fontWeight: 700, padding: "0 0.8rem", borderRadius: "10px" }}
+                        style={{ background: "var(--yellow)", color: "var(--on-emerald)", fontWeight: 700, padding: "0 0.8rem", borderRadius: "10px" }}
                         onClick={handleCreateSubject}
                       >
                         Add
@@ -634,7 +634,7 @@ export default function QotdPage() {
                     <button
                       type="button"
                       className="tch-tag"
-                      style={{ cursor: "pointer", background: formDate === todayStr ? "var(--yellow)" : undefined, color: formDate === todayStr ? "var(--navy-deep)" : undefined }}
+                      style={{ cursor: "pointer", background: formDate === todayStr ? "var(--yellow)" : undefined, color: formDate === todayStr ? "var(--on-emerald)" : undefined }}
                       onClick={() => setFormDate(todayStr)}
                     >
                       Today
@@ -642,7 +642,7 @@ export default function QotdPage() {
                     <button
                       type="button"
                       className="tch-tag"
-                      style={{ cursor: "pointer", background: formDate === tomorrowStr ? "var(--yellow)" : undefined, color: formDate === tomorrowStr ? "var(--navy-deep)" : undefined }}
+                      style={{ cursor: "pointer", background: formDate === tomorrowStr ? "var(--yellow)" : undefined, color: formDate === tomorrowStr ? "var(--on-emerald)" : undefined }}
                       onClick={() => setFormDate(tomorrowStr)}
                     >
                       Tomorrow
@@ -693,7 +693,7 @@ export default function QotdPage() {
                       fontSize: "0.9rem",
                       fontWeight: 700,
                       background: !isMCQ ? "var(--yellow)" : undefined,
-                      color: !isMCQ ? "var(--navy-deep)" : undefined,
+                      color: !isMCQ ? "var(--on-emerald)" : undefined,
                       textAlign: "center",
                       whiteSpace: "normal",
                       boxSizing: "border-box",
@@ -714,7 +714,7 @@ export default function QotdPage() {
                       fontSize: "0.9rem",
                       fontWeight: 700,
                       background: isMCQ ? "var(--yellow)" : undefined,
-                      color: isMCQ ? "var(--navy-deep)" : undefined,
+                      color: isMCQ ? "var(--on-emerald)" : undefined,
                       textAlign: "center",
                       whiteSpace: "normal",
                       boxSizing: "border-box",
@@ -909,7 +909,7 @@ export default function QotdPage() {
                     flex: "1 1 160px",
                     minHeight: "42px",
                     background: "var(--yellow)",
-                    color: "var(--navy-deep)",
+                    color: "var(--on-emerald)",
                     fontWeight: 800,
                     padding: "0.6rem 1.4rem",
                     borderRadius: "999px",

@@ -13,6 +13,16 @@ export const LITE_KEY = "boardprep.lite";
 export const isLite = (): boolean =>
   typeof document !== "undefined" && document.documentElement.dataset.lite === "1";
 
+/** Remembers the choice, then reloads so every effect restarts cleanly. */
+export function saveLite(on: boolean) {
+  try {
+    localStorage.setItem(LITE_KEY, on ? "1" : "0");
+  } catch {
+    /* the choice just is not remembered */
+  }
+  location.reload();
+}
+
 export const prefersReducedMotion = (): boolean =>
   typeof window !== "undefined" &&
   Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);

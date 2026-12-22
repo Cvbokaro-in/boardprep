@@ -120,7 +120,7 @@ export default function TeacherHomePage() {
 
   const weakTopics = WEAK.filter((w) => inSel(sel, w.classId));
 
-  // Publishing a test is the main job here, so it is the only filled card.
+  // Publishing tests and answering doubts are the main jobs here, so theirs are the filled cards.
   const tools: {
     href: string;
     title: string;
@@ -150,7 +150,7 @@ export default function TeacherHomePage() {
       title: "Student Doubts",
       note: doubts === null ? "Answer what your students are stuck on" : openDoubts.length === 0 ? "No doubts are waiting for an answer" : `${count(openDoubts.length, "open doubt")} waiting for your answer`,
       icon: "doubt",
-      tone: "blue",
+      tone: "highlight",
       doodle: "pencil",
     },
     {
