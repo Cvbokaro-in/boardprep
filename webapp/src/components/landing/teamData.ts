@@ -13,7 +13,7 @@ export type TeamPerson = {
   y?: number;
 };
 
-/** Left to right along the wire. The mentor takes the centre slot. */
+/** Left to right along the wire. The manager takes the centre slot. */
 export const PEOPLE: readonly TeamPerson[] = [
   {
     n: 1,
@@ -40,11 +40,12 @@ export const PEOPLE: readonly TeamPerson[] = [
   {
     n: 3,
     name: "Sourav Sarkar",
-    role: "Project Mentor",
-    label: "Mentor",
+    role: "Project Manager",
+    label: "Manager",
     mentor: true,
-    tags: ["Mentor", "Guidance", "Review"],
+    tags: ["Manager", "Guidance", "Review"],
     bio: "Guides the BoardPrep team with technical direction, thorough reviews, and steady mentorship to keep the platform focused, polished, and student-ready.",
+    photo: "/team/sourav-portrait.webp",
     x: 50,
     y: 48,
   },

@@ -80,7 +80,7 @@ export default function TeamMap() {
             <h1 id="team-h">Meet the people <span>behind the work.</span></h1>
           </div>
           <div className="ly-head-side">
-            <p>Different minds, shared curiosity. <span className="ly-nowrap">A student-led</span> team with a mentor.</p>
+            <p>Different minds, shared curiosity. <span className="ly-nowrap">A student-led</span> team with a manager.</p>
             <span className="ly-count">06 PEOPLE · ONE TEAM</span>
           </div>
         </div>
