@@ -1,3 +1,4 @@
+import { isTestEmail } from "@/config/testLogin";
 import { authIsLive, getSession } from "./auth";
 import { getCached, invalidateClientCache, swrFetch } from "./clientCache";
 import { getAuthSession, renewAccessToken } from "./authSession";
@@ -10,6 +11,7 @@ export async function getAccessToken(): Promise<string | null> {
   if (session?.userId === "admin" || session?.userId === "admin-key") {
     return "admin";
   }
+  if (session && isTestEmail(session.userId)) return session.userId;
   if (authIsLive) {
     const live = await getAuthSession();
     if (live) return live.accessToken;
