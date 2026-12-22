@@ -64,6 +64,7 @@ export type SwrOptions<T> = {
 const memoryCache = new Map<string, ClientCacheEntry>();
 const inFlightRequests = new Map<string, Promise<any>>();
 const lastRevalidateAttempt = new Map<string, number>();
+const cancelledRequests = new WeakSet<Promise<any>>();
 
 /*
  * Private data and short-lived credentials stay in memory only. This cache used to write
@@ -235,6 +236,11 @@ export function invalidateClientCache(...prefixesOrKeys: string[]) {
       lastRevalidateAttempt.delete(k);
     }
   }
+  for (const k of inFlightRequests.keys()) {
+    if (prefixes.some((p) => k === p || k.startsWith(p))) {
+      inFlightRequests.delete(k);
+    }
+  }
   if (isBrowser()) {
     try {
       const toRemove: string[] = [];
@@ -257,6 +263,7 @@ export function invalidateClientCache(...prefixesOrKeys: string[]) {
  */
 export function clearClientCache() {
   memoryCache.clear();
+  for (const request of inFlightRequests.values()) cancelledRequests.add(request);
   inFlightRequests.clear();
   lastRevalidateAttempt.clear();
   if (!isBrowser()) return;
@@ -297,10 +304,15 @@ async function revalidateKey<T>(
 
   lastRevalidateAttempt.set(cacheKey, Date.now());
 
-  const promise = (async () => {
+  const promise = Promise.resolve().then(async () => {
     try {
       const prevEntry = getCachedEntryRaw<T>(cacheKey, Date.now());
       const fresh = await fetcher();
+      if (cancelledRequests.has(promise)) return fresh;
+      if (inFlightRequests.get(cacheKey) !== promise) {
+        const replacement = inFlightRequests.get(cacheKey) as Promise<T> | undefined;
+        return replacement ?? revalidateKey(key, fetcher, options);
+      }
       const changed = !prevEntry || hasDataChanged(prevEntry.data, fresh);
       setCachedRaw(
         cacheKey,
@@ -318,9 +330,11 @@ async function revalidateKey<T>(
       }
       return fresh;
     } finally {
-      inFlightRequests.delete(cacheKey);
+      if (inFlightRequests.get(cacheKey) === promise) {
+        inFlightRequests.delete(cacheKey);
+      }
     }
-  })();
+  });
 
   inFlightRequests.set(cacheKey, promise);
   return promise;
