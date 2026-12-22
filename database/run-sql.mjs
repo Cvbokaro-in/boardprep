@@ -106,6 +106,7 @@ async function connectWithPoolerFallback(rawUrl, label) {
       err &&
       (err.code === 'ENOTFOUND' ||
         err.code === 'EAI_AGAIN' ||
+        err.code === 'ECONNABORTED' ||
         err.code === 'ENETUNREACH' ||
         err.code === 'EHOSTUNREACH' ||
         err.code === 'ETIMEDOUT' ||
@@ -118,7 +119,7 @@ async function connectWithPoolerFallback(rawUrl, label) {
 
     const { protocol, user, encodedPass, projectRef, dbPath } = parsed;
     console.log(
-      `[${label}] Direct host db.${projectRef}.supabase.co has no IPv4 record on this network. Auto-discovering IPv4 Session Pooler...`
+      `[${label}] Could not connect to db.${projectRef}.supabase.co. Auto-discovering IPv4 Session Pooler...`
     );
 
     const candidates = [];
@@ -174,7 +175,7 @@ async function connectWithPoolerFallback(rawUrl, label) {
     }
 
     throw new Error(
-      `Could not reach db.${projectRef}.supabase.co (IPv6-only) or find an active Session Pooler.`
+      `Could not reach db.${projectRef}.supabase.co or find an active Session Pooler.`
     );
   }
 }
