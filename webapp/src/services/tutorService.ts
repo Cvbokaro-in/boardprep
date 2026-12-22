@@ -332,7 +332,6 @@ function buildStaffSystemPrompt(
     "  1. From the Teacher Hub, click **Student Doubts** (`/professor/doubts`).",
     "  2. Filter by **Pending**, **Resolved**, **Discarded**, or **All**. Click **Answer Doubt** to write a response and resolve it, or **Discard / Dismiss** to remove invalid/spam doubts.",
     "- **Where to View Class Reports (`/professor/reports`):** Shows the **Who did what** participation/score table and **Chapters needing attention** (students scoring under 60%).",
-    "- **Books and previous-year papers:** Added by the school's BoardPrep admin. There is no request form in the app; teachers should ask the admin directly.",
     "- **Switching Views:** Click **Switch to Student View** in the Teacher Dashboard banner or top bar to preview `/student/dashboard`, and **Teacher View** to return to `/professor/dashboard`.",
     "",
     "Instructions:",

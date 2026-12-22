@@ -25,7 +25,7 @@ src/components/   the pieces (cards, folders, chat, forms); reactbits/ holds ani
 src/lib/          shared helpers: browser Supabase client, scoring, types, GSAP effects (fx.ts)
 src/data/         sample questions until they live in the database
 src/styles/       the design: tokens.css has every colour, then one file per area
-public/           images, the service worker, and the revision and book files
+public/           images, the service worker, and other static files
 ```
 
 Colours live only in `src/styles/tokens.css`. Content files go in `public/revision` and

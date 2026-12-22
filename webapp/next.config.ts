@@ -87,7 +87,16 @@ const connectSources = [
   "wss://*.supabase.co",
   ...(process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith("/") ? ["wss:"] : []),
   ...(supabaseOrigin ? [supabaseOrigin, supabaseOrigin.replace(/^https:/, "wss:")] : []),
-  ...(isDev ? ["ws:", "http://localhost:*"] : []),
+  ...(isDev
+    ? [
+        "ws:",
+        "http://localhost:*",
+        "http://127.0.0.1:54321",
+        "ws://127.0.0.1:54321",
+        "http://localhost:54321",
+        "ws://localhost:54321",
+      ]
+    : []),
 ];
 
 const contentSecurityPolicy = [

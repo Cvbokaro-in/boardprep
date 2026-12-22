@@ -61,12 +61,9 @@ test("submitting retries once when the sign-in token has expired", async () => {
   assert.equal(calls, 2);
 });
 
-test("a built-in practice test can still be marked offline, with its real answers", async () => {
+test("there are no built-in practice tests without database content", () => {
   serverSays("offline");
-  const q = questions.find((x) => x.id === mocks.getInitialMockById("mock-maths-1")!.questionIds[0])!;
-  const right = q.type === "mcq" ? String(q.correctOptionIndex) : q.sampleAnswer!;
-  const attempt = await mocks.submitMockTest("mock-maths-1", { [q.id]: right });
-  assert.equal(attempt.result.earned, q.marks);
+  assert.equal(mocks.getInitialMockById("mock-maths-1"), null);
 });
 
 test("a mock test that was not saved is not reported as published, or kept as if it were", async () => {

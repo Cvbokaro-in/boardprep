@@ -29,5 +29,6 @@ await runSqlFiles({
     'suspension.sql',
     'study_time.sql',
     'login_audit.sql',
+    'realtime_publication.sql',
   ],
 });

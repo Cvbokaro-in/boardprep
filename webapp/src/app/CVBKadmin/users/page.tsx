@@ -1110,7 +1110,7 @@ export default function AdminUsersPage() {
                     id="add-name"
                     type="text"
                     className="tch-input"
-                    placeholder="e.g. Diya Sharma"
+                    placeholder="Full name"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
@@ -1233,10 +1233,10 @@ export default function AdminUsersPage() {
                     className="tch-input"
                     placeholder={
                       newRole === "teacher"
-                        ? "e.g. TCH-MATH-01 (leave blank to auto-generate)"
+                        ? "Employee ID (leave blank to auto-generate)"
                         : newRole === "admin"
-                        ? "e.g. ADM-002 (leave blank to auto-generate)"
-                        : `e.g. CBSE${newClassLevel}-001 (leave blank to auto-generate)`
+                        ? "Administrator ID (leave blank to auto-generate)"
+                        : "Registration number (leave blank to auto-generate)"
                     }
                     value={newRegNo}
                     onChange={(e) => setNewRegNo(e.target.value)}
@@ -1276,17 +1276,11 @@ export default function AdminUsersPage() {
                     type="button"
                     className="btn btn-ghost small"
                     onClick={() => {
-                      setBulkText(
-                        `Full Name, Email, Role, Class, Section/Subject, Reg No\n` +
-                        `Aarav Roy, aarav.roy@dps.edu.in, student, 10, A, CBSE10-101\n` +
-                        `Meera Sen, meera.sen@dps.edu.in, student, 12, B, CBSE12-045\n` +
-                        `Vivek Joshi, vivek.joshi@dps.edu.in, teacher, 10, Science, TCH-SCI-04\n` +
-                        `Pooja Nair, pooja.nair@dps.edu.in, student, 10, C, CBSE10-102`
-                      );
+                      setBulkText("Full Name, Email, Role, Class, Section/Subject, Reg No");
                     }}
                     style={{ fontSize: "0.8rem", textDecoration: "underline" }}
                   >
-                    Load Sample Roster
+                    Load CSV header
                   </button>
                 </div>
 
@@ -1294,7 +1288,7 @@ export default function AdminUsersPage() {
                   id="bulk-csv"
                   className="tch-input"
                   rows={6}
-                  placeholder={`Full Name, Email, Role, Class, Section/Subject, Reg No\nAarav Roy, aarav.roy@dps.edu.in, student, 10, A, CBSE10-101`}
+                  placeholder="Full Name, Email, Role, Class, Section/Subject, Reg No"
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   style={{

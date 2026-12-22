@@ -9,7 +9,6 @@ import {
   recordAdminFailure,
   signAdminToken,
 } from "@/config/adminKey";
-import { isDevShortcutAllowed } from "@/config/supabaseAdmin";
 import { verifyHuman } from "@/config/humanCheck";
 import { clientIp, clientIpAddress } from "@/lib/clientIp";
 import { writeLoginAudit, type LoginAuditMethod } from "@/lib/loginAudit";
@@ -52,49 +51,10 @@ export const POST = guard("adminLogin", async (req: Request) => {
   }
   const body = (await req.json().catch(() => ({}))) as {
     key?: unknown;
-    demo?: unknown;
-    demoRole?: unknown;
     proof?: unknown;
   };
   const human = await verifyHuman(body.proof);
   if (!human.ok) return NextResponse.json({ error: human.error }, { status: human.status, headers: noStore });
-
-  // The 009 / 003 demo admin login is decided at run time by the server, never by a value baked
-  // into the build. A deployment without BOARDPREP_DEMO_LOGIN gets a clean refusal.
-  if (body.demo === true) {
-    if (!isDevShortcutAllowed()) {
-      return NextResponse.json(
-        { error: "Demo sign-in is disabled on this server." },
-        { status: 403, headers: noStore }
-      );
-    }
-    const { token, maxAgeSeconds } = signAdminToken();
-    const res = NextResponse.json({ ok: true, demo: true }, { headers: noStore });
-    res.cookies.set(ADMIN_COOKIE, token, {
-      httpOnly: true,
-      sameSite: "strict",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: maxAgeSeconds,
-    });
-    await auditAdminLogin(ipAddress, "demo_admin");
-    return res;
-  }
-
-  // The 001 / 002 demo student and teacher logins work the same way: the server is the one
-  // that decides, at run time, whether this shortcut exists at all. No cookie is set here —
-  // the browser just gets a yes/no, and (if yes) signs itself into a local, fake test account
-  // that sends a fixed "student" / "teacher" bearer token the backend already treats as a dev
-  // shortcut. A deployment without BOARDPREP_DEMO_LOGIN rejects both codes outright.
-  if (body.demoRole === "student" || body.demoRole === "teacher") {
-    if (!isDevShortcutAllowed()) {
-      return NextResponse.json(
-        { error: "Demo sign-in is disabled on this server." },
-        { status: 403, headers: noStore }
-      );
-    }
-    return NextResponse.json({ ok: true, demoRole: body.demoRole }, { headers: noStore });
-  }
 
   if (!adminKeyConfigured()) {
     return NextResponse.json({ error: "The admin key is not set up on this server." }, { status: 503, headers: noStore });
