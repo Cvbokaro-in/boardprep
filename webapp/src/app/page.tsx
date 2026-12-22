@@ -273,7 +273,7 @@ export default function HomePage() {
         <div className="arc-wrap">
           <div className="arc-school-card" data-arc>
             <Shot title="Chinmaya Vidyalaya crest" className="is-crest">
-              <Image src="/chinmaya-logo.webp" data-full="/chinmaya-logo.webp" width={280} height={480} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
+              <Image src="/chinmaya-crest.webp" data-full="/chinmaya-crest.webp" width={560} height={960} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
             </Shot>
             <div>
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
