@@ -1,3 +1,4 @@
+import { announceXp } from "@/lib/xp";
 import { getAccessToken, SAVE_UNCONFIRMED } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, setCached, swrFetch } from "@/lib/clientCache";
 import { chapterName, subjectById, subjects } from "@/data/contentMeta";
@@ -448,6 +449,7 @@ async function getRevisionPdfSignedUrlUncached(options: OpenRevisionPdfOptions):
 
     if (res.ok) {
       const data = await res.json();
+      announceXp(data?.xp);
       if (data?.source === "supabase-signed" || data?.source === "direct") {
         return data.signedUrl || data.url;
       }

@@ -1,3 +1,4 @@
+import { announceXp } from "@/lib/xp";
 import { clearCachedAccessToken, getAccessToken, SAVE_UNCONFIRMED } from "./apiAuth";
 import { getCached, invalidateClientCache, setCached, swrFetch } from "./clientCache";
 import { chapterName, subjectById, subjects, testMarks, tests as sampleTests } from "@/data/contentMeta";
@@ -418,11 +419,13 @@ const PUBLISHED_TEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
  */
 export async function submitMockTest(
   testId: string,
-  answers: Record<string, string>
+  answers: Record<string, string>,
+  timeSpentSeconds?: number
 ): Promise<Attempt> {
   const localCustom = getLocalCustomMockById(testId);
   const body = JSON.stringify({
     answers,
+    timeSpentSeconds,
     customTest: localCustom
       ? { test: localCustom.test, questions: localCustom.fullQuestions }
       : undefined,
@@ -451,10 +454,11 @@ export async function submitMockTest(
       clearCachedAccessToken();
       res = await send();
     }
-    const json = (await res.json().catch(() => ({}))) as { attempt?: Attempt; error?: string };
+    const json = (await res.json().catch(() => ({}))) as { attempt?: Attempt; xp?: number; error?: string };
     if (res.ok && json.attempt) {
       setCached(`results:id:${json.attempt.id}`, json.attempt);
       invalidateClientCache("results:list");
+      announceXp(json.xp);
       return json.attempt;
     }
     problem = (res.status < 500 && json.error) || "The server could not mark your test.";

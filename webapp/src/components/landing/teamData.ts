@@ -111,7 +111,7 @@ export function WIRE_POINTS(sag: (t: number) => number) {
 }
 
 export const RESTING_TILTS = [-3.5, 2.5, -1.2, 2.8, -2.4, 3.2] as const;
-export const SCALES = PEOPLE.map((p) => (p.mentor ? 1.08 : 1));
+export const SCALES = PEOPLE.map(() => 1); // every badge the same size
 
 /* Space before each badge. Pairs whose tilts swing them together at the bottom get more, pairs that lean apart get less. */
 const GAPS = [0, 0.23, 0.08, 0.19, 0.08, 0.22];

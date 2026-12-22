@@ -29,5 +29,7 @@ await runSqlFiles({
     'suspension.sql',
     'study_time.sql',
     'login_audit.sql',
+    'xp_log.sql',
+    'study_time_by_area.sql',
   ],
 });
