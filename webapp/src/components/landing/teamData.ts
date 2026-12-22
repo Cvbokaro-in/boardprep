@@ -66,7 +66,7 @@ export const PEOPLE: readonly TeamPerson[] = [
     label: "UI/UX Feedback",
     tags: ["UI/UX", "Feedback", "Usability"],
     bio: "Reviews BoardPrep's layouts, user flows, and visual polish, providing actionable UI/UX feedback so every screen feels intuitive for students.",
-    photo: "/team/pragyan-portrait.webp",
+    photo: "/team/pragyan-portrait-2.webp",
     x: 76,
     y: 12,
   },
