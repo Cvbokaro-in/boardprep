@@ -1242,21 +1242,6 @@ html {
 :root[data-theme="light"] .tinted.a-sand { background: #f1d9c9; }
 :root[data-theme="light"] .tinted.a-emerald { background: #ebcdb9; }
 :root[data-theme="light"] .tinted.a-copper { background: #e4bfa7; }
-:root[data-theme="light"] .card.a-highlight,
-:root[data-theme="light"] .tinted.a-highlight,
-:root[data-theme="light"] .offer.tinted.a-highlight {
-  --ink: #fff4e6; --ink-soft: #fff4e6; --ink-muted: #f0dccf; --coffee: #fff4e6;
-  background: #98604a;
-  border: 2px solid #3f2205;
-  box-shadow: 0 5px 0 #3f2205;
-  color: #fff4e6;
-}
-:root[data-theme="light"] .offer.tinted.a-highlight .offer-ico,
-:root[data-theme="light"] .offer.tinted.a-highlight .tch-offer-ico {
-  background: #fff4e6; color: #3f2205; border-color: transparent; box-shadow: none;
-}
-:root[data-theme="light"] .offer.tinted.a-highlight .doodle { color: #fff4e6; opacity: 0.22; }
-:root[data-theme="light"] .offer.tinted.a-highlight .chev { color: #fff4e6; }
 :root[data-theme="light"] .ribbon {
   --cream: #fff4e6;
   background: #3f2205;
