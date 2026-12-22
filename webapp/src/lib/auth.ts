@@ -529,7 +529,9 @@ async function verifyLive(code: string, getProof: GetProof): Promise<Result> {
     /* nothing to clear */
   }
   await Promise.all([keepSession(data.session), rememberDevice(data.session.access_token)]);
-  return saveSession(session);
+  const saved = saveSession(session);
+  if (saved.ok) await recordLoginAudit(data.session.access_token);
+  return saved;
 }
 
 /*
@@ -542,6 +544,26 @@ async function rememberDevice(accessToken: string | undefined) {
     await fetch("/api/auth/remember", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } });
   } catch {
     /* offline: the next sign-in check will simply ask for the code again after 3 days */
+  }
+}
+
+async function recordLoginAudit(accessToken: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch("/api/auth/login-audit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      console.error("Could not record successful sign-in:", body.error ?? response.statusText);
+    }
+  } catch (error) {
+    console.error("Could not record successful sign-in:", error);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -568,11 +590,12 @@ async function loadSession(
   email: string
 ): Promise<AppSession | null> {
   const sb = supabase();
-  let { data, error } = await sb
+  const { data: initialData, error } = await sb
     .from("profiles")
     .select("full_name, role, class_level, reg_no, section, subject")
     .eq("id", userId)
     .maybeSingle();
+  let data = initialData;
 
   if (error) {
     const fallback = await sb

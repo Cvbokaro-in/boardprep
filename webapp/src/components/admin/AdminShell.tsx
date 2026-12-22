@@ -62,6 +62,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     byClass: true,
   },
   {
+    href: "/CVBKadmin/login-log",
+    label: "Login Log",
+    shortLabel: "Login Log",
+    intro: "Review successful sign-ins, account emails, IP addresses and timestamps.",
+    icon: "results",
+  },
+  {
     href: "/CVBKadmin/curriculum",
     label: "Curriculum",
     shortLabel: "Curriculum",

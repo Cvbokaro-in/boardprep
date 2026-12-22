@@ -27,13 +27,21 @@ function bucket(ip: string) {
  * A visitor can send any X-Forwarded-For they like; each proxy on the way ADDS the address it saw to the right. So the entry to
  * trust is the right-most public one, never the left-most. Vercel and Railway set X-Real-IP themselves, so there it is used first.
  */
-export function clientIp(headers: Headers): string {
+function resolveClientIp(headers: Headers): string {
   if (process.env.VERCEL || process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID) {
     const real = clean(headers.get("x-real-ip"));
-    if (real) return bucket(real);
+    if (real) return real;
   }
   const chain = (headers.get("x-forwarded-for") ?? "").split(",").map(clean).filter(Boolean);
-  for (let i = chain.length - 1; i >= 0; i--) if (!isPrivate(chain[i])) return bucket(chain[i]);
+  for (let i = chain.length - 1; i >= 0; i--) if (!isPrivate(chain[i])) return chain[i];
   const last = chain[chain.length - 1];
-  return last ? bucket(last) : "unknown";
+  return last || "unknown";
+}
+
+/** Full visitor address for security audit records; rate limiting should use clientIp(). */
+export const clientIpAddress = resolveClientIp;
+
+/** IPv6 visitors are bucketed by /64 so address rotation cannot bypass rate limits. */
+export function clientIp(headers: Headers): string {
+  return bucket(resolveClientIp(headers));
 }

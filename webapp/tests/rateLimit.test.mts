@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
-import { clientIp } from "../src/lib/clientIp.ts";
+import { clientIp, clientIpAddress } from "../src/lib/clientIp.ts";
 import { clearMemoryLimits, hashKey, memoryLimit } from "../src/lib/rateLimit.ts";
 
 const T0 = 600_000 * 1000; // the start of a 10 minute window
@@ -28,6 +28,7 @@ test("the window slides instead of resetting at once", () => {
 });
 
 const ip = (h: Record<string, string>) => clientIp(new Headers(h));
+const address = (h: Record<string, string>) => clientIpAddress(new Headers(h));
 
 test("a spoofed X-Forwarded-For prefix is ignored", () => {
   assert.equal(ip({ "x-forwarded-for": "1.1.1.1, 203.0.113.9" }), "203.0.113.9");
@@ -49,6 +50,10 @@ test("IPv6 visitors are counted per /64", () => {
   const a = ip({ "x-forwarded-for": "2001:db8:1:2:aaaa::1" });
   assert.equal(a, ip({ "x-forwarded-for": "2001:0db8:0001:0002:ffff:1:2:3" }));
   assert.notEqual(a, ip({ "x-forwarded-for": "2001:db8:1:3::1" }));
+});
+
+test("login audit addresses retain the full IPv6 client address", () => {
+  assert.equal(address({ "x-forwarded-for": "2001:db8:1:2:aaaa::1" }), "2001:db8:1:2:aaaa::1");
 });
 
 test("hashKey hides the value", () => {
