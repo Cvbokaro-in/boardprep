@@ -341,6 +341,7 @@ export default function SheetShelf({
           className="card tinted a-sand rev-sheet"
           aria-label={`Class ${currentSheet.classLevel} ${currentSheet.chapterName} revision sheet PDF`}
         >
+          <span hidden data-activity={`Revision: ${currentSheet.chapterName} (Class ${currentSheet.classLevel})`} />
           <header className="rev-head" style={{ borderBottom: "none", paddingBottom: "0.25rem" }}>
             <div style={{ flex: "1 1 320px" }}>
               <div className="rev-badges">

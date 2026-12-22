@@ -239,3 +239,27 @@ test("bearer token parsing", () => {
   assert.equal(bearerToken("Basic abc"), null);
   assert.equal(bearerToken(undefined), null);
 });
+
+test("tutor tags become flags, and visits split after 30 minutes away", async () => {
+  const { parseTutorTag } = await import("../src/services/tutorService.ts");
+  const { visitStartFor } = await import("../src/services/activityService.ts");
+  const { toVisits } = await import("../src/functions/adminActivity.ts");
+
+  assert.equal(parseTutorTag("[[STUDY]]\nA").flag, undefined);
+  assert.equal(parseTutorTag("[[OFF_STUDY]]\nA").flag, "off_study");
+  assert.equal(parseTutorTag("[[OTHER_LANGUAGE]]\nA").flag, "other_language");
+  assert.equal(parseTutorTag("[[UNSAFE]]\nA").flag, "unsafe");
+
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const last = { visit_start: "2026-01-01T10:00:00.000Z", updated_at: "2026-01-01T11:50:00Z" };
+  assert.equal(visitStartFor(last, 30, now), last.visit_start);
+  assert.equal(visitStartFor({ ...last, updated_at: "2026-01-01T11:00:00Z" }, 30, now), "2026-01-01T11:59:30.000Z");
+  assert.equal(visitStartFor(null, 30, now), "2026-01-01T11:59:30.000Z");
+
+  const visits = toVisits([
+    { visit_start: "2026-01-01T10:00:00Z", screen: "Dashboard", seconds: 30 },
+    { visit_start: "2026-01-01T12:00:00Z", screen: "Books", seconds: 10 },
+    { visit_start: "2026-01-01T10:00:00Z", screen: "PYQ: Maths", seconds: 900 },
+  ]);
+  assert.deepEqual(visits.map((v) => v.seconds), [10, 930]);
+});

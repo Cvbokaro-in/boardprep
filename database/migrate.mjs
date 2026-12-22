@@ -28,5 +28,6 @@ await runSqlFiles({
     'study_activity.sql',
     'suspension.sql',
     'study_time.sql',
+    'activity_and_flags.sql',
   ],
 });

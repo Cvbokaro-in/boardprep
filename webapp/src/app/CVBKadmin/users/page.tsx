@@ -11,6 +11,7 @@ import Icon from "@/components/Icon";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import RowMenu from "@/components/admin/RowMenu";
+import ActivityDialog from "@/components/admin/ActivityDialog";
 import StatValue from "@/components/StatValue";
 
 /* Opened rarely, so its code is fetched the first time it is needed. */
@@ -92,6 +93,7 @@ export default function AdminUsersPage() {
   const [busyId, setBusyId] = useState<string>("");
   // The account being suspended or restored: the admin must write the reason before it is suspended.
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
+  const [activityUser, setActivityUser] = useState<AdminUser | null>(null);
   const [suspendError, setSuspendError] = useState("");
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -1016,6 +1018,7 @@ export default function AdminUsersPage() {
                               label={`More actions for ${u.full_name || u.email}`}
                               disabled={isBusy}
                               items={[
+                                ...(u.role === "student" ? [{ label: "View activity", onSelect: () => setActivityUser(u) }] : []),
                                 { label: "Edit details", onSelect: () => beginEditingUser(u) },
                                 { label: "Reset progress", onSelect: () => setConfirmModal({ action: "reset_progress", user: u }) },
                                 { label: "Delete user", danger: true, onSelect: () => setConfirmModal({ action: "delete_user", user: u }) },
@@ -1032,6 +1035,10 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </section>
+
+      {activityUser && (
+        <ActivityDialog studentId={activityUser.id} name={activityUser.full_name || activityUser.email} onClose={() => setActivityUser(null)} />
+      )}
 
       {/* Add User Modal (Single & Bulk) */}
       {showAddModal && (
