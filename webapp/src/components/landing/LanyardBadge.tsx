@@ -225,7 +225,7 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                           <div className="ly-meta">
                             <span>Profile · BoardPrep</span>
                             {person.mentor ? (
-                              <span className="ly-meta-mentor"><i />Mentor</span>
+                              <span className="ly-meta-mentor"><i />Manager</span>
                             ) : (
                               <span>#{num}</span>
                             )}
@@ -244,7 +244,7 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                         <div className="ly-face ly-back">
                           <span className="ly-foil"><motion.i style={{ x: foilBackX, y: foilY }} /></span>
                           <div className="ly-meta">
-                            <span>{person.mentor ? "Profile / Mentor" : `Profile / ${num}`}</span>
+                            <span>{person.mentor ? "Profile / Manager" : `Profile / ${num}`}</span>
                             <svg viewBox="0 0 16 16"><path d="M6 3L3 6l3 3M3 6h6.500a3.500 3.500 0 0 1 0 7H7" /></svg>
                           </div>
                           <div className="ly-back-head">

@@ -279,7 +279,7 @@ export default function HomePage() {
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
               <p>
                 Class 10 and Class 12 students and teachers sign in with their school email and registration number or Employee ID.
-                It was built by CVians, for CVians, with a mentor, in a steel town.
+                It was built by CVians, for CVians, with a manager, in a steel town.
               </p>
             </div>
           </div>
