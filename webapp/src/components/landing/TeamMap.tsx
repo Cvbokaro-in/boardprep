@@ -1,126 +1,107 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type Ref } from "react";
+import { MotionConfig } from "motion/react";
+import { useLite } from "@/lib/lite";
+import LanyardBadge from "@/components/landing/LanyardBadge";
+import TeamGroupPhoto from "@/components/landing/TeamGroupPhoto";
+import { LanyardPhysics } from "@/components/landing/lanyardPhysics";
+import { ONE_ROW, PEOPLE, TOTALS, TWO_ROWS, WIRE_PATH, WIRE_TAILS } from "@/components/landing/teamData";
 
-/*
- * The team section: one group photo with a small label pill beside each person's head, and a row of cards under it
- * (number, icon, name, role). Pill positions are percentages of the photo (x from the left, y from the top).
- * To place them on a real photo, open the team page (/team) with ?place=1 and click beside each head: the numbers appear
- * at the bottom. ?demo=1 shows the layout on public/team/example-team.jpg.
- */
-type Icon = "code" | "db" | "server" | "shield" | "star";
-type Person = {
-  n: number; name: string; role: string; label: string; icon: Icon; x: number; y: number;
-  bio?: string; // add each person's bio here
-};
-
-// Mentor in front, two students behind on each side. x, y = where the pill sits on the photo.
-const PEOPLE: Person[] = [
-  { n: 1, name: "Bhargow Kumar", role: "Frontend developer", label: "Frontend", icon: "code", x: 26, y: 12 },
-  { n: 2, name: "Vaidik Dev Sen", role: "Database manager", label: "Database", icon: "db", x: 40, y: 20 },
-  { n: 3, name: "Aditya Kumar", role: "Backend developer", label: "Backend", icon: "server", x: 62, y: 20 },
-  { n: 4, name: "Pragyan Prakhar", role: "Bug and security tester", label: "Testing & security", icon: "shield", x: 76, y: 12 },
-  { n: 5, name: "Sourav Sarkar", role: "Mentor", label: "Mentor", icon: "star", x: 50, y: 48 },
-];
-
-// The example photo has four people and no mentor, so its pills are placed on its own heads.
-const DEMO: Person[] = [
-  { ...PEOPLE[0], x: 27.5, y: 6.7 },
-  { ...PEOPLE[1], x: 42.4, y: 22.7 },
-  { ...PEOPLE[2], x: 59.8, y: 10.7 },
-  { ...PEOPLE[3], x: 77, y: 19.6 },
-];
-
-function Glyph({ name }: { name: Icon }) {
-  const p = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+/* The wire. Its viewBox is stretched sideways only: the box is always 96px tall, so 1 unit down is 1px on screen. */
+function Wire({ className, cord }: { className: string; cord: Ref<SVGPathElement> }) {
   return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-      {name === "code" && <path {...p} d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" />}
-      {name === "db" && (
-        <g {...p}>
-          <ellipse cx="12" cy="6" rx="7" ry="3" />
-          <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.300 7-3V6M5 12c0 1.700 3.100 3 7 3s7-1.300 7-3" />
-        </g>
-      )}
-      {name === "server" && (
-        <g {...p}>
-          <rect x="3" y="4" width="18" height="7" rx="2" />
-          <rect x="3" y="13" width="18" height="7" rx="2" />
-          <path d="M7 7.500h.01M7 16.500h.01" />
-        </g>
-      )}
-      {name === "shield" && <path {...p} d="M12 3l8 3v6c0 4.500-3.300 7.800-8 9-4.700-1.200-8-4.500-8-9V6z" />}
-      {name === "star" && <path {...p} d="M12 3l2.700 5.600 6.100.8-4.500 4.200 1.100 6.100L12 16.800 6.600 19.700l1.100-6.100L3.200 9.400l6.100-.8z" />}
+    <svg className={`ly-wire ${className}`} viewBox="0 0 1280 96" preserveAspectRatio="none" aria-hidden="true">
+      <path className="ly-wire-cord" d={WIRE_TAILS} vectorEffect="non-scaling-stroke" />
+      <path ref={cord} className="ly-wire-cord" d={WIRE_PATH} vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
 
+const rackStyle = {
+  "--total": TOTALS.all,
+  "--row-total": TOTALS.row,
+} as CSSProperties;
+
+/*
+ * The hanging gallery. The six badges are in the page once; team.css decides whether they share one wire
+ * (desktop, and the phone's swipe track) or hang three and three (tablet).
+ */
 export default function TeamMap() {
-  const [edit, setEdit] = useState(false);
-  const [demo, setDemo] = useState(false);
-  const [picked, setPicked] = useState<{ x: number; y: number } | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const lite = useLite();
+  const [physics] = useState(() => new LanyardPhysics());
+  const wires = useRef<Array<SVGPathElement | null>>([null, null, null]); // the shared one, then the two tablet rows
 
+  /* Tell the physics which badges share a rope, now and whenever the screen changes. */
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search);
-    setEdit(q.has("place"));
-    setDemo(q.has("demo"));
-  }, []);
+    const tablet = window.matchMedia("(min-width: 768px) and (max-width: 1279.98px)");
+    const arrange = () => {
+      const rows = tablet.matches ? TWO_ROWS : ONE_ROW;
+      physics.layout(rows.map((row, i) => ({ ...row, wire: wires.current[tablet.matches ? i + 1 : 0] })));
+    };
+    arrange();
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width) return; // phones resize when the address bar slides away
+      width = window.innerWidth;
+      arrange();
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      physics.rest();
+    };
+  }, [physics]);
 
-  const onPhoto = demo ? DEMO : PEOPLE;
+  const row = (from: number, total: number, wire: number) => (
+    <ul className="ly-row" style={{ "--this-total": total } as CSSProperties}>
+      <li className="ly-row-wire" role="presentation"><Wire className="is-row" cord={(el) => { wires.current[wire] = el; }} /></li>
+      {PEOPLE.slice(from, from + 3).map((p, i) => (
+        <LanyardBadge
+          key={p.n}
+          person={p}
+          index={from + i}
+          highlighted={activeId === p.n}
+          physics={physics}
+        />
+      ))}
+    </ul>
+  );
 
   return (
-    <div className="tm">
-      <div
-        className="tm-frame"
-        onClick={(e) => {
-          if (!edit) return;
-          const r = e.currentTarget.getBoundingClientRect();
-          setPicked({
-            x: Math.round(((e.clientX - r.left) / r.width) * 1000) / 10,
-            y: Math.round(((e.clientY - r.top) / r.height) * 1000) / 10,
-          });
-        }}
-      >
-        {/* stand-in figures, covered by the real photo once public/team/team.jpg exists */}
-        <div className="tm-art" aria-hidden="true" hidden={demo}>
-          {PEOPLE.map((p) => (
-            <span key={p.n} className={`tm-fig${p.n === 5 ? " front" : ""}`} style={{ left: `${p.x + (p.n === 1 ? 4 : p.n === 4 ? -4 : 0)}%`, top: `${p.y + 12}%` }}>
-              <i />
-              <b />
-            </span>
-          ))}
-          <span className="tm-art-note">Add the team photo as public/team/team.jpg</span>
-        </div>
-        <div
-          className="tm-photo"
-          style={{ backgroundImage: demo ? "url(/team/example-team.jpg)" : "url(/team/team.jpg)" }}
-          role="img"
-          aria-label="The BoardPrep team: the mentor in front, four students behind"
-        />
-        {onPhoto.map((p) => (
-          <span key={p.n} className="tm-pill" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
-            <em>{String(p.n).padStart(2, "0")}</em> {p.label}
-          </span>
-        ))}
-        {edit && picked && <div className="tm-readout">x: {picked.x} , y: {picked.y}</div>}
-      </div>
+    <MotionConfig reducedMotion={lite ? "always" : "user"}>
+      <section className="ly-hero" aria-labelledby="team-h">
+        <div className="ly-hero-bg" aria-hidden="true" />
 
-      <ol className="tm-cards">
-        {(demo ? DEMO : PEOPLE).map((p) => (
-          <li key={p.n} className={p.n === 5 ? "mentor" : undefined}>
-            <div className="tm-cardtop">
-              <em>{String(p.n).padStart(2, "0")}</em>
-              <Glyph name={p.icon} />
-            </div>
-            <b>{p.name}</b>
-            <span>{p.role}</span>
-            <div className="tm-bio">
-              <small>Bio</small>
-              <p className={p.bio ? undefined : "todo"}>{p.bio ?? ""}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
+        <div className="ly-wrap ly-head">
+          <div>
+            <span className="ly-eyebrow">OUR SCHOOL · THE PEOPLE</span>
+            <h1 id="team-h">Meet the people <span>behind the work.</span></h1>
+          </div>
+          <div className="ly-head-side">
+            <p>Different minds, shared curiosity. <span className="ly-nowrap">A student-led</span> team with a manager.</p>
+            <span className="ly-count">06 PEOPLE · ONE TEAM</span>
+          </div>
+        </div>
+
+        <div className="ly-stage">
+          <div className="ly-rack" style={rackStyle}>
+            <Wire className="is-all" cord={(el) => { wires.current[0] = el; }} />
+            {row(0, TOTALS.rowA, 1)}
+            {row(3, TOTALS.rowB, 2)}
+          </div>
+        </div>
+
+        <div className="ly-wrap">
+          <div className="ly-micro">
+            <span>THE PEOPLE MAKE THE WORK.</span>
+            <span><span className="ly-for-mouse">HOVER TO FLIP · GRAB TO SWING</span><span className="ly-for-touch">TAP TO FLIP · HOLD TO SWING</span></span>
+          </div>
+        </div>
+      </section>
+
+      <TeamGroupPhoto activeId={activeId} onActive={setActiveId} />
+    </MotionConfig>
   );
 }

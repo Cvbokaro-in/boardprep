@@ -1,27 +1,61 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
+import {
+  THEME_CHANGE_EVENT,
+  THEME_STORAGE_KEY,
+  applyTheme,
+  getSavedTheme,
+  resolveTheme,
+} from "@/lib/theme";
+
+const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /*
- * Pages seen before signing in (landing, team, sign-in, code entry, terms, privacy) are always light, whatever theme was
- * chosen last, so nothing is hard to read there. Inside the app the saved choice (light or dark) applies again. The
- * switch in the top bar only exists after sign-in, so that is where the choice is made. The first script in the page
- * head does the same thing before the first paint; this keeps it right when moving between pages without a reload.
+ * Keeps document.documentElement.dataset.theme and colorScheme unified across every route
+ * (landing, login, verify-otp, team, and signed-in panels): saved preference first, OS/system
+ * prefers-color-scheme fallback when none is stored.
  */
-export const isPublicPath = (p: string) =>
-  p === "/" || ["/login", "/verify-otp", "/team", "/terms", "/privacy"].some((x) => p === x || p.startsWith(`${x}/`));
-
 export default function ThemeGate() {
   const path = usePathname() ?? "/";
-  useEffect(() => {
-    let dark = false;
-    try {
-      dark = localStorage.getItem("boardprep.theme") === "dark";
-    } catch {
-      /* no saved choice */
-    }
-    document.documentElement.dataset.theme = !isPublicPath(path) && dark ? "dark" : "light";
+
+  useIsomorphicLayoutEffect(() => {
+    applyTheme(resolveTheme());
   }, [path]);
+
+  useEffect(() => {
+    const syncFromSource = () => {
+      applyTheme(resolveTheme());
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === THEME_STORAGE_KEY) {
+        syncFromSource();
+      }
+    };
+
+    const mql = typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-color-scheme: dark)")
+      : null;
+
+    const onSystemChange = () => {
+      // Only track OS theme live when the user has not explicitly saved a preference.
+      if (getSavedTheme() === null) {
+        syncFromSource();
+      }
+    };
+
+    window.addEventListener("storage", onStorage);
+    document.addEventListener(THEME_CHANGE_EVENT, syncFromSource);
+    mql?.addEventListener("change", onSystemChange);
+
+    return () => {
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener(THEME_CHANGE_EVENT, syncFromSource);
+      mql?.removeEventListener("change", onSystemChange);
+    };
+  }, []);
+
   return null;
 }

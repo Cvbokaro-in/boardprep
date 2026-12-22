@@ -18,7 +18,7 @@ export default function AuthShell({
       <form className="auth-card" onSubmit={onSubmit} noValidate style={{ position: "relative", zIndex: 1 }}>
         <div className="auth-head">
           <p className="auth-brand">
-            <Logo onColor />
+            <Logo />
           </p>
           <h1 className="auth-title">{title}</h1>
         </div>

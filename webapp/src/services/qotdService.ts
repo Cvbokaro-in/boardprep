@@ -1,5 +1,7 @@
+import "server-only";
 import { fenceStudentAnswer, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
+import { isRealDay } from "../lib/format";
 import { serverCache } from "../lib/serverCache";
 
 export type QotdRecord = {
@@ -45,9 +47,17 @@ export const isUuid = (val: unknown): val is string => typeof val === "string" &
 
 const isValidGeminiKey = (k: string) => k.length >= 20 && !/^gemini-/i.test(k);
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+/** Today in India. The server's own clock may run on UTC, where it is still yesterday until 5:30 in the morning. */
 export function getTodayDateString(d = new Date()): string {
-  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-  return local.toISOString().split("T")[0];
+  return new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** "B", "b)", "(b)", "C." or "option d" name an option. A normal sentence such as "A convex lens" does not. */
+export function optionLetter(text: string): string | null {
+  const t = text.trim().toLowerCase();
+  return (/^\(?([a-d])\)?[.:)]?$/.exec(t) ?? /^option\s+([a-d])$/.exec(t) ?? /^\(?([a-d])[).:]\s/.exec(t))?.[1] ?? null;
 }
 
 const CANDIDATE_MODELS = [
@@ -119,6 +129,7 @@ export async function listActiveQotd(filter: {
   subject?: string;
 }): Promise<Array<Omit<QotdRecord, "correct_answer" | "explanation"> & { hasExplanation: boolean }>> {
   const date = filter.date || getTodayDateString();
+  if (date > getTodayDateString()) return []; // questions scheduled ahead stay hidden until their day
   const classNum =
     filter.classLevel !== undefined && filter.classLevel !== null && filter.classLevel !== ""
       ? Number(filter.classLevel)
@@ -181,9 +192,18 @@ export async function getQotdById(id: string): Promise<QotdRecord | null> {
   );
 }
 
+/** A question goes live only on its own day, so a day that has passed is refused unless the question is already on it. */
+export function checkScheduledDay(day: string, current?: string): string {
+  if (!isRealDay(day)) throw new HttpError(400, "The scheduled date is not a real date.");
+  if (day < getTodayDateString() && day !== current) {
+    throw new HttpError(400, "The scheduled date has already passed. Choose today or a later day.");
+  }
+  return day;
+}
+
 export async function createQotd(teacherId: string | null, input: QotdInput): Promise<QotdRecord> {
+  const scheduledDate = checkScheduledDay(input.scheduled_date || getTodayDateString());
   const admin = getSupabaseAdmin();
-  const scheduledDate = input.scheduled_date || getTodayDateString();
   const options = Array.isArray(input.options) && input.options.length > 0 ? input.options.map(String) : null;
   const authorTeacherId = await resolveTeacherId(teacherId);
   const classNum = Number(input.class_level) === 12 ? 12 : 10;
@@ -212,8 +232,13 @@ export async function createQotd(teacherId: string | null, input: QotdInput): Pr
 }
 
 export async function updateQotd(id: string, input: Partial<QotdInput>): Promise<QotdRecord> {
-  const admin = getSupabaseAdmin();
   const patch: Record<string, any> = {};
+  if (input.scheduled_date !== undefined) {
+    const day = input.scheduled_date;
+    const isPast = isRealDay(day) && day < getTodayDateString();
+    patch.scheduled_date = checkScheduledDay(day, isPast ? (await getQotdById(id))?.scheduled_date : undefined);
+  }
+  const admin = getSupabaseAdmin();
   if (input.question_text !== undefined) patch.question_text = input.question_text.trim();
   if (input.options !== undefined) {
     patch.options = Array.isArray(input.options) && input.options.length > 0 ? input.options.map(String) : null;
@@ -224,7 +249,6 @@ export async function updateQotd(id: string, input: Partial<QotdInput>): Promise
   if (input.class_level !== undefined) {
     patch.class_level = Number(input.class_level) === 12 ? 12 : 10;
   }
-  if (input.scheduled_date !== undefined) patch.scheduled_date = input.scheduled_date;
   if (input.scheduled_time !== undefined) patch.scheduled_time = input.scheduled_time;
   if (input.is_active !== undefined) patch.is_active = Boolean(input.is_active);
 
@@ -277,22 +301,14 @@ export async function evaluateQotdAnswer(
 
     let isCorrect = actual === expected;
     if (!isCorrect) {
-      const letterMatch = expected.match(/^([a-d])\b/i) || expected.match(/option\s+([a-d])/i);
-      const studentMatch = actual.match(/^([a-d])\b/i) || actual.match(/option\s+([a-d])/i);
-      if (letterMatch && studentMatch && letterMatch[1].toLowerCase() === studentMatch[1].toLowerCase()) {
-        isCorrect = true;
-      }
+      // The answer may be saved as a letter while the student sends the option's text, or the other way round.
+      const at = (value: string) => {
+        const byText = question.options!.findIndex((opt) => opt.trim().toLowerCase() === value);
+        const letter = optionLetter(value);
+        return byText !== -1 ? byText : letter ? letter.charCodeAt(0) - 97 : -1;
+      };
+      isCorrect = at(expected) !== -1 && at(expected) === at(actual);
     }
-    if (!isCorrect) {
-      const idx = question.options.findIndex((opt) => opt.trim().toLowerCase() === actual);
-      if (idx !== -1) {
-        const expectedIdx = question.options.findIndex((opt) => opt.trim().toLowerCase() === expected);
-        if (expectedIdx !== -1 && idx === expectedIdx) {
-          isCorrect = true;
-        }
-      }
-    }
-
     return {
       isCorrect,
       accuracyPercent: isCorrect ? 100 : 0,

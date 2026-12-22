@@ -1,3 +1,4 @@
+import "server-only";
 import { HttpError } from "../config/supabaseAdmin";
 import { createDoubt, deleteDoubt, discardDoubt, listDoubts, resolveDoubt, validateAnswer, validateDoubtInput } from "../services/doubtService";
 import { handleAdminDoubts } from "./adminDoubts";

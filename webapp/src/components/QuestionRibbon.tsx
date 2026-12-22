@@ -1,5 +1,6 @@
 "use client";
 
+import MathText from "@/components/MathText";
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder";
@@ -306,8 +307,10 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
             aria-hidden="true"
             color="var(--cream)"
             trailColor="var(--yellow)"
-            duration={4}
-            thickness={2}
+            duration={3.8}
+            thickness={1.75}
+            trailLength={0.32}
+            glow={0.65}
             radius={999}
             backgroundColor="var(--yellow)"
             textColor="var(--navy-deep)"
@@ -331,7 +334,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
 
       <p className="ribbon-hint">
         {questions.length > 1
-          ? `Tap any subject or Answer to practice all ${questions.length} questions of the day.`
+          ? `Tap any subject or Answer to practise all ${questions.length} questions of the day.`
           : "Tap Answer to open today's question."}
       </p>
 
@@ -405,7 +408,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
 
           {/* Question Text */}
           <p className="pop-q" style={{ whiteSpace: "pre-wrap" }}>
-            {currentQ.question_text}
+            <MathText text={currentQ.question_text ?? ""} />
           </p>
 
           <form onSubmit={handleSubmit} noValidate>
@@ -479,7 +482,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       >
                         {letter}
                       </span>
-                      <span style={{ flex: "1 1 auto", minWidth: 0, wordBreak: "break-word" }}>{opt}</span>
+                      <span style={{ flex: "1 1 auto", minWidth: 0, wordBreak: "break-word" }}><MathText text={opt} /></span>
                       {isCorrectChoice && (
                         <span style={{ fontSize: "0.8rem", fontWeight: 800, color: "#4ade80", flexShrink: 0 }}>✓ Correct</span>
                       )}
@@ -539,7 +542,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       gap: "0.35rem",
                     }}
                   >
-                    {currentSaved.isCorrect ? "✓ Well Done!" : "Keep Practicing"}
+                    {currentSaved.isCorrect ? "✓ Well Done!" : "Keep Practising"}
                   </span>
                   {typeof currentSaved.accuracyPercent === "number" && (
                     <span
@@ -591,7 +594,7 @@ export default function QuestionRibbon({ userId, classLevel }: { userId: string;
                       <span>💡</span> Teacher's Explanation
                     </div>
                     <div style={{ color: "var(--cream)", whiteSpace: "pre-wrap" }}>
-                      {currentSaved.explanation}
+                      <MathText text={currentSaved.explanation} />
                     </div>
                   </div>
                 )}

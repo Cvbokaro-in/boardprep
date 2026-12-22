@@ -1,4 +1,4 @@
-import { getAccessToken } from "./apiAuth";
+import { clearCachedAccessToken, getAccessToken, SAVE_UNCONFIRMED } from "./apiAuth";
 import { getCached, invalidateClientCache, setCached, swrFetch } from "./clientCache";
 import { chapterName, subjectById, subjects, testMarks, tests as sampleTests } from "@/data/contentMeta";
 import { extractKeywordsFromAnswer, scoreAttempt } from "./scoring";
@@ -208,33 +208,28 @@ export async function createMock(payload: CreateMockPayload): Promise<Test> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  let serverTest: Test | undefined;
-  let validationError: string | undefined;
+  // Publishing only counts when the server confirms it. A copy kept in this browser would never reach a student.
+  let res: Response;
   try {
-    const res = await fetchWithTimeout(
+    res = await fetchWithTimeout(
       "/api/mocks",
       {
         method: "POST",
         headers,
         body: JSON.stringify(payload),
       },
-      4500
+      30_000
     );
-    const json = (await res.json().catch(() => ({}))) as { test?: Test; error?: string };
-    if (!res.ok) {
-      if (res.status === 400 || res.status === 403) {
-        validationError = json.error ?? "Invalid mock test configuration.";
-      }
-    } else {
-      serverTest = json.test;
-    }
   } catch {
-    // Offline or backend not running; fall through to local save
+    throw new Error(`The mock test was not published. ${SAVE_UNCONFIRMED}`);
   }
-
-  if (validationError) {
-    throw new Error(validationError);
+  const json = (await res.json().catch(() => ({}))) as { test?: Test; error?: string };
+  if (!res.ok || !json.test) {
+    throw new Error(
+      res.status < 500 && json.error ? json.error : `The mock test was not published. ${SAVE_UNCONFIRMED}`
+    );
   }
+  const serverTest = json.test;
 
   const item = buildLocalMockItem(payload, serverTest);
   const existing = loadLocalCustomMocks().filter((m) => m.test.id !== item.test.id);
@@ -253,22 +248,28 @@ export async function deleteMock(testId: string): Promise<void> {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const remaining = loadLocalCustomMocks().filter((m) => m.test.id !== testId);
-  saveLocalCustomMocks(remaining);
-  invalidateClientCache("mocks:");
-
+  let res: Response;
   try {
-    await fetchWithTimeout(
+    res = await fetchWithTimeout(
       `/api/mocks/${encodeURIComponent(testId)}`,
       {
         method: "DELETE",
         headers,
       },
-      3500
+      15_000
     );
   } catch {
-    // Local removal already succeeded
+    throw new Error(`The mock test was not deleted. ${SAVE_UNCONFIRMED}`);
   }
+  if (!res.ok) {
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(
+      res.status < 500 && json.error ? json.error : `The mock test was not deleted. ${SAVE_UNCONFIRMED}`
+    );
+  }
+
+  saveLocalCustomMocks(loadLocalCustomMocks().filter((m) => m.test.id !== testId));
+  invalidateClientCache("mocks:");
 }
 
 /**
@@ -302,7 +303,8 @@ export async function fetchMocks(
     cacheKey,
     async () => {
       try {
-        const res = await fetchWithTimeout(url, {}, 3500);
+        const token = await getAccessToken();
+        const res = await fetchWithTimeout(url, token ? { headers: { Authorization: `Bearer ${token}` } } : {}, 3500);
         const json = (await res.json().catch(() => ({}))) as {
           tests?: Test[];
           subjects?: Subject[];
@@ -335,7 +337,6 @@ export async function fetchMocks(
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -356,9 +357,10 @@ export async function fetchMockById(
     cacheKey,
     async () => {
       try {
+        const token = await getAccessToken();
         const res = await fetchWithTimeout(
           `/api/mocks/${encodeURIComponent(testId)}`,
-          {},
+          token ? { headers: { Authorization: `Bearer ${token}` } } : {},
           3500
         );
         const json = (await res.json().catch(() => ({}))) as { test?: Test; error?: string };
@@ -398,81 +400,93 @@ export async function fetchMockById(
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
 }
 
+/** AI marking of written answers can take a while; giving up early would throw away a submission that is still being marked. */
+const SUBMIT_TIMEOUT_MS = 90_000;
+const PUBLISHED_TEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
+
 /**
- * Submits a student's answers to `/api/mocks/[testId]/submit` for server-side scoring
- * (including AI subjective answer analysis and proportional marks) and persistence.
- * Falls back to local proportional scoring if the backend is offline.
+ * Submits a student's answers to `/api/mocks/[testId]/submit`, where they are marked and saved.
+ *
+ * If that fails this throws, so the student can try again with their answers kept. It must never mark a published test in the
+ * browser: the browser is not given the answer key, so every answer would come out wrong (a false 0 percent).
+ * Only the built-in practice tests, which ship with their answers, can be marked here when the server cannot do it.
  */
 export async function submitMockTest(
   testId: string,
   answers: Record<string, string>
 ): Promise<Attempt> {
-  const token = await getAccessToken();
   const localCustom = getLocalCustomMockById(testId);
-
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
-
-  try {
-    const res = await fetchWithTimeout(
+  const body = JSON.stringify({
+    answers,
+    customTest: localCustom
+      ? { test: localCustom.test, questions: localCustom.fullQuestions }
+      : undefined,
+  });
+  const send = async () => {
+    const token = await getAccessToken();
+    return fetchWithTimeout(
       `/api/mocks/${encodeURIComponent(testId)}/submit`,
       {
         method: "POST",
-        headers,
-        body: JSON.stringify({
-          answers,
-          customTest: localCustom
-            ? { test: localCustom.test, questions: localCustom.fullQuestions }
-            : undefined,
-        }),
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body,
       },
-      8000
+      SUBMIT_TIMEOUT_MS
     );
+  };
 
+  let problem = "We could not reach the server.";
+  try {
+    let res = await send();
+    if (res.status === 401) {
+      // The sign-in token may have expired during the test: fetch a new one and try once more.
+      clearCachedAccessToken();
+      res = await send();
+    }
     const json = (await res.json().catch(() => ({}))) as { attempt?: Attempt; error?: string };
     if (res.ok && json.attempt) {
       setCached(`results:id:${json.attempt.id}`, json.attempt);
       invalidateClientCache("results:list");
       return json.attempt;
     }
+    problem = (res.status < 500 && json.error) || "The server could not mark your test.";
   } catch {
-    // Fall back to local proportional scoring below
+    // Offline or timed out: `problem` already says so
   }
 
-  const fallbackTest = getInitialMockById(testId);
+  if (!PUBLISHED_TEST_ID.test(testId)) {
+    const practice = await scoreBuiltInTest(testId, answers);
+    if (practice) return practice;
+  }
+  throw new Error(problem);
+}
+
+async function scoreBuiltInTest(testId: string, answers: Record<string, string>): Promise<Attempt | null> {
+  const test = sampleTests.find((t) => t.id === testId);
+  if (!test) return null;
   const { questionById } = await import("@/data/content");
-  const scoringQuestions =
-    localCustom?.fullQuestions ??
-    fallbackTest?.questions ??
-    (fallbackTest?.questionIds ?? []).map(questionById).filter((q): q is Question => Boolean(q));
-
-  if (scoringQuestions.length > 0) {
-    const result = scoreAttempt(scoringQuestions, answers);
-    const localAttempt: Attempt = {
-      id: `a${Date.now()}`,
-      testId,
-      testTitle: fallbackTest?.title,
-      classLevel: fallbackTest?.classLevel,
-      answers,
-      result,
-      submittedAt: new Date().toISOString(),
-    };
-    setCached(`results:id:${localAttempt.id}`, localAttempt);
-    invalidateClientCache("results:list");
-    return localAttempt;
-  }
-
-  throw new Error("Could not submit your test. Please try again.");
+  const questions = test.questionIds.map(questionById).filter((q): q is Question => Boolean(q));
+  if (questions.length === 0) return null;
+  const attempt: Attempt = {
+    id: `a${Date.now()}`,
+    testId,
+    testTitle: test.title,
+    classLevel: test.classLevel,
+    answers,
+    result: scoreAttempt(questions, answers),
+    submittedAt: new Date().toISOString(),
+  };
+  setCached(`results:id:${attempt.id}`, attempt);
+  invalidateClientCache("results:list");
+  return attempt;
 }
 
 /**
@@ -514,7 +528,6 @@ export async function fetchResults(onUpdate?: (attempts: Attempt[]) => void): Pr
     },
     {
       ttlMs: 180 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
@@ -551,7 +564,6 @@ export async function fetchResultById(
     },
     {
       ttlMs: 300 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );

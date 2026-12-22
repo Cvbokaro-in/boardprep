@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import CardDoodle from "@/components/CardDoodle";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import Icon from "@/components/Icon";
+import { formatDate } from "@/lib/format";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import { useSession } from "@/components/session";
 import {
@@ -12,6 +14,7 @@ import {
   type Announcement,
   type AnnouncementPriority,
 } from "@/lib/announcements";
+import Select from "@/components/ui/Select";
 
 type Audience = "all" | "10" | "12";
 
@@ -135,7 +138,7 @@ export default function AdminAnnouncementsPage() {
           <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-audience">Audience</label>
-              <select
+              <Select
                 id="admin-announcement-audience"
                 className="tch-input"
                 value={audience}
@@ -144,11 +147,11 @@ export default function AdminAnnouncementsPage() {
                 <option value="all">All classes</option>
                 <option value="10">Class 10</option>
                 <option value="12">Class 12</option>
-              </select>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-priority">Priority</label>
-              <select
+              <Select
                 id="admin-announcement-priority"
                 className="tch-input"
                 value={priority}
@@ -157,16 +160,14 @@ export default function AdminAnnouncementsPage() {
                 <option value="low">Notice</option>
                 <option value="normal">Update</option>
                 <option value="urgent">Urgent</option>
-              </select>
+              </Select>
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-expiry">Expiry (optional)</label>
-              <input
+              <DateTimePicker
                 id="admin-announcement-expiry"
-                type="datetime-local"
-                className="tch-input"
                 value={expiresAt}
-                onChange={(event) => setExpiresAt(event.target.value)}
+                onChange={setExpiresAt}
               />
             </div>
           </div>
@@ -217,8 +218,8 @@ export default function AdminAnnouncementsPage() {
                   </div>
                   <p style={{ whiteSpace: "pre-wrap" }}>{item.content}</p>
                   <small className="muted">
-                    {item.targetClasses.join(", ")} · By: {item.authorName} ({authorRole ?? "Unknown role"}) · {new Date(item.createdAt).toLocaleDateString()}
-                    {item.expiresAt ? ` · Expires ${new Date(item.expiresAt).toLocaleDateString()}` : ""}
+                    {item.targetClasses.join(", ")} · By: {item.authorName} ({authorRole ?? "Unknown role"}) · {formatDate(item.createdAt)}
+                    {item.expiresAt ? ` · Expires ${formatDate(item.expiresAt)}` : ""}
                     {!item.isActive ? " · Inactive" : ""}
                   </small>
                 </article>

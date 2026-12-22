@@ -1,0 +1,31 @@
+/* Shared confirmation dialog (components/ui/ConfirmDialog.tsx). Uses theme tokens only, so it reads
+   correctly in dark and light themes. */
+.cdlg-wrap { z-index: 10000; backdrop-filter: blur(3px); }
+.cdlg {
+  max-width: 28rem;
+  padding: 1.35rem 1.4rem 1.2rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.65);
+  animation: cdlg-in 0.16s ease-out;
+}
+.cdlg--danger { border-top: 3px solid var(--copper); }
+.cdlg-title { margin: 0 0 0.5rem; font-size: 1.2rem; line-height: 1.3; }
+.cdlg-body { color: var(--ink-soft); line-height: 1.5; font-size: 0.95rem; }
+.cdlg-body p { margin: 0 0 0.5rem; }
+.cdlg-body p:last-child { margin-bottom: 0; }
+.cdlg-body strong { color: var(--ink); }
+.cdlg-error { margin: 0.75rem 0 0; color: var(--copper); font-weight: 600; font-size: 0.9rem; }
+.cdlg-actions { display: flex; justify-content: flex-end; gap: 0.6rem; flex-wrap: wrap; margin-top: 1.15rem; }
+.cdlg-danger { background: var(--copper); border-color: var(--copper); color: #fff; }
+.cdlg-danger:hover:not(:disabled) { filter: brightness(1.08); }
+
+:root[data-theme="light"] .cdlg { background: #fffdf8; box-shadow: 0 20px 40px -18px rgba(74, 46, 31, 0.35); }
+
+@keyframes cdlg-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .cdlg { animation: none; } }

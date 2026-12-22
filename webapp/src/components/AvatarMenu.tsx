@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { isLite, saveLite } from "@/lib/lite";
 import type { AppRole } from "@/lib/types";
 
 const items: Record<AppRole, { href: string; label: string }[]> = {
@@ -10,17 +12,21 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
     { href: "/student/results", label: "My results" },
   ],
   teacher: [
-    { href: "/proffesor/dashboard", label: "Teacher dashboard" },
+    { href: "/professor/dashboard", label: "Teacher dashboard" },
   ],
   admin: [
-    { href: "/CVBKadmin", label: "Admin Dashboard" },
-    { href: "/CVBKadmin/users", label: "Admin: Users & Roles" },
-    { href: "/CVBKadmin/curriculum", label: "Admin: Curriculum" },
-    { href: "/CVBKadmin/storage", label: "Admin: Storage Hub" },
-    { href: "/proffesor", label: "Teacher View" },
-    { href: "/student/dashboard", label: "Student View" },
+    { href: "/CVBKadmin/users", label: "Users & roles" },
+    { href: "/CVBKadmin/curriculum", label: "Curriculum" },
+    { href: "/CVBKadmin/storage", label: "Storage hub" },
   ],
 };
+
+/* Admins can look at the app as each role. These used to be big buttons in the header; they live here now. */
+const views = [
+  { href: "/CVBKadmin", label: "Admin panel", match: "/CVBKadmin" },
+  { href: "/professor", label: "Teacher view", match: "/professor" },
+  { href: "/student/dashboard", label: "Student view", match: "/student" },
+];
 
 /* Opens on hover, and on click or keyboard for touch screens. Closes on Escape or a click outside. */
 export default function AvatarMenu({
@@ -35,24 +41,8 @@ export default function AvatarMenu({
   onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [light, setLight] = useState(true);
+  const pathname = usePathname() ?? "";
   const ref = useRef<HTMLDivElement>(null);
-
-  // Read the current theme each time the menu opens, so it always matches what the page shows.
-  useEffect(() => {
-    if (open) setLight(document.documentElement.dataset.theme !== "dark");
-  }, [open]);
-
-  function changeTheme() {
-    const next = !light;
-    setLight(next);
-    document.documentElement.dataset.theme = next ? "light" : "dark";
-    try {
-      localStorage.setItem("boardprep.theme", next ? "light" : "dark");
-    } catch {
-      /* the choice just is not remembered */
-    }
-  }
 
   useEffect(() => {
     if (!open) return;
@@ -70,8 +60,8 @@ export default function AvatarMenu({
     };
   }, [open]);
 
-  const menuLinks =
-    admin && role !== "admin" ? items.admin : items[role] ?? items.student;
+  const isAdmin = role === "admin" || Boolean(admin);
+  const menuLinks = isAdmin ? items.admin : items[role] ?? items.student;
 
   return (
     <div
@@ -98,6 +88,27 @@ export default function AvatarMenu({
               {admin ? "admin" : role}
             </span>
           </div>
+          {isAdmin && (
+            <div className="menu-group" role="group" aria-label="Switch view">
+              <span className="menu-group-label">Switch view</span>
+              {views.map((v) => {
+                const here = pathname.startsWith(v.match);
+                return (
+                  <Link
+                    key={v.href}
+                    href={v.href}
+                    role="menuitem"
+                    aria-current={here ? "page" : undefined}
+                    className={here ? "is-here" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {v.label}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+          {isAdmin && <span className="menu-group-label">Admin</span>}
           {menuLinks.map((i) => (
             <Link
               key={i.href}
@@ -108,8 +119,9 @@ export default function AvatarMenu({
               {i.label}
             </Link>
           ))}
-          <button type="button" role="menuitem" onClick={changeTheme}>
-            Theme: {light ? "Light" : "Dark"} (switch to {light ? "dark" : "light"})
+          <div className="menu-sep" aria-hidden="true" />
+          <button type="button" role="menuitemcheckbox" aria-checked={isLite()} className="menu-lite" onClick={() => saveLite(!isLite())}>
+            Lite mode <span className={isLite() ? "is-on" : undefined}>{isLite() ? "On" : "Off"}</span>
           </button>
           <button type="button" role="menuitem" onClick={onLogout}>
             Log out

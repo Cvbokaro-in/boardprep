@@ -4,31 +4,17 @@ import dynamic from "next/dynamic";
 import { createContext, useContext, useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
-import { authIsLive, getSession, refreshSession, signOut } from "@/lib/auth";
-import { clearCachedAccessToken } from "@/lib/apiAuth";
-import { supabase } from "@/lib/supabase";
+import { getSession, refreshSession, signOut } from "@/lib/auth";
+import { onSignedOut } from "@/lib/authSession";
 import type { AppRole, AppSession } from "@/lib/types";
 import Icon from "@/components/Icon";
 import ResumeBar from "@/components/ResumeBar";
 import AvatarMenu from "@/components/AvatarMenu";
+import ThemeButton from "@/components/ThemeButton";
 import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
-import LatticeLoader from "@/components/reactbits/LatticeLoader/LatticeLoader";
-
-/* Shows the spinner only if loading takes longer than a moment, so a quick page load has no splash at all. */
-function DelayedLoader() {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setShow(true), 700);
-    return () => window.clearTimeout(t);
-  }, []);
-  return (
-    <div className="center-page" aria-busy="true">
-      {show && <LatticeLoader label="Loading" pattern="spiral" color="var(--yellow)" />}
-    </div>
-  );
-}
+import PanelLoadingScreen, { hasPostLoginFlag } from "@/components/PanelLoadingScreen";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -63,7 +49,7 @@ function canAccessRoute(
   if (
     layoutRole === "teacher" ||
     layoutRole === "admin" ||
-    pathname.startsWith("/proffesor") ||
+    pathname.startsWith("/professor") ||
     pathname.startsWith("/CVBKadmin")
   ) {
     return false;
@@ -74,7 +60,8 @@ function canAccessRoute(
 /*
  * Wraps signed-in pages.
  * Starts with null session on SSR & initial client render to guarantee 100% hydration matching,
- * then mounts immediately from sessionStorage in useEffect and memoizes session verification.
+ * renders a themed full-viewport hydration backdrop immediately so dark mode never flashes white,
+ * then mounts from sessionStorage in useEffect and memoizes session verification.
  */
 export default function AppShell({
   role,
@@ -85,29 +72,23 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-  const isTeacherRoute = pathname.startsWith("/proffesor");
+  const isTeacherRoute = pathname.startsWith("/professor");
   const isAdminRoute = pathname.startsWith("/CVBKadmin");
   const isTeacherView = isTeacherRoute;
 
   const [mounted, setMounted] = useState(false);
   const [session, setSession] = useState<AppSession | null>(null);
+  const [preloaderBlocking, setPreloaderBlocking] = useState<boolean>(() =>
+    typeof window !== "undefined" ? hasPostLoginFlag() : false
+  );
 
-  useEffect(() => {
-    if (!authIsLive) return;
-    try {
-      const {
-        data: { subscription },
-      } = supabase().auth.onAuthStateChange((event) => {
-        if (event === "SIGNED_OUT") {
-          cachedVerifiedSession = null;
-          clearCachedAccessToken();
-        }
-      });
-      return () => subscription.unsubscribe();
-    } catch {
-      return undefined;
-    }
-  }, []);
+  useEffect(
+    () =>
+      onSignedOut(() => {
+        cachedVerifiedSession = null;
+      }),
+    []
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -127,7 +108,7 @@ export default function AppShell({
       if (!canAccessRoute(cachedVerifiedSession.session, role, pathname)) {
         router.replace(
           cachedVerifiedSession.session.role === "teacher"
-            ? "/proffesor/dashboard"
+            ? "/professor/dashboard"
             : "/student/dashboard"
         );
       } else {
@@ -157,7 +138,7 @@ export default function AppShell({
         };
         if (!canAccessRoute(active, role, pathname)) {
           router.replace(
-            active.role === "teacher" ? "/proffesor/dashboard" : "/student/dashboard"
+            active.role === "teacher" ? "/professor/dashboard" : "/student/dashboard"
           );
         } else {
           setSession(active);
@@ -170,9 +151,7 @@ export default function AppShell({
     };
   }, [role, pathname, router]);
 
-  if (!mounted || !session) {
-    return <DelayedLoader />;
-  }
+  const isSessionReady = mounted && Boolean(session);
 
   const logout = () => {
     cachedVerifiedSession = null;
@@ -180,101 +159,95 @@ export default function AppShell({
     router.replace("/login");
   };
 
-  const isAdminUser = session.role === "admin" || Boolean(session.admin);
-  const isTeacherUser = session.role === "teacher";
+  const isAdminUser = session ? session.role === "admin" || Boolean(session.admin) : false;
+  const isTeacherUser = session ? session.role === "teacher" : false;
   const homeHref = isAdminUser
     ? "/CVBKadmin"
     : isTeacherUser
-    ? "/proffesor/dashboard"
+    ? "/professor/dashboard"
     : "/student/dashboard";
 
   const isDashboardHome =
     pathname === "/student/dashboard" ||
-    pathname === "/proffesor" ||
-    pathname === "/proffesor/dashboard" ||
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard" ||
     pathname === "/CVBKadmin";
 
   return (
-    <SessionContext.Provider value={session}>
-      <div className="app">
-        <header className="topbar">
-          <Link
-            href={homeHref}
-            className="logo-link"
-            aria-label="BoardPrep, back to Home"
-          >
-            <Logo />
-          </Link>
-          <div className="top-right">
-            {isAdminUser && (
-              <nav
-                className="tch-nav-switcher"
-                aria-label="Dashboard Switcher"
-              >
-                {isTeacherView ? (
-                  <Link
-                    href="/student/dashboard"
-                    className="btn btn-ghost small"
-                  >
-                    Student<span className="btn-label-extra"> View</span> →
-                  </Link>
-                ) : (
-                  <Link
-                    href="/proffesor"
-                    className="btn btn-ghost small"
-                  >
-                    Teacher<span className="btn-label-extra"> View</span> →
-                  </Link>
-                )}
-                {isAdminUser && !isAdminRoute && (
-                  <Link
-                    href="/CVBKadmin"
-                    className="btn btn-ghost small"
-                  >
-                    Admin<span className="btn-label-extra"> Panel</span> →
-                  </Link>
-                )}
-              </nav>
-            )}
-            <span className="hi">Hi, {session.displayName}</span>
-            {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
-            <AvatarMenu
-              name={session.displayName}
-              role={session.role}
-              admin={session.admin}
-              onLogout={logout}
-            />
-          </div>
-        </header>
-
-        <div className="app-body">
-          <main className="main">
-            {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
+    <>
+      <PanelLoadingScreen
+        panel={role}
+        pathname={pathname}
+        ready={isSessionReady}
+        onBlockingChange={setPreloaderBlocking}
+      />
+      {!isSessionReady || !session || preloaderBlocking ? (
+        <div className="panel-hydration-shell" aria-busy="true" />
+      ) : (
+        <SessionContext.Provider value={session}>
+          <div className="app">
+            <header className="topbar">
               <Link
-                href={isTeacherUser ? "/proffesor/dashboard" : "/student/dashboard"}
-                className="back"
+                href={homeHref}
+                className="logo-link"
+                aria-label="BoardPrep, back to Home"
               >
-                <span
-                  style={{ display: "inline-flex", transform: "rotate(180deg)" }}
-                >
-                  <Icon name="chevron" size={16} />
-                </span>
-                Back to {isTeacherUser ? "Teacher Hub" : "Study"}
+                <Logo />
               </Link>
+              <div className="top-right">
+                {/* Admins only, and only in the admin and teacher areas: the student pages stay exactly as students see them */}
+                {isAdminUser && (isAdminRoute || isTeacherView) && (
+                  <span
+                    className={`view-badge ${isAdminRoute ? "is-admin" : "is-teacher"}`}
+                    title="You can switch views from your account menu"
+                  >
+                    <span className="view-badge-dot" aria-hidden="true" />
+                    <span className="view-badge-kicker">Viewing as</span>
+                    <span className="view-badge-role">{isAdminRoute ? "Admin" : "Teacher"}</span>
+                  </span>
+                )}
+                <span className="hi">Hi, {session.displayName}</span>
+                {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
+                <ThemeButton />
+                <AvatarMenu
+                  name={session.displayName}
+                  role={session.role}
+                  admin={session.admin}
+                  onLogout={logout}
+                />
+              </div>
+            </header>
+
+            <div className="app-body">
+              <main className="main">
+                {!isDashboardHome && !isTeacherRoute && !isAdminRoute && (
+                  <Link
+                    href={isTeacherUser ? "/professor/dashboard" : "/student/dashboard"}
+                    className="back"
+                  >
+                    <span
+                      style={{ display: "inline-flex", transform: "rotate(180deg)" }}
+                    >
+                      <Icon name="chevron" size={16} />
+                    </span>
+                    Back to {isTeacherUser ? "Teacher Hub" : "Study"}
+                  </Link>
+                )}
+                {children}
+              </main>
+              <AskAiDock />
+            </div>
+
+            {(session.role === "student" || session.role === "teacher") && !session.admin && (
+              <AnnouncementPopup userId={session.userId} role={session.role} />
             )}
-            {children}
-          </main>
-          <AskAiDock />
-        </div>
 
-        {(session.role === "student" || session.role === "teacher") && !session.admin && (
-          <AnnouncementPopup userId={session.userId} role={session.role} />
-        )}
-
-        {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
-          <ResumeBar userId={session.userId} />
-        )}
-      </div>
-    </SessionContext.Provider>
+            {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
+              <ResumeBar userId={session.userId} />
+            )}
+          </div>
+        </SessionContext.Provider>
+      )}
+    </>
   );
 }

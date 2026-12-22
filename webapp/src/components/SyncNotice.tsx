@@ -19,7 +19,7 @@ export default function SyncNotice({ what }: { what: "doubts" | "tutor" }) {
     <p className="notice" role="status" style={{ margin: "0.2rem 0" }}>
       {what === "doubts"
         ? "You are not signed in with your school email, so doubts are saved on this device only. Sign out and sign in with your email code to send them to your teacher."
-        : "You are not signed in with your school email, so the tutor answers from the built-in sample questions, not Gemini. Sign out and sign in with your email code to use the AI."}
+        : "You are not signed in with your school email, so the tutor answers from built-in sample questions only. Sign out and sign in with your email code to use the AI."}
     </p>
   );
 }

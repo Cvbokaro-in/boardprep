@@ -5,6 +5,8 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import Select from "@/components/ui/Select";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 type ChapterRecord = {
   id: string;
@@ -48,6 +50,18 @@ const SUBJECT_TABS = [
 
 type SubjectTabId = (typeof SUBJECT_TABS)[number]["id"];
 
+/** Subjects CBSE teaches in only one of the two classes. */
+const ONLY_IN: Partial<Record<SubjectTabId, 10 | 12>> = {
+  "social-science": 10,
+  ai: 10,
+  "computer-science": 12,
+  accountancy: 12,
+  "business-studies": 12,
+  psychology: 12,
+  sociology: 12,
+  "physical-education": 12,
+};
+
 function matchesSubjectTab(group: SubjectGroup, tab: SubjectTabId): boolean {
   const code = group.subject_code.toLowerCase();
   const name = group.subject_name.toLowerCase();
@@ -85,7 +99,7 @@ export default function AdminCurriculumPage() {
   const { classFilter, setClassFilter } = useAdminClass();
   const activeClass: 10 | 12 = classFilter === "12" ? 12 : 10;
 
-  const [activeSubjectTab, setActiveSubjectTab] = useState<SubjectTabId>("maths");
+  const [pickedTab, setActiveSubjectTab] = useState<SubjectTabId>("maths");
   const [subjects, setSubjects] = useState<SubjectGroup[]>(() => getCached<SubjectGroup[]>("admin:curriculum") ?? []);
   const [loading, setLoading] = useState<boolean>(() => !getCached<SubjectGroup[]>("admin:curriculum"));
   const [busyId, setBusyId] = useState<string>("");
@@ -172,6 +186,15 @@ export default function AdminCurriculumPage() {
   useEffect(() => {
     void loadCurriculum();
   }, [loadCurriculum]);
+
+  // This class's subjects, plus any other that already has chapters.
+  const tabs = SUBJECT_TABS.map((tab) => ({
+    ...tab,
+    count: subjects
+      .filter((g) => g.class_level === activeClass && matchesSubjectTab(g, tab.id))
+      .reduce((acc, g) => acc + g.chapters.length, 0),
+  })).filter((tab) => tab.count > 0 || (ONLY_IN[tab.id] ?? activeClass) === activeClass);
+  const activeSubjectTab = tabs.some((t) => t.id === pickedTab) ? pickedTab : tabs[0].id;
 
   const activeGroups = useMemo(() => {
     return subjects.filter(
@@ -358,7 +381,7 @@ export default function AdminCurriculumPage() {
             <div>
               <h2>Master Syllabus, Subjects &amp; Chapters</h2>
               <p className="muted tch-lead">
-                Manage CBSE Class 10 &amp; Class 12 chapters and syllabus keyword tags used by <code>syllabusMatcher.ts</code> and the AI Tutor.
+                Manage CBSE Class 10 &amp; Class 12 chapters and the keywords that help the AI tutor match questions to them.
               </p>
             </div>
           </div>
@@ -393,10 +416,12 @@ export default function AdminCurriculumPage() {
             ))}
           </div>
 
-          <span className="tch-tag ok">
-            {activeChapters.length} Chapter{activeChapters.length === 1 ? "" : "s"} in{" "}
-            {SUBJECT_TABS.find((t) => t.id === activeSubjectTab)?.label} (Class {activeClass})
-          </span>
+          {!loading && (
+            <span className="tch-tag ok">
+              {activeChapters.length} chapter{activeChapters.length === 1 ? "" : "s"} in{" "}
+              {SUBJECT_TABS.find((t) => t.id === activeSubjectTab)?.label} (Class {activeClass})
+            </span>
+          )}
         </div>
 
         {/* Subject Tabs: Maths, Science, Social Science, Hindi, English, AI */}
@@ -405,10 +430,7 @@ export default function AdminCurriculumPage() {
           role="tablist"
           aria-label="CBSE Subjects"
         >
-          {SUBJECT_TABS.map((tab) => {
-            const count = subjects
-              .filter((g) => g.class_level === activeClass && matchesSubjectTab(g, tab.id))
-              .reduce((acc, g) => acc + g.chapters.length, 0);
+          {tabs.map((tab) => {
             const isSelected = activeSubjectTab === tab.id;
             return (
               <button
@@ -422,7 +444,7 @@ export default function AdminCurriculumPage() {
                 style={{ minHeight: "40px", padding: "0 1rem" }}
               >
                 <span>{tab.label}</span>
-                <small className="tch-chip-count">{count}</small>
+                {!loading && <small className="tch-chip-count">{tab.count}</small>}
               </button>
             );
           })}
@@ -572,12 +594,11 @@ export default function AdminCurriculumPage() {
                           <span className="tch-class">
                             {ch.subject_name} · Class {ch.class_level}
                           </span>
-                          <small>
-                            Slug: <code>{ch.id}</code>
-                            {typeof ch.questionCount === "number" && ch.questionCount > 0
-                              ? ` · ${ch.questionCount} linked sample/daily question(s)`
-                              : ""}
-                          </small>
+                          {typeof ch.questionCount === "number" && ch.questionCount > 0 && (
+                            <small>
+                              {ch.questionCount} linked {ch.questionCount === 1 ? "question" : "questions"}
+                            </small>
+                          )}
                         </div>
 
                         <div className="tch-actions">
@@ -664,7 +685,7 @@ export default function AdminCurriculumPage() {
               Add New Syllabus Chapter
             </h3>
             <p className="muted adm-item-copy" style={{ marginTop: "0.2rem" }}>
-              Add a chapter to <code>public.chapters</code> and configure its AI Tutor syllabus-matching keywords.
+              Add a chapter and the keywords that help the AI tutor recognise questions about it.
             </p>
 
             <div className="tch-up" style={{ marginTop: "0.75rem" }}>
@@ -672,7 +693,7 @@ export default function AdminCurriculumPage() {
                 <label className="tch-label" htmlFor="new-cls">
                   Class Level
                 </label>
-                <select
+                <Select
                   id="new-cls"
                   className="tch-input"
                   value={newChapter.classLevel}
@@ -685,14 +706,14 @@ export default function AdminCurriculumPage() {
                 >
                   <option value={10}>Class 10</option>
                   <option value={12}>Class 12</option>
-                </select>
+                </Select>
               </div>
 
               <div>
                 <label className="tch-label" htmlFor="new-sub">
                   Subject
                 </label>
-                <select
+                <Select
                   id="new-sub"
                   className="tch-input"
                   value={newChapter.subjectCode}
@@ -722,7 +743,7 @@ export default function AdminCurriculumPage() {
                       <option value="chemistry">Chemistry (Class 12)</option>
                     </>
                   )}
-                </select>
+                </Select>
               </div>
             </div>
 
@@ -816,40 +837,17 @@ export default function AdminCurriculumPage() {
 
       {/* Delete Chapter Confirmation Modal */}
       {deleteTarget && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="del-chap-title"
-          className="adm-modal"
+        <ConfirmDialog
+          tone="danger"
+          title={<>Delete the chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?</>}
+          confirmLabel="Delete chapter"
+          busyLabel="Deleting..."
+          busy={busyId === deleteTarget.id}
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => void handleDeleteChapter(deleteTarget, false)}
         >
-          <div className="card tch-block adm-modal-card adm-modal-card--sm">
-            <h3 id="del-chap-title" style={{ marginTop: 0 }}>
-              Delete Chapter &ldquo;{deleteTarget.chapter_title}&rdquo;?
-            </h3>
-            <p className="muted adm-item-copy">
-              The server will verify that no active mock tests or revision sheets
-              reference <code>{deleteTarget.id}</code> before deleting it.
-            </p>
-            <div className="adm-modal-actions adm-modal-actions--center" style={{ gap: "0.65rem" }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setDeleteTarget(null)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => void handleDeleteChapter(deleteTarget, false)}
-                disabled={busyId === deleteTarget.id}
-                style={{ background: "var(--orange)" }}
-              >
-                {busyId === deleteTarget.id ? "Deleting..." : "Safe Delete"}
-              </button>
-            </div>
-          </div>
-        </div>
+          <p>It is only deleted if no mock test or revision sheet still uses it.</p>
+        </ConfirmDialog>
       )}
     </div>
   );

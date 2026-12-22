@@ -1,6 +1,5 @@
 import type { Question, QuestionResult, ScoreResult, TopicResult } from "./types";
 import { chapterName } from "@/data/contentMeta";
-import { supabase } from "./supabase";
 
 const STOPWORDS = new Set([
   "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
@@ -304,16 +303,3 @@ export function scoreAttempt(
 
 /** Topics below this percentage are suggested for revision. */
 export const REVISION_THRESHOLD = 60;
-
-export async function submitTestAttempt(testId: string, answers: Record<string, string>) {
-  const res = await fetch(`/api/mocks/${encodeURIComponent(testId)}/submit`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ answers }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || "Submission failed");
-  }
-  return data.attempt ?? data;
-}

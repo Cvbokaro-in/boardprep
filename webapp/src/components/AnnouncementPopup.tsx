@@ -113,7 +113,7 @@ export default function AnnouncementPopup({ userId, role }: { userId: string; ro
           <button
             ref={doneRef}
             type="button"
-            className="btn"
+            className="btn btn-primary"
             onClick={() => (last ? setItems([]) : setIndex((i) => i + 1))}
           >
             {last ? "Got it" : "Next"}

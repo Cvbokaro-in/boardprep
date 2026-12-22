@@ -46,7 +46,7 @@ export default function ProfilePage() {
     ...(session.regNo ? [["School reg no.", session.regNo] as [string, React.ReactNode]] : []),
     ...(session.admin ? [["Account", "Admin"] as [string, React.ReactNode]] : []),
     ["Tests taken", attempts ? <CountUp key="t" to={attempts.length} duration={1} trigger="load" /> : "..."],
-    ["Average score", average === null ? "No tests yet" : <><CountUp key="a" to={average} duration={1} trigger="load" /> percent</>],
+    ["Average score", average === null ? "No tests yet" : <><CountUp key="a" to={average} duration={1} trigger="load" />%</>],
     ["Streak", attempts ? <><CountUp key="s" to={streakOf(attempts)} duration={1} trigger="load" /> days</> : "..."],
     ["XP", attempts ? <CountUp key="x" to={xpOf(attempts)} duration={1} trigger="load" /> : "..."],
   ];
@@ -85,7 +85,7 @@ export default function ProfilePage() {
             ? "Loading your results"
             : average === null
               ? "Take a test to see your average here."
-              : `Average score ${average} percent across ${attempts.length} ${attempts.length === 1 ? "test" : "tests"}`}
+              : `Average score ${average}% across ${attempts.length} ${attempts.length === 1 ? "test" : "tests"}`}
         </p>
       </section>
       <section className="card" aria-label="Appearance">
@@ -99,7 +99,6 @@ export default function ProfilePage() {
           </li>
         ))}
       </ul>
-      <p className="muted">Your results are stored in this browser for now.</p>
       <Link href="/student/results" className="btn btn-ghost" style={{ alignSelf: "flex-start" }}>
         See my results
       </Link>

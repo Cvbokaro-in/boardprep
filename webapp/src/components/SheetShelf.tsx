@@ -408,6 +408,7 @@ export default function SheetShelf({
               </div>
             ) : pdfSignedUrl ? (
               <iframe
+                loading="lazy"
                 src={
                   pdfSignedUrl.startsWith("data:")
                     ? pdfSignedUrl

@@ -1,5 +1,6 @@
 "use client";
 
+import MathText from "@/components/MathText";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -50,7 +51,7 @@ export default function ResultPage() {
     return (
       <div className="card">
         <h2>Result not found</h2>
-        <p className="muted">We could not find this result in this browser.</p>
+        <p className="muted">We could not find this result.</p>
         <Link href="/student/dashboard" className="btn btn-ghost">
           Back to dashboard
         </Link>
@@ -82,7 +83,7 @@ export default function ResultPage() {
         </div>
         <div>
           <p className="label">Percentage</p>
-          <h2 style={{ marginBottom: 0 }}>{result.percentage} percent</h2>
+          <h2 style={{ marginBottom: 0 }}>{result.percentage}%</h2>
         </div>
         <div>
           <p className="label">Correct / Partial</p>
@@ -107,7 +108,7 @@ export default function ResultPage() {
                 <div className="row-between" style={{ fontSize: "0.9rem" }}>
                   <span>{t.name}</span>
                   <span>
-                    {t.earned} of {t.total}, {t.percentage} percent
+                    {t.earned} of {t.total}, {t.percentage}%
                   </span>
                 </div>
                 <div className={`bar ${barClass(t.percentage)}`} style={{ marginTop: 4 }}>
@@ -120,13 +121,13 @@ export default function ResultPage() {
         <div className="card">
           <p className="label">Suggested revision</p>
           {weak.length === 0 ? (
-            <p className="muted">No topic fell below {REVISION_THRESHOLD} percent. Nice work.</p>
+            <p className="muted">No topic fell below {REVISION_THRESHOLD}%. Nice work.</p>
           ) : (
             <ul>
               {weak.map((t) => (
                 <li key={t.chapterId} className="list-row">
                   <Link href={`/student/revision?chapter=${t.chapterId}`}>{t.name}</Link>
-                  <span style={{ color: "var(--copper)" }}>{t.percentage} percent</span>
+                  <span style={{ color: "var(--copper)" }}>{t.percentage}%</span>
                 </li>
               ))}
             </ul>
@@ -139,7 +140,7 @@ export default function ResultPage() {
         <p className="label">Question review</p>
         {hasShort && (
           <p className="notice" style={{ marginBottom: "0.75rem" }}>
-            AI Subjective Evaluation: Subjective answers are analyzed against the teacher&apos;s reference answer and awarded marks according to how much of your answer is correct.
+            AI Subjective Evaluation: Subjective answers are checked against the teacher&apos;s reference answer and awarded marks according to how much of your answer is correct.
           </p>
         )}
         <ul className="stack">
@@ -180,21 +181,21 @@ export default function ResultPage() {
                       : `Wrong, 0 / ${item.marks}`}
                   </strong>
                 </div>
-                <p style={{ color: "var(--ink)", margin: "0.3rem 0" }}>{qText}</p>
+                <p style={{ color: "var(--ink)", margin: "0.3rem 0" }}><MathText text={qText} /></p>
                 {item.answered && (
                   <p style={{ margin: "0.2rem 0" }}>
-                    <strong style={{ color: "var(--ink)" }}>Your answer:</strong> {item.given}
+                    <strong style={{ color: "var(--ink)" }}>Your answer:</strong> <MathText text={String(item.given ?? "")} />
                   </p>
                 )}
                 <p style={{ margin: "0.2rem 0" }}>
                   <strong style={{ color: "var(--ink)" }}>
                     {item.simulated ? "Teacher's reference answer:" : "Correct answer:"}
                   </strong>{" "}
-                  {item.expected}
+                  <MathText text={String(item.expected ?? "")} />
                 </p>
                 {explanation && (
                   <p className="muted" style={{ margin: "0.25rem 0 0" }}>
-                    {explanation}
+                    <MathText text={explanation} />
                   </p>
                 )}
               </li>

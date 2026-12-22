@@ -4,9 +4,8 @@
  * When a user revisits the same webpage after 2-3 minutes:
  * 1. `getCached<T>(key)` synchronously returns the cached page state from memory or localStorage
  *    so the page renders immediately without a loading skeleton.
- * 2. `swrFetch<T>(key, fetcher, options)` serves the cached value immediately and triggers a
- *    background sync with the server, calling `onUpdate(freshData)` and broadcasting a sync event
- *    as soon as the latest server response arrives.
+ * 2. `swrFetch<T>(key, fetcher, options)` can render cached data immediately for screens with an
+ *    update callback; screens without one wait for the fresh response so their state stays current.
  * 3. Concurrent requests for the same key are deduplicated in-flight.
  * 4. Mutations immediately update or invalidate matching cache keys/prefixes.
  */
@@ -35,8 +34,8 @@ function scopedKey(key: string): string {
 
 /** Default fresh window: 2.5 minutes (150_000 ms). */
 export const DEFAULT_FRESH_TTL_MS = 150 * 1000;
-/** Default max stale window: 30 minutes (1_800_000 ms) so revisiting after 2-3 mins always has cached data. */
-export const DEFAULT_STALE_TTL_MS = 30 * 60 * 1000;
+/** Default max stale window: 24 hours so returning visits always render instantaneously from localStorage while SWR silently refreshes. */
+export const DEFAULT_STALE_TTL_MS = 24 * 60 * 60 * 1000;
 /** Minimum interval between background revalidations for the same key unless forced (10 seconds). */
 const DEFAULT_MIN_REVALIDATE_MS = 10 * 1000;
 
@@ -65,6 +64,7 @@ export type SwrOptions<T> = {
 const memoryCache = new Map<string, ClientCacheEntry>();
 const inFlightRequests = new Map<string, Promise<any>>();
 const lastRevalidateAttempt = new Map<string, number>();
+const cancelledRequests = new WeakSet<Promise<any>>();
 
 /*
  * Private data and short-lived credentials stay in memory only. This cache used to write
@@ -75,9 +75,8 @@ const lastRevalidateAttempt = new Map<string, number>();
 const MEMORY_ONLY_PREFIXES = [
   "auth:",
   "admin:",
-  "profile:",
   "profile:user:",
-  "results:",
+  "results:id:",
   "attempt:",
   "attempts:",
   "doubts:",
@@ -85,6 +84,20 @@ const MEMORY_ONLY_PREFIXES = [
   "pyqs:signed:",
   "revision:signed:",
   "revision:pdf:",
+  // The same personal data under the name of the route it came from.
+  "api:/api/doubts",
+  "api:/api/leaderboard",
+  "api:/api/results",
+  "api:/api/teacher",
+  "api:/api/admin",
+  "api:/api/tutor",
+  "api:/api/qotd?teacher",
+];
+
+/* Safe non-sensitive user-scoped UI/summary prefixes allowed to persist in localStorage (wiped on logout). */
+const PERSIST_ALLOWLIST_PREFIXES = [
+  "profile:section:",
+  "results:list",
 ];
 
 function logicalKey(scoped: string): string {
@@ -92,8 +105,13 @@ function logicalKey(scoped: string): string {
   return i === -1 ? scoped : scoped.slice(i + 1);
 }
 
-const isMemoryOnly = (scoped: string) =>
-  MEMORY_ONLY_PREFIXES.some((p) => logicalKey(scoped).startsWith(p));
+const isMemoryOnly = (scoped: string) => {
+  const logical = logicalKey(scoped);
+  if (PERSIST_ALLOWLIST_PREFIXES.some((p) => logical === p || logical.startsWith(p))) {
+    return false;
+  }
+  return MEMORY_ONLY_PREFIXES.some((p) => logical.startsWith(p));
+};
 
 function isBrowser(): boolean {
   return typeof window !== "undefined";
@@ -218,6 +236,11 @@ export function invalidateClientCache(...prefixesOrKeys: string[]) {
       lastRevalidateAttempt.delete(k);
     }
   }
+  for (const k of inFlightRequests.keys()) {
+    if (prefixes.some((p) => k === p || k.startsWith(p))) {
+      inFlightRequests.delete(k);
+    }
+  }
   if (isBrowser()) {
     try {
       const toRemove: string[] = [];
@@ -240,6 +263,7 @@ export function invalidateClientCache(...prefixesOrKeys: string[]) {
  */
 export function clearClientCache() {
   memoryCache.clear();
+  for (const request of inFlightRequests.values()) cancelledRequests.add(request);
   inFlightRequests.clear();
   lastRevalidateAttempt.clear();
   if (!isBrowser()) return;
@@ -280,10 +304,15 @@ async function revalidateKey<T>(
 
   lastRevalidateAttempt.set(cacheKey, Date.now());
 
-  const promise = (async () => {
+  const promise = Promise.resolve().then(async () => {
     try {
       const prevEntry = getCachedEntryRaw<T>(cacheKey, Date.now());
       const fresh = await fetcher();
+      if (cancelledRequests.has(promise)) return fresh;
+      if (inFlightRequests.get(cacheKey) !== promise) {
+        const replacement = inFlightRequests.get(cacheKey) as Promise<T> | undefined;
+        return replacement ?? revalidateKey(key, fetcher, options);
+      }
       const changed = !prevEntry || hasDataChanged(prevEntry.data, fresh);
       setCachedRaw(
         cacheKey,
@@ -301,9 +330,11 @@ async function revalidateKey<T>(
       }
       return fresh;
     } finally {
-      inFlightRequests.delete(cacheKey);
+      if (inFlightRequests.get(cacheKey) === promise) {
+        inFlightRequests.delete(cacheKey);
+      }
     }
-  })();
+  });
 
   inFlightRequests.set(cacheKey, promise);
   return promise;
@@ -311,9 +342,9 @@ async function revalidateKey<T>(
 
 /**
  * Stale-While-Revalidate data loader:
- * - If cached data exists (e.g. user visited the page 2-3 minutes ago), returns the cached data
- *   immediately and syncs with the server in the background, calling `options.onUpdate(fresh)`
- *   when the server responds.
+ * - If cached data exists, screens with an `onUpdate` callback render it immediately and receive
+ *   fresh data in the background. Other screens wait for a fresh response before returning cached data.
+ * - Revalidations are rate-limited per key to avoid duplicate requests during navigation/prefetch.
  * - If no cached data exists (or `forceNetwork: true`), awaits the network fetch, caches the result,
  *   and returns it.
  */
@@ -329,11 +360,13 @@ export async function swrFetch<T>(
   if (cached && !options?.forceNetwork) {
     const minInterval = options?.minRevalidateIntervalMs ?? DEFAULT_MIN_REVALIDATE_MS;
     const lastAttempt = lastRevalidateAttempt.get(cacheKey) ?? 0;
-    const isStale = now > cached.freshUntil;
     const canRevalidate = now - lastAttempt >= minInterval;
 
-    // Always sync in background when stale (e.g. after 2-3 mins) or if onUpdate listener is provided and cooldown passed
-    if (isStale || (options?.onUpdate && canRevalidate)) {
+    if (canRevalidate || inFlightRequests.has(cacheKey)) {
+      if (!options?.onUpdate) {
+        return revalidateKey(key, fetcher, options);
+      }
+
       void revalidateKey(key, fetcher, options).catch(() => {
         // Keep serving cached data if background sync fails
       });
