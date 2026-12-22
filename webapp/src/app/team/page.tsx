@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import "@/styles/arc.css";
 import "@/styles/team.css";
+import Logo from "@/components/Logo";
 import ArcHeader from "@/components/landing/ArcHeader";
 import LandingThemeToggle from "@/components/landing/LandingThemeToggle";
 import TeamMap from "@/components/landing/TeamMap";
@@ -25,7 +26,10 @@ export default function TeamPage() {
       <footer className="arc-foot tm-foot">
         <div className="arc-wrap arc-foot-in">
           <div className="arc-foot-brand">
-            <b>BoardPrep</b>
+            <div className="arc-foot-logo">
+              <span aria-hidden="true"><Logo words={false} /></span>
+              <b>BoardPrep</b>
+            </div>
             <p>Board exam practice for Class 10 and Class 12.</p>
           </div>
           <nav aria-label="Footer">
