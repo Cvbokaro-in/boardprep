@@ -95,7 +95,7 @@ if [ ! -f "$ROOT/.env" ] && ! has_in_memory_env; then
   echo "[BoardPrep] Warning: Neither root .env ($ROOT/.env) nor in-memory environment variables were found."
 fi
 
-# 3. If node_modules are not downloaded yet, run setup.sh
+# 3. If node_modules areimage.png not downloaded yet, run setup.sh
 if [ ! -d "$ROOT/webapp/node_modules" ]; then
   echo "[BoardPrep] node_modules not found. Running setup.sh..."
   bash "$ROOT/setup.sh" || {
@@ -146,7 +146,7 @@ else
   export PORT="$TARGET_PORT"
 fi
 
-HOST="${HOSTNAME:-0.0.0.0}"
+HOST="0.0.0.0"
 
 # 7. Open the browser once the server answers (only on local desktop environments)
 if [ -z "${RAILWAY_ENVIRONMENT:-}" ] && [ -z "${RAILWAY_PROJECT_ID:-}" ] && [ ! -f /.dockerenv ]; then

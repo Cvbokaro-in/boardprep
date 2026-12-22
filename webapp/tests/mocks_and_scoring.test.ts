@@ -283,3 +283,11 @@ test("safeSlug and signed stream query protect revision PDF paths and iframe str
   params.set("path", "10/maths/other.pdf");
   assert.equal(verifyStreamQuery(params, now + 1000), false);
 });
+
+test("marking without AI: a number must match as a whole, and x² equals x^2", async () => {
+  const { evaluateSubjectiveHeuristic } = await import("../src/services/mockService");
+  assert.equal(evaluateSubjectiveHeuristic("2", "2", [], 2).earnedMarks, 2);
+  assert.notEqual(evaluateSubjectiveHeuristic("12", "2", [], 2).earnedMarks, 2);
+  assert.notEqual(evaluateSubjectiveHeuristic("3", "−3", [], 2).earnedMarks, 2);
+  assert.equal(evaluateSubjectiveHeuristic("x^2 + 1", "$x^{2}+1$", [], 2).earnedMarks, 2);
+});

@@ -8,6 +8,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { subjectById } from "@/data/contentMeta";
 import Icon from "@/components/Icon";
+import StatValue from "@/components/StatValue";
 
 type DoubtStatus =
   | "open"
@@ -78,13 +79,13 @@ type TutorTelemetry = {
 const OVERDUE_MS = 48 * 60 * 60 * 1000;
 
 /*
- * Upgraded 2-Tab Command Center for /admin/doubts:
- * - Tab 1: Doubts Escalation & Moderation (Overdue >48h Pending, Pending, Resolved, Class 10/12 filters, admin reply, moderation editor, status toggles, and permanent delete)
- * - Tab 2: AI Tutor Audit & Quota Monitor (Daily AI chat usage stats, per-student query counts, and read-only conversation viewer for tutor_messages)
+ * Upgraded 2-Tab Command Center for /CVBKadmin/doubts:
+ * - Doubts Escalation & Moderation (Overdue >48h Pending, Pending, Resolved, Class 10/12 filters, admin reply, moderation editor, status toggles, and permanent delete)
+ * - AI Tutor Audit & Quota Monitor (Daily AI chat usage stats, per-student query counts, and read-only conversation viewer for tutor_messages)
  */
 export default function AdminDoubts() {
   const session = useSession();
-  const { classFilter, setClassFilter } = useAdminClass();
+  const { classFilter } = useAdminClass();
 
   const [activeCenterTab, setActiveCenterTab] = useState<"doubts" | "tutor">(
     "doubts"
@@ -116,6 +117,7 @@ export default function AdminDoubts() {
   const [discardReason, setDiscardReason] = useState<Record<string, string>>({});
   const [discardingId, setDiscardingId] = useState<string | null>(null);
   const [busy, setBusy] = useState("");
+  const waiting = rows === null && !error;
 
   const call = useCallback(
     async (init?: { method: string; body?: unknown; query?: string }) => {
@@ -276,27 +278,7 @@ export default function AdminDoubts() {
     }
   }
 
-  if (!session.admin && session.role !== "admin") {
-    return (
-      <div className="card">
-        <h2>Admin only</h2>
-        <p className="muted">
-          Sign in with an admin account or admin key to open this screen.
-        </p>
-        <div style={{ marginTop: "1rem" }}>
-          <Link
-            href="/student/dashboard"
-            className="btn btn-primary"
-            style={{ textDecoration: "none" }}
-          >
-            Go to Student Dashboard
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  const allDoubts = rows ?? [];
+  const allDoubts = useMemo(() => rows ?? [], [rows]);
   const checkOverdue = (r: DoubtRow) =>
     Boolean(
       r.is_overdue ??
@@ -356,6 +338,27 @@ export default function AdminDoubts() {
     });
   }, [telemetry.topStudents, classFilter]);
 
+  // This check must stay below every hook above: React needs the same hooks called on every render.
+  if (!session.admin && session.role !== "admin") {
+    return (
+      <div className="card">
+        <h2>Admin only</h2>
+        <p className="muted">
+          Sign in with an admin account or admin key to open this screen.
+        </p>
+        <div style={{ marginTop: "1rem" }}>
+          <Link
+            href="/student/dashboard"
+            className="btn btn-primary"
+            style={{ textDecoration: "none" }}
+          >
+            Go to Student Dashboard
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="tch-content">
       <section className="tch-sec" aria-label="Doubts overview">
@@ -367,10 +370,10 @@ export default function AdminDoubts() {
             <span className="tch-stat-ico">
               <Icon name="doubt" size={20} />
             </span>
-            <span className="tch-stat-num">{openCount}</span>
+            <span className="tch-stat-num"><StatValue loading={waiting}>{openCount}</StatValue></span>
             <span className="tch-stat-label">Pending Doubts</span>
             <span className="tch-stat-sub">
-              {overdueCount} overdue (&gt;48h) · {resolvedCount} resolved
+              {waiting ? "Waiting for an answer" : `${overdueCount} overdue (>48h) · ${resolvedCount} resolved`}
             </span>
           </div>
 
@@ -382,12 +385,13 @@ export default function AdminDoubts() {
               <Icon name="ai" size={20} />
             </span>
             <span className="tch-stat-num">
-              {telemetry.summary.totalQueriesToday}
+              <StatValue loading={waiting}>{telemetry.summary.totalQueriesToday}</StatValue>
             </span>
             <span className="tch-stat-label">AI Queries Today</span>
             <span className="tch-stat-sub">
-              {telemetry.summary.totalQueriesAllTime} total ·{" "}
-              {telemetry.summary.syllabusMatchRate}% matched
+              {waiting
+                ? "Student tutor messages"
+                : `${telemetry.summary.totalQueriesAllTime} total · ${telemetry.summary.syllabusMatchRate}% matched`}
             </span>
           </div>
         </div>
@@ -405,7 +409,7 @@ export default function AdminDoubts() {
             >
               <Icon name="doubt" size={17} />
               <span className="adm-label-long">
-                Tab 1: Doubts Escalation &amp; Moderation
+                Doubts Moderation
               </span>
               <span className="adm-label-short">Doubts Moderation</span>
               <small className="tch-chip-count">{allDoubts.length}</small>
@@ -419,7 +423,7 @@ export default function AdminDoubts() {
             >
               <Icon name="ai" size={17} />
               <span className="adm-label-long">
-                Tab 2: AI Tutor Audit &amp; Quota Monitor
+                AI Tutor Audit
               </span>
               <span className="adm-label-short">AI Tutor Audit</span>
               <small className="tch-chip-count">
@@ -433,7 +437,7 @@ export default function AdminDoubts() {
             className="btn btn-secondary small"
             onClick={() => void load()}
           >
-            Refresh Telemetry
+            Refresh
           </button>
         </div>
 
@@ -479,27 +483,6 @@ export default function AdminDoubts() {
                   >
                     <span>{f.label}</span>
                     <small className="tch-chip-count">{f.count}</small>
-                  </button>
-                ))}
-              </div>
-
-              <div className="tch-chips adm-filter-group adm-filter-group--end adm-class-chips">
-                {(
-                  [
-                    { id: "all", label: "All Classes" },
-                    { id: "10", label: "Class 10" },
-                    { id: "12", label: "Class 12" },
-                  ] as const
-                ).map((cf) => (
-                  <button
-                    key={cf.id}
-                    type="button"
-                    className="tch-chip"
-                    aria-pressed={classFilter === cf.id}
-                    onClick={() => setClassFilter(cf.id)}
-                    style={{ minHeight: "36px", padding: "0 0.85rem", fontSize: "0.84rem" }}
-                  >
-                    <span>{cf.label}</span>
                   </button>
                 ))}
               </div>
@@ -818,30 +801,30 @@ export default function AdminDoubts() {
             <div className="tch-stats">
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.totalQueriesToday}
+                  <StatValue loading={waiting}>{telemetry.summary.totalQueriesToday}</StatValue>
                 </span>
-                <span className="tch-stat-label">Gemini Queries Today</span>
+                <span className="tch-stat-label">AI Questions Today</span>
                 <span className="tch-stat-sub">
-                  Rate limit: {telemetry.summary.rateLimitPerWindow} / 10m window
+                  Rate limit: {telemetry.summary.rateLimitPerWindow} per 10 minutes
                 </span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.totalQueriesAllTime}
+                  <StatValue loading={waiting}>{telemetry.summary.totalQueriesAllTime}</StatValue>
                 </span>
                 <span className="tch-stat-label">Total Logged Prompts</span>
-                <span className="tch-stat-sub">From public.tutor_messages</span>
+                <span className="tch-stat-sub">From recent AI tutor chats</span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.activeStudentsCount}
+                  <StatValue loading={waiting}>{telemetry.summary.activeStudentsCount}</StatValue>
                 </span>
                 <span className="tch-stat-label">Active AI Learners</span>
                 <span className="tch-stat-sub">Students using Ask AI</span>
               </div>
               <div className="card tch-stat">
                 <span className="tch-stat-num">
-                  {telemetry.summary.syllabusMatchRate}%
+                  <StatValue loading={waiting}>{telemetry.summary.syllabusMatchRate}%</StatValue>
                 </span>
                 <span className="tch-stat-label">Syllabus Compliance</span>
                 <span className="tch-stat-sub">Matched CBSE responses</span>
@@ -858,7 +841,7 @@ export default function AdminDoubts() {
                 }}
               >
                 <h3 style={{ marginTop: 0, fontSize: "1.05rem" }}>
-                  Daily Gemini API Message Volume
+                  AI Tutor Messages per Day
                 </h3>
                 {telemetry.dailyUsage.length === 0 ? (
                   <p className="muted">No daily AI Tutor usage recorded yet.</p>
@@ -973,8 +956,7 @@ export default function AdminDoubts() {
             <div>
               <div className="adm-card-head" style={{ marginBottom: "0.65rem" }}>
                 <h3 style={{ margin: 0, fontSize: "1.1rem" }}>
-                  Read-Only Conversation Audit Viewer (
-                  <code>public.tutor_messages</code>)
+                  AI Tutor Conversations (read only)
                 </h3>
                 <span className="muted" style={{ fontSize: "0.85rem" }}>
                   Showing {filteredTutorLogs.length} message(s)

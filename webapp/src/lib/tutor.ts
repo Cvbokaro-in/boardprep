@@ -20,8 +20,9 @@ import {
  * otherwise the syllabus/website matcher), the chat is saved in `public.tutor_messages`, and the API key never reaches
  * the browser. In demo mode or offline, askTutorLocal answers from the local matcher on this device.
  */
-export type TutorReply = { text: string; matched: boolean; source?: "ai" | "syllabus" };
-export type TutorHistoryMessage = { id: string; from: "me" | "tutor"; text: string; matched?: boolean };
+export type TutorFlag = "off_study" | "unsafe";
+export type TutorReply = { text: string; matched: boolean; source?: "ai" | "syllabus"; flag?: TutorFlag };
+export type TutorHistoryMessage = { id: string; from: "me" | "tutor"; text: string; matched?: boolean; flag?: TutorFlag };
 
 export {
   STUDENT_STUDY_ONLY_REPLY,
@@ -40,7 +41,7 @@ export function detectClientTutorRole(explicitRole?: TutorUserRole): TutorUserRo
   if (session.role === "admin" || session.admin) {
     if (typeof window === "undefined") return "admin";
     if (window.location.pathname.startsWith("/student")) return "student";
-    if (window.location.pathname.startsWith("/admin")) return "admin";
+    if (window.location.pathname.startsWith("/CVBKadmin")) return "admin";
     return "teacher";
   }
   return "student";
@@ -87,19 +88,19 @@ export function askTutorLocal(
           : "I am your **BoardPrep Teacher Assistant**! Here is how I can help you right now:",
         ...(effectiveRole === "admin"
           ? [
-              "- **Admin Dashboard:** Open [Admin Control Center](/admin).",
-              "- **Users & Roles:** Manage accounts and role assignments at [User & Role Manager](/admin/users).",
-              "- **Curriculum:** Manage subjects and chapters at [Syllabus & Chapters Manager](/admin/curriculum).",
-              "- **Announcements:** Manage notices at [Announcements Manager](/admin/announcements).",
-              "- **Storage & Content:** Review stored content at [Storage & Content Audit Hub](/admin/storage).",
-              "- **Doubts & AI Audit:** Review student doubts and AI activity at [Doubts & AI Audit](/admin/doubts).",
+              "- **Admin Dashboard:** Open [Admin Control Center](/CVBKadmin).",
+              "- **Users & Roles:** Manage accounts and role assignments at [User & Role Manager](/CVBKadmin/users).",
+              "- **Curriculum:** Manage subjects and chapters at [Syllabus & Chapters Manager](/CVBKadmin/curriculum).",
+              "- **Announcements:** Manage notices at [Announcements Manager](/CVBKadmin/announcements).",
+              "- **Storage & Content:** Review stored content at [Storage & Content Audit Hub](/CVBKadmin/storage).",
+              "- **Doubts & AI Audit:** Review student doubts and AI activity at [Doubts & AI Audit](/CVBKadmin/doubts).",
               "- **Permissions:** The assistant gives guidance only; changes must be made in the app, which enforces your account's permissions.",
             ]
           : []),
-        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/teacher/revision) (or [/teacher/upload](/teacher/upload)) to upload chapter PDFs to `REVISION_SHEETS`.",
-        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/teacher/mock) to create timed MCQ and AI-evaluated subjective papers.",
-        "- **Question of the Day:** Go to [Question of the Day](/teacher/qotd) to schedule daily questions.",
-        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/teacher/doubts) or post class notices at [Announcements](/teacher/announcements).",
+        "- **Upload Revision PDFs:** Go to [Upload Revision Sheets](/professor/revision) to upload chapter PDFs to `REVISION_SHEETS`.",
+        "- **Publish Mock Tests:** Go to [Upload Mock Tests](/professor/mock) to create timed MCQ and AI-evaluated subjective papers.",
+        "- **Question of the Day:** Go to [Question of the Day](/professor/qotd) to schedule daily questions.",
+        "- **Student Doubts & Announcements:** Manage doubts at [Student Doubts](/professor/doubts) or post class notices at [Announcements](/professor/announcements).",
         "- **Academic & General Questions:** Ask any Class 10/12 concept question (or connect `GEMINI_API_KEY` on the server for open-ended AI generation).",
       ].join("\n"),
     };
@@ -107,7 +108,7 @@ export function askTutorLocal(
 
   // Student role: only study-related questions are allowed
   if (isClearlyOffTopicForStudent(q)) {
-    return { text: STUDENT_STUDY_ONLY_REPLY, matched: true, source: "syllabus" };
+    return { text: STUDENT_STUDY_ONLY_REPLY, matched: true, source: "syllabus", flag: "off_study" };
   }
 
   const local = answerFromSyllabus(q, classLevel, command);
@@ -126,14 +127,17 @@ export function askTutorLocal(
 export async function askTutor(
   question: string,
   classLevel: 10 | 12,
-  role?: TutorUserRole
+  role?: TutorUserRole,
+  attachment?: { mimeType: string; data: string }
 ): Promise<TutorReply> {
   const effectiveRole = detectClientTutorRole(role);
   const token = await getAccessToken();
   try {
     const res = await apiCall<TutorReply>("/api/tutor", token, {
       method: "POST",
-      body: { question, classLevel, role: effectiveRole },
+      body: { question, classLevel, role: effectiveRole, ...(attachment ? { attachment } : {}) },
+      // The AI can take 10 to 20 seconds on a long answer; the default 8 seconds would drop to the built-in notes.
+      timeoutMs: 40_000,
     });
     if (res) {
       invalidateClientCache("tutor:history:");
@@ -142,12 +146,13 @@ export async function askTutor(
   } catch (err) {
     if (err instanceof ApiError) throw err;
   }
+  if (attachment) throw new Error("Could not reach the AI to read your file. Check your connection and try again.");
   return askTutorLocal(question, classLevel, effectiveRole);
 }
 
 /**
  * Saved chat for a signed-in user, with Stale-While-Revalidate caching so revisiting
- * `/student/ai-chat` or `/teacher/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
+ * `/student/ai-chat` or `/professor/ai-chat` within 2-3 minutes shows cached messages immediately and syncs in background.
  */
 export async function loadTutorHistory(
   classLevel: 10 | 12,
@@ -186,4 +191,22 @@ export async function clearTutorHistory(): Promise<void> {
   const token = await getAccessToken();
   invalidateClientCache("tutor:history:");
   if (token) await apiCall("/api/tutor", token, { method: "DELETE" });
+}
+
+export const ATTACH_MAX_BYTES = 4 * 1024 * 1024;
+export const ATTACH_TYPES = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+
+/** Reads a chosen file into the shape the server expects. Throws a plain message if it is the wrong type or too big. */
+export function readAttachment(file: File): Promise<{ mimeType: string; data: string; name: string }> {
+  return new Promise((resolve, reject) => {
+    if (!ATTACH_TYPES.includes(file.type)) return reject(new Error("Choose a PNG, JPG or WEBP photo, or a PDF."));
+    if (file.size > ATTACH_MAX_BYTES) return reject(new Error("That file is too big. Keep it under 4 MB."));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read that file."));
+    reader.onload = () => {
+      const url = String(reader.result ?? "");
+      resolve({ mimeType: file.type, data: url.slice(url.indexOf(",") + 1), name: file.name });
+    };
+    reader.readAsDataURL(file);
+  });
 }

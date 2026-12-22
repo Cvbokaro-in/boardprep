@@ -8,6 +8,8 @@
 
 html {
   color-scheme: dark;
+  background: var(--bg);
+  color: var(--ink);
   max-width: 100%;
   overflow-x: hidden;
 }
@@ -148,6 +150,18 @@ ul { margin: 0; padding: 0; list-style: none; }
 .input:focus-visible,
 .select:focus-visible,
 .textarea:focus-visible { border-color: var(--blue); }
+.input:-webkit-autofill,
+.input:-webkit-autofill:hover,
+.input:-webkit-autofill:focus,
+.input:-webkit-autofill:active,
+.input:autofill {
+  -webkit-text-fill-color: var(--input-ink, var(--ink));
+  color: var(--input-ink, var(--ink));
+  caret-color: var(--input-ink, var(--ink));
+  -webkit-box-shadow: 0 0 0 1000px var(--input-bg, var(--bg)) inset;
+  box-shadow: 0 0 0 1000px var(--input-bg, var(--bg)) inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
 .error { color: var(--copper); font-size: 0.85rem; margin: 0.5rem 0 0; }
 .notice {
   border: 1px solid var(--line);
@@ -286,10 +300,16 @@ ul { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ---------- app shell v2 (topbar, sections, tab bar) ---------- */
-.app { min-height: 100vh; }
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .topbar {
-  position: sticky; top: 0; z-index: 40; height: 56px;
-  display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 40; height: var(--topbar-h, 68px);
+  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
   padding: 0 1.25rem; background: var(--bg); border-bottom: 1px solid var(--line);
 }
 .top-right { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; color: var(--ink-soft); }
@@ -298,7 +318,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   display: flex; align-items: center; justify-content: center; font-weight: 700;
 }
 .app-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); }
-.app .side { top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 0.75rem; gap: 0; }
+.app .side { top: var(--topbar-h, 68px); height: calc(100vh - var(--topbar-h, 68px)); overflow-y: auto; padding: 0.75rem; gap: 0; }
 
 .stats { display: flex; gap: 0.6rem; flex-wrap: wrap; }
 .stat {
@@ -477,8 +497,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   .ribbon-mascot, .ribbon-letter, .ribbon::after, .ribbon-cta, .ribbon-badge i { animation: none; }
   .ribbon, .ribbon-cta svg { transition: none; }
 }
-/* no sidebar: single centred column */
-.app-body { display: block; }
+/* no sidebar: single centred column; the app shell owns the only page scrollbar */
+.app-body { display: block; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; }
 .main { margin: 0 auto; }
 
 /* ---------- previous-year papers ---------- */
@@ -925,18 +945,18 @@ body::after {
 }
 
 /* ---------- cards rise over the page on hover, with a ReactBits Star Border light running round the frame ---------- */
-.star-border.offer-frame { display: block; width: 100%; padding: 4px; margin: 0; background: none; transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.offer-frame > .rb-box { display: block; }
+.star-border.offer-frame { display: block; width: 100%; padding: 4px; margin: 0; background: none; }
+.offer-frame > .rb-box { display: block; transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .offer:hover { transform: none; }
 .has-doodle:hover .doodle { transform: scale(1.08) rotate(-4deg); }
 .offer:hover .chev { transform: translateX(4px); }
 @media (hover: hover) {
-  .offer-frame:hover, .offer-frame:focus-within { transform: translateY(-6px) scale(1.035); z-index: 5; }
-  .offer-frame:hover, .offer-frame:focus-within { --star-border-track: color-mix(in srgb, var(--yellow) 60%, transparent) !important; }
-  .offer-frame:hover .offer { box-shadow: 0 22px 34px -18px color-mix(in srgb, var(--navy-deep) 70%, transparent); }
+  .offer-frame:hover, .offer-frame:focus-within { z-index: 5; --star-border-track: var(--hover-border, color-mix(in srgb, var(--yellow) 48%, transparent)) !important; }
+  .offer-frame:hover > .rb-box, .offer-frame:focus-within > .rb-box { transform: translateY(var(--hover-lift, -3px)) scale(var(--hover-scale, 1.012)); }
+  .offer-frame:hover .offer { box-shadow: var(--hover-shadow); }
 }
-.offer-frame:active { transform: scale(0.985); }
-@media (prefers-reduced-motion: reduce) { .offer-frame, .offer-frame:hover, .offer-frame:active { transform: none; } }
+.offer-frame:active > .rb-box { transform: scale(0.985); }
+@media (prefers-reduced-motion: reduce) { .offer-frame > .rb-box, .offer-frame:hover > .rb-box, .offer-frame:active > .rb-box { transform: none; } }
 
 /* ---------- screen sizes: phones keep tight gutters, big screens get a wider page and slightly larger type ---------- */
 @media (min-width: 1400px) { .main, .wrap { max-width: 1240px; } }
@@ -1105,10 +1125,15 @@ html, body { overflow-x: clip; }
 
 /* dropdowns: the arrow sits well in from the edge and the box is tall, so a thumb can hit it on a phone */
 .select {
-  appearance: none; -webkit-appearance: none; min-height: 48px; padding-right: 3.2rem; cursor: pointer;
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 30px) 54%, calc(100% - 23px) 54%;
-  background-size: 7px 7px, 7px 7px; background-repeat: no-repeat;
+  appearance: none;
+  -webkit-appearance: none;
+  min-height: 48px;
+  padding-right: 2.25rem;
+  cursor: pointer;
+  background-image: var(--select-chevron);
+  background-position: right 12px center;
+  background-size: 16px 16px;
+  background-repeat: no-repeat;
 }
 
 /* faint study doodles behind the pages (components/BgDoodles.tsx) */
@@ -1118,11 +1143,11 @@ html, body { overflow-x: clip; }
 /* ---------- brand scrollbars ---------- */
 html {
   scrollbar-width: thin;
-  scrollbar-color: var(--orange) color-mix(in srgb, var(--ink) 7%, transparent);
+  scrollbar-color: var(--yellow) color-mix(in srgb, var(--ink) 7%, transparent);
 }
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--orange) color-mix(in srgb, var(--ink) 7%, transparent);
+  scrollbar-color: var(--yellow) color-mix(in srgb, var(--ink) 7%, transparent);
 }
 *::-webkit-scrollbar {
   width: 10px;
@@ -1132,7 +1157,7 @@ html {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 *::-webkit-scrollbar-thumb {
-  background: var(--orange);
+  background: var(--yellow);
   background-clip: padding-box;
   border: 2px solid transparent;
   border-radius: 999px;
@@ -1147,10 +1172,10 @@ html {
 
 
 /* ---------- light theme, formal finish ----------
-   Teal line art on a cream page, no doodles or colour washes, and solid warm-white cards with a gold edge.
+   Mocha line art on a white page, no doodles or colour washes, and solid warm-white cards with a gold edge.
    Loaded last so it wins over the earlier light rules. */
 :root[data-theme="light"] body::before {
-  background: url("/teacher-pattern-cream.webp") center / cover no-repeat fixed;
+  background: url("/landing-sketch.webp") center / cover no-repeat fixed;
   -webkit-mask-image: none;
   mask-image: none;
 }
@@ -1158,19 +1183,30 @@ html {
 :root[data-theme="light"] .bg-doodles { opacity: 0; }
 :root[data-theme="light"] .card,
 :root[data-theme="light"] .tinted {
-  --tint: var(--sand-tone);
   background:
-    radial-gradient(rgba(31, 110, 84, 0.16) 1px, transparent 1.4px) 0 0 / 11px 11px,
-    repeating-linear-gradient(135deg, rgba(46, 132, 98, 0.075) 0 1px, transparent 1px 15px),
-    radial-gradient(120% 90% at 100% 0%, rgba(120, 190, 140, 0.30), transparent 62%),
-    linear-gradient(160deg, #f7fcf4 0%, #e4f0e0 100%);
-  border: 1.5px solid #c9a24a;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.9), 0 2px 4px rgba(60, 45, 15, 0.12), 0 16px 32px -16px rgba(60, 45, 15, 0.4);
+    radial-gradient(color-mix(in srgb, var(--yellow) 22%, transparent) 1px, transparent 1.4px) 0 0 / 11px 11px,
+    repeating-linear-gradient(135deg, color-mix(in srgb, var(--yellow) 9%, transparent) 0 1px, transparent 1px 15px),
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--caramel) 42%, transparent), transparent 62%),
+    linear-gradient(160deg, color-mix(in srgb, var(--tint, var(--sand-tone)) 34%, var(--paper)) 0%, color-mix(in srgb, var(--tint, var(--sand-tone)) 78%, var(--paper)) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--yellow) 38%, var(--sand-tone));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.85), 0 2px 4px rgba(63, 34, 5, 0.12), 0 16px 32px -16px rgba(63, 34, 5, 0.38);
+}
+/* the dashboard's main boxes (Mock tests, Doubts) get a deeper orange tint */
+:root[data-theme="light"] .card.a-highlight,
+:root[data-theme="light"] .tinted.a-highlight,
+:root[data-theme="light"] .offer.tinted.a-highlight {
+  --tint: color-mix(in srgb, var(--yellow) 55%, var(--caramel));
+  background:
+    radial-gradient(color-mix(in srgb, var(--yellow) 30%, transparent) 1px, transparent 1.4px) 0 0 / 11px 11px,
+    radial-gradient(130% 115% at 0% 0%, color-mix(in srgb, var(--yellow) 38%, transparent) 0%, transparent 64%),
+    linear-gradient(145deg, color-mix(in srgb, var(--yellow) 34%, var(--paper)) 0%, color-mix(in srgb, var(--caramel) 70%, var(--paper)) 100%);
+  border: 1.5px solid color-mix(in srgb, var(--yellow) 75%, var(--coffee) 25%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6), 0 14px 28px -12px color-mix(in srgb, var(--yellow) 55%, transparent);
 }
 :root[data-theme="light"] .sd .doodle,
 :root[data-theme="light"] .tinted .doodle,
 :root[data-theme="light"] .card .doodle { opacity: 0.07; }
-:root[data-theme="light"] .tch-chip:not([aria-pressed="true"]),
+:root[data-theme="light"] .tch-chip:not([aria-pressed="true"]):not([aria-current="page"]),
 :root[data-theme="light"] .tch-orbs > *,
 :root[data-theme="light"] .tch-back {
   background: #fffdf8;
@@ -1191,3 +1227,157 @@ html {
   border-color: color-mix(in srgb, #c9a24a 55%, transparent);
 }
 :root[data-theme="light"] .tch-banner-note .tch-switch-btn { color: var(--yellow); }
+
+
+/* ---------- light theme, mocha finish ----------
+   Solid, confident blocks instead of washed-out tints: white cards with a chunky mocha edge, solid mocha for the
+   main boxes, a chocolate ribbon. The page keeps the sketch paper background set above. Loaded last so it wins. */
+:root[data-theme="light"] .card,
+:root[data-theme="light"] .tinted {
+  background: #fffdfb;
+  border: 2px solid #c9a08a;
+  box-shadow: 0 5px 0 #c9a08a;
+}
+:root[data-theme="light"] .tinted.a-blue { background: #f8ece4; }
+:root[data-theme="light"] .tinted.a-sand { background: #f1d9c9; }
+:root[data-theme="light"] .tinted.a-emerald { background: #ebcdb9; }
+:root[data-theme="light"] .tinted.a-copper { background: #e4bfa7; }
+:root[data-theme="light"] .ribbon {
+  --cream: #fff4e6;
+  background: #3f2205;
+  color: #fff4e6;
+  box-shadow: 0 5px 0 #2d1805;
+}
+:root[data-theme="light"] .topbar { background: #fffdfb; border-bottom: 2px solid #c9a08a; }
+
+/* ---------- mock test: rules screen, fullscreen warning, danger badge ---------- */
+.tr-rules { margin: 1rem 0; padding: 0.9rem 1rem; border-radius: 14px; border: 1.5px solid var(--copper); background: color-mix(in srgb, var(--copper) 9%, transparent); }
+.tr-rules h2 { margin: 0 0 0.5rem; font-size: 1.05rem; display: flex; align-items: center; gap: 0.45rem; color: var(--copper); }
+.tr-rules ul { margin: 0 0 0.7rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: 0.92rem; }
+.tr-agree { display: flex; gap: 0.5rem; align-items: flex-start; font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+.tr-agree input { margin-top: 0.2rem; }
+.tr-danger {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.85rem;
+  background: var(--copper); color: var(--on-copper); animation: tr-pulse 1.4s ease-in-out infinite;
+}
+@keyframes tr-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--copper) 30%, transparent); } }
+.tr-fs-wrap { z-index: 2000; }
+.tr-fs-card { max-width: 440px; text-align: center; display: grid; justify-items: center; gap: 0.6rem; border-color: var(--copper); }
+.tr-fs-card h2, .tr-fs-card p { margin: 0; }
+.tr-fs-ico { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--copper); color: var(--on-copper); }
+@media (prefers-reduced-motion: reduce) { .tr-danger { animation: none; } }
+
+/* Question numbers: the numbers stay put; after a reshuffle a different question sits behind each one */
+.tr-pal { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tr-pal-n { min-width: 2.25rem; height: 2.25rem; padding: 0 0.5rem; border-radius: 10px; border: 1.5px solid var(--border, rgba(128,128,128,.4)); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.tr-pal-n.is-answered { background: color-mix(in srgb, var(--copper) 16%, transparent); border-color: var(--copper); }
+.tr-pal-n.is-current { background: var(--copper); border-color: var(--copper); color: var(--on-copper); }
+.tr-pal-n:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+
+/* No rubber-band stretch at the top or bottom of any page (trackpad, touch), so the page background never shows through. */
+html, body { overscroll-behavior: none; }
+
+/* ---------- account menu groups + admin view badge ---------- */
+.menu { min-width: 220px; }
+.menu-group { display: grid; padding-bottom: 0.3rem; margin-bottom: 0.3rem; border-bottom: 1px solid var(--line); }
+.menu-group-label {
+  display: block; padding: 0.35rem 0.7rem 0.2rem; font-size: 0.7rem; font-weight: 800;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted);
+}
+.menu a.is-here { color: var(--yellow); font-weight: 700; }
+.menu a.is-here::after { content: " \2713"; }
+.menu > .menu-lite { justify-content: space-between; }
+.menu-lite span { padding: 0.1rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.menu-lite .is-on { background: var(--emerald); border-color: var(--emerald); color: var(--on-emerald); }
+.menu-sep { height: 1px; margin: 0.3rem 0; background: var(--line); }
+/* Compact rows with a thin line between them. */
+.menu .menu-group a, .menu > a, .menu > button { display: flex; align-items: center; min-height: 38px; padding: 0.3rem 0.7rem; border-radius: 6px; }
+.menu a + a { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); border-top-left-radius: 0; border-top-right-radius: 0; }
+.menu a.is-here::after { margin-left: 0.35rem; }
+.view-badge {
+  --vb: var(--yellow);
+  display: inline-flex; align-items: center; gap: 0.4rem; min-height: 30px; padding: 0 0.75rem 0 0.6rem;
+  border-radius: 999px; font-size: 0.78rem; line-height: 1; white-space: nowrap;
+  border: 1px solid color-mix(in srgb, var(--vb) 45%, transparent);
+  background: color-mix(in srgb, var(--vb) 12%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+}
+.view-badge.is-teacher { --vb: var(--sage); }
+.view-badge-dot {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--vb);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--vb) 25%, transparent);
+}
+.view-badge-kicker { color: var(--ink-muted); font-weight: 600; }
+.view-badge-role { color: var(--ink); font-weight: 800; letter-spacing: 0.01em; }
+:root[data-theme="light"] .view-badge.is-teacher { --vb: #5d7a4c; }
+@media (max-width: 560px) { .view-badge-kicker { display: none; } }
+@media (max-width: 400px) { .view-badge { display: none; } }
+
+/* ---------- maths inside question text ---------- */
+.math-text { white-space: pre-line; overflow-wrap: anywhere; }
+.math-text sup, .math-text sub { font-size: 0.72em; line-height: 0; position: relative; vertical-align: baseline; }
+.math-text sup { top: -0.45em; }
+.math-text sub { bottom: -0.2em; }
+/* √5 with its bar, drawn to fit whatever is under it. The √ character stays for screen readers and copying. */
+.math-root { display: inline-block; position: relative; padding-left: 0.6em; line-height: 1.15; white-space: nowrap; }
+.math-root > svg { position: absolute; left: 0.04em; top: 0.02em; width: 0.58em; height: 98%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 0.075em; stroke-linejoin: round; }
+.math-root > svg path { vector-effect: non-scaling-stroke; }
+.math-root-sign { position: absolute; left: 0; opacity: 0; }
+.math-root-in { display: inline-block; border-top: 0.075em solid currentColor; padding: 0.04em 0.08em 0; }
+/* Short formulas flow with the sentence and wrap at = and + signs. Wide ones scroll by themselves instead of widening the page. */
+.math-inline.is-wide { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; padding: 0.15em 0.12em; scrollbar-width: none; }
+.math-block { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* The site limits every svg to its parent, which shrinks the arrow over a vector to nothing. */
+.math-text .katex svg { max-width: none; }
+.math-text .katex { font-size: 1.08em; white-space: normal; }
+
+/* ---------- numbers that are still loading (components/StatValue.tsx) ---------- */
+.stat-skel {
+  display: inline-block; width: 2.4ch; height: 0.78em; border-radius: 0.3em; vertical-align: -0.04em;
+  background: color-mix(in srgb, var(--ink) 16%, transparent); animation: stat-skel 1.2s ease-in-out infinite alternate;
+}
+@keyframes stat-skel { to { opacity: 0.4; } }
+
+/* ---------- light/dark button in the header (components/ThemeButton.tsx) ---------- */
+.theme-btn {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 1px solid var(--line); color: var(--ink); background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.theme-btn:hover { border-color: var(--yellow); }
+
+/* ---------- "..." menu on a table row (components/admin/RowMenu.tsx) ---------- */
+.row-menu-btn {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer;
+  border-radius: 10px; border: 1px solid var(--line); color: var(--ink); background: transparent;
+}
+.row-menu-btn:hover:not(:disabled), .row-menu-btn[aria-expanded="true"] { border-color: var(--yellow); }
+.row-menu {
+  position: fixed; z-index: 90; min-width: 180px; padding: 6px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line); box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+}
+.row-menu button {
+  display: block; width: 100%; min-height: 44px; padding: 0 0.8rem; text-align: left; cursor: pointer;
+  border: 0; border-radius: 8px; font: inherit; font-size: 0.92rem; color: var(--ink); background: transparent;
+}
+.row-menu button:hover, .row-menu button:focus-visible { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+.row-menu button.is-danger { color: var(--orange); }
+
+/* ---------- a score with its bar (My results) ---------- */
+.result-score { display: grid; gap: 0.35rem; flex: none; width: 8.5rem; text-align: right; }
+
+/* ---------- switching between light and dark (lib/themeSwitch.ts): the new theme opens as a circle out of the button ---------- */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; }
+::view-transition-new(root) { z-index: 2; animation: theme-reveal 0.68s cubic-bezier(0.22, 0.8, 0.24, 1) both; }
+@keyframes theme-reveal {
+  from { clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 50%)); }
+  to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 50%)); }
+}
+/* browsers without View Transitions: a soft colour fade */
+html.theme-switching body, html.theme-switching body *:not(.arc-theme-toggle, .arc-theme-toggle *) {
+  transition-property: background-color, color, border-color, box-shadow, fill, stroke !important;
+  transition-duration: 0.5s !important;
+  transition-timing-function: ease !important;
+}
+@media (prefers-reduced-motion: reduce) { ::view-transition-old(root), ::view-transition-new(root) { animation: none !important; } }

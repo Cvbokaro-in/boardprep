@@ -1,18 +1,24 @@
 "use client";
 
+import { homeForRole } from "@/lib/routes";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getChallenge, getSession, requestOtp, verifyOtp } from "@/lib/auth";
+import { getChallenge, getSession, requestOtp, verifyOtp, withAuthTimeout } from "@/lib/auth";
+import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
+import SuspendedNotice from "@/components/SuspendedNotice";
+import { useHumanCheck } from "@/components/useHumanCheck";
 
 export default function VerifyOtpPage() {
   const router = useRouter();
+  const getProof = useHumanCheck();
   const [info, setInfo] = useState<ReturnType<typeof getChallenge>>(null);
   const [ready, setReady] = useState(false);
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [suspended, setSuspended] = useState<SuspensionInfo | null>(null);
 
   useEffect(() => {
     const current = getChallenge();
@@ -35,28 +41,48 @@ export default function VerifyOtpPage() {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await verifyOtp(code);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
+    setError("");
+    try {
+      const result = await withAuthTimeout(verifyOtp(code, getProof));
+      if (!result.ok && result.suspended) {
+        setSuspended(result.suspended);
+        return;
+      }
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      const session = getSession();
+      try {
+        sessionStorage.setItem("showPostLoginLoader", "true");
+      } catch {}
+      router.replace(homeForRole(session?.role));
+    } catch (error) {
+      console.error("OTP verification failed:", error);
+      setError("Could not verify the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    const session = getSession();
-    router.replace(`/${session?.role ?? "student"}/dashboard`);
   }
 
   async function resend() {
     if (!info || busy) return;
     setBusy(true);
-    const result = await requestOtp(info.email, info.regNo);
-    setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
     setError("");
-    setCode("");
-    setInfo(getChallenge());
+    try {
+      const result = await withAuthTimeout(requestOtp(info.email, info.regNo, getProof));
+      if (!result.ok) {
+        setError(result.error);
+        return;
+      }
+      setCode("");
+      setInfo(getChallenge());
+    } catch (error) {
+      console.error("OTP resend failed:", error);
+      setError("Could not resend the code. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (!ready || !info) {
@@ -71,12 +97,9 @@ export default function VerifyOtpPage() {
 
   return (
     <AuthShell title="Enter your code" onSubmit={submit}>
+      {suspended && <SuspendedNotice info={suspended} />}
       <p>
-        We sent a {len}-digit code to <strong>{info.email}</strong>. It works for 5 minutes.
-      </p>
-
-      <p className="auth-note" style={{ marginTop: 0, marginBottom: "1rem" }}>
-        Check your inbox, and your spam folder if it is not there.
+        We sent a {len}-digit code to <strong>{info.email}</strong>. It works for 5 minutes. If it is not in your inbox, check spam.
       </p>
 
       <label className="field">

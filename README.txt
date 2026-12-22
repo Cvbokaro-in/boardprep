@@ -1,7 +1,7 @@
 ============================================================
  BoardPrep Revision PDF & Storage Bucket Fix
 ============================================================
-
+...
 This package fixes the revision PDF opening issue ("Invalid" error)
 when using Supabase Storage buckets for PDFs:
 

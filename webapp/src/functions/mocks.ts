@@ -1,4 +1,7 @@
+import "server-only";
+import { submitLimiter } from "../services/aiSafety";
 import { hasAdminSession } from "../config/adminKey";
+import { closeSession } from "./mockSession";
 import {
   bearerToken,
   HttpError,
@@ -27,7 +30,8 @@ import {
   fail,
   ok,
   okPrivateRead,
-  okPublicRead,
+  requireId,
+  requireSignedIn,
   toResponse,
   type BackendRequest,
   type BackendResponse,
@@ -87,6 +91,7 @@ async function resolveStudentOrDemoUser(req: BackendRequest): Promise<{ userId: 
 export async function handleMocks(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method === "GET") {
+      await requireSignedIn(req);
       const rawClass = req.query?.classLevel ? Number(req.query.classLevel) : undefined;
       const classLevel = rawClass === 10 || rawClass === 12 ? rawClass : undefined;
       const rawType = req.query?.type;
@@ -98,7 +103,7 @@ export async function handleMocks(req: BackendRequest): Promise<BackendResponse>
         listSubjects(),
       ]);
 
-      return okPublicRead({ tests, subjects });
+      return okPrivateRead({ tests, subjects });
     }
 
     if (req.method === "POST") {
@@ -131,13 +136,14 @@ export async function handleMockById(
     if (!testId) return fail(400, "Test ID is required.");
 
     if (req.method === "GET") {
+      await requireSignedIn(req); // exam questions are not public
       const test = await getMockById(testId);
       return okPrivateRead({ test });
     }
 
     if (req.method === "DELETE") {
       await requireTeacherOrAdmin(req);
-      await deleteMockTest(testId);
+      await deleteMockTest(supabaseIsConfigured ? requireId(testId, "test id") : testId);
       return ok({ ok: true });
     }
 
@@ -171,7 +177,9 @@ export async function handleMockSubmit(
         ? (body.customTest as { test?: any; questions?: any[] })
         : undefined;
 
+    submitLimiter.check(userId);
     const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers, customTest);
+    await closeSession(userId, parsed.testId);
     return ok({ attempt }, 201);
   } catch (err) {
     return toResponse(err);
@@ -199,6 +207,7 @@ export async function handleResults(req: BackendRequest): Promise<BackendRespons
         answers: body.answers,
       });
       if (!parsed.ok) return fail(400, parsed.error);
+      submitLimiter.check(userId);
       const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers);
       return ok({ attempt }, 201);
     }
@@ -220,8 +229,8 @@ export async function handleResultById(
   try {
     if (req.method !== "GET") return fail(405, "Method not allowed.");
     const user = await authenticate(req);
-    const attemptId = (attemptIdParam ?? req.query?.attemptId)?.trim();
-    if (!attemptId) return fail(400, "Attempt ID is required.");
+    const attemptId = (attemptIdParam ?? req.query?.attemptId ?? "").trim();
+    requireId(attemptId, "attempt id");
     const attempt = await getAttemptById(
       user.userId,
       attemptId,
@@ -245,7 +254,7 @@ export async function handleMockProgress(req: BackendRequest): Promise<BackendRe
       case "GET": {
         const testId = req.query?.testId?.trim();
         if (!testId) return fail(400, "Test ID is required.");
-        const progress = await getTestProgress(user.userId, testId);
+        const progress = await getTestProgress(user.userId, requireId(testId, "test id"));
         return okPrivateRead({ progress });
       }
       case "PUT":
@@ -254,7 +263,7 @@ export async function handleMockProgress(req: BackendRequest): Promise<BackendRe
         const rawTestId = typeof body.testId === "string" ? body.testId : req.query?.testId;
         const testId = rawTestId?.trim();
         if (!testId) return fail(400, "Test ID is required.");
-        const progress = await saveTestProgress(user.userId, testId, body);
+        const progress = await saveTestProgress(user.userId, requireId(testId, "test id"), body);
         return ok({ progress });
       }
       case "DELETE": {
@@ -263,7 +272,7 @@ export async function handleMockProgress(req: BackendRequest): Promise<BackendRe
           req.query?.testId ?? (typeof body.testId === "string" ? body.testId : undefined);
         const testId = rawTestId?.trim();
         if (!testId) return fail(400, "Test ID is required.");
-        await clearTestProgress(user.userId, testId);
+        await clearTestProgress(user.userId, requireId(testId, "test id"));
         return ok({ ok: true });
       }
       default:

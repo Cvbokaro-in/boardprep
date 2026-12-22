@@ -1,6 +1,10 @@
+import type { SuspensionInfo } from "@/config/suspension";
+import { isTestEmail } from "@/config/testLogin";
 import type { AppRole, AppSession } from "./types";
-import { supabase, supabaseConfigured } from "./supabase";
+import { adoptSession, endAuthSession, getAuthSession, keepSession } from "./authSession";
+import { signInClient, supabase, supabaseConfigured } from "./supabase";
 import { clearClientCache, setCacheScope } from "./clientCache";
+import { forgetHome, rememberHome } from "./savedHome";
 
 /*
  * Sign-in. The school registration number is checked against the school's list, Supabase emails a 6-digit code,
@@ -12,6 +16,7 @@ import { clearClientCache, setCacheScope } from "./clientCache";
 const SESSION_KEY = "boardprep.session";
 const PENDING_KEY = "boardprep.pending";
 const CLASS_KEY = "boardprep.class";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-/i;
 const RESEND_COOLDOWN_MS = 30 * 1000;
 const MAX_SENDS = 4;
 const CODE_LENGTH = 6;
@@ -22,13 +27,24 @@ const ADMIN_CODE = "009";
 const ADMIN_KEY_USER = "admin-key";
 const ADMIN_KEY_MIN = 16;
 
+/*
+ * Dev-only backdoor codes: 001 signs in as a fake test student, 002 as a fake test teacher,
+ * 003 as the admin (an alias for the existing 009 code, which still works too). Exactly like
+ * 009, the server decides whether any of these work at all (isDevShortcutAllowed in
+ * config/supabaseAdmin.ts): a production build with BOARDPREP_DEMO_LOGIN unset refuses all
+ * four codes, so none of this is reachable on the deployed site.
+ */
+const STUDENT_CODE = "001";
+const TEACHER_CODE = "002";
+const ADMIN_CODE_ALT = "003";
+
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const regNoPattern = /^[A-Za-z0-9][A-Za-z0-9\-/ ]{2,19}$/;
 
-type Result = { ok: true } | { ok: false; error: string };
+type Result = { ok: true } | { ok: false; error: string; suspended?: SuspensionInfo };
 export type SignInResult =
   | { ok: true; direct?: boolean }
-  | { ok: false; error: string; field?: "email" | "regNo" };
+  | { ok: false; error: string; field?: "email" | "regNo"; suspended?: SuspensionInfo };
 
 function withTimeout<T>(promise: PromiseLike<T>, ms: number): Promise<T | null> {
   return new Promise((resolve) => {
@@ -49,6 +65,7 @@ function saveSession(session: AppSession): Result {
   try {
     sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     setCacheScope(session.userId);
+    rememberHome(session.admin ? "admin" : session.role);
   } catch {
     return {
       ok: false,
@@ -77,7 +94,7 @@ function validate(
     return {
       ok: false,
       field: "regNo",
-      error: "Enter your school registration number (3 to 20 letters or numbers).",
+      error: "Enter your school registration number (students) or Employee ID (teachers): 3 to 20 letters or numbers.",
     };
   }
   return { ok: true, email, regNo };
@@ -102,14 +119,74 @@ function writePending(p: Pending) {
   }
 }
 
+/** Gives a fresh answer for the bot check (components/useHumanCheck.ts). Each one works once. */
+export type GetProof = () => Promise<string>;
+
+const CHECK_FAILED = "The security check did not finish. Reload the page and try again.";
+const UNREACHABLE = "We could not reach the server. Check your connection and try again.";
+const AUTH_REQUEST_TIMEOUT_MS = 30_000;
+
+export async function withAuthTimeout<T>(request: Promise<T>): Promise<T> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      request,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error("Sign-in request timed out.")),
+          AUTH_REQUEST_TIMEOUT_MS
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout !== undefined) clearTimeout(timeout);
+  }
+}
+
+/** Runs the bot check and asks the server whether this email may go on (see app/api/auth/otp). Returns an error text or null. */
+async function passGate(step: "request" | "verify", email: string, getProof: GetProof): Promise<string | null> {
+  let proof: string;
+  try {
+    proof = await getProof();
+  } catch {
+    return CHECK_FAILED;
+  }
+  try {
+    const res = await fetch("/api/auth/otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ step, email, proof }),
+    });
+    if (res.ok) return null;
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    return json.error ?? "Something went wrong. Please try again.";
+  } catch {
+    return UNREACHABLE;
+  }
+}
+
 export async function requestOtp(
   rawEmail: string,
-  rawRegNo: string
+  rawRegNo: string,
+  getProof: GetProof
 ): Promise<SignInResult> {
-  if (rawEmail.trim() === ADMIN_CODE || rawRegNo.trim() === ADMIN_CODE) {
+  const email = rawEmail.trim();
+  const regNo = rawRegNo.trim();
+  if (email === ADMIN_CODE || regNo === ADMIN_CODE || email === ADMIN_CODE_ALT || regNo === ADMIN_CODE_ALT) {
     // The server decides whether the local demo login is enabled (runtime flag),
     // so a production build cannot grant admin just because it contains this code.
-    return demoAdminSignIn();
+    return demoAdminSignIn(getProof);
+  }
+  if (email === STUDENT_CODE || regNo === STUDENT_CODE) {
+    return demoRoleSignIn("student", getProof);
+  }
+  if (email === TEACHER_CODE || regNo === TEACHER_CODE) {
+    return demoRoleSignIn("teacher", getProof);
+  }
+  if (isTestEmail(email)) {
+    const testEmail = email.toLowerCase();
+    const saved = saveSession({ userId: testEmail, role: "student", displayName: nameFromEmail(testEmail), email: testEmail, section: "A" });
+    return saved.ok ? { ok: true, direct: true } : saved;
   }
   const typed = rawEmail.trim();
   if (
@@ -117,7 +194,7 @@ export async function requestOtp(
     typed.length >= ADMIN_KEY_MIN &&
     !/\s/.test(typed)
   ) {
-    return adminKeySignIn(typed);
+    return adminKeySignIn(typed, getProof);
   }
   const checked = validate(rawEmail, rawRegNo);
   if (!checked.ok) return checked;
@@ -128,16 +205,22 @@ export async function requestOtp(
         "BoardPrep is not connected to its database. Please tell the person who manages it.",
     };
   }
-  return requestLive(checked.email, checked.regNo);
+  return requestLive(checked.email, checked.regNo, getProof);
 }
 
 /** Types 009: the server confirms the demo login is enabled and sets the admin cookie. */
-async function demoAdminSignIn(): Promise<SignInResult> {
+async function demoAdminSignIn(getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
+  try {
+    proof = await getProof();
+  } catch {
+    return { ok: false, error: CHECK_FAILED };
+  }
   try {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ demo: true }),
+      body: JSON.stringify({ demo: true, proof }),
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -164,12 +247,73 @@ async function demoAdminSignIn(): Promise<SignInResult> {
   return saved.ok ? { ok: true, direct: true } : saved;
 }
 
-async function adminKeySignIn(key: string): Promise<SignInResult> {
+/**
+ * Types 001 or 002: asks the server whether the demo shortcut is enabled (it refuses on a
+ * deployed build), then signs into a fixed, fake test account. No real student or teacher
+ * data is touched. The account sends a fixed "student" / "teacher" bearer token that the
+ * backend only accepts under the same server-side flag (see verifyStudentToken).
+ */
+async function demoRoleSignIn(role: "student" | "teacher", getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
+  try {
+    proof = await getProof();
+  } catch {
+    return { ok: false, error: CHECK_FAILED };
+  }
   try {
     const res = await fetch("/api/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ key }),
+      body: JSON.stringify({ demoRole: role, proof }),
+    });
+    const json = (await res.json().catch(() => ({}))) as { error?: string };
+    if (!res.ok) {
+      return {
+        ok: false,
+        field: "email",
+        error: json.error ?? "Demo sign-in is not available on this server.",
+      };
+    }
+  } catch {
+    return {
+      ok: false,
+      error: "We could not reach the server. Check your connection and try again.",
+    };
+  }
+  const saved = saveSession(
+    role === "student"
+      ? {
+          userId: "local-student",
+          role: "student",
+          displayName: "Test Student",
+          email: "student@boardprep.local",
+          regNo: "TEST-STUDENT",
+          section: "A",
+        }
+      : {
+          userId: "local-teacher",
+          role: "teacher",
+          displayName: "Test Teacher",
+          email: "teacher@boardprep.local",
+          regNo: "TEST-TEACHER",
+          subject: "Mathematics",
+        }
+  );
+  return saved.ok ? { ok: true, direct: true } : saved;
+}
+
+async function adminKeySignIn(key: string, getProof: GetProof): Promise<SignInResult> {
+  let proof: string;
+  try {
+    proof = await getProof();
+  } catch {
+    return { ok: false, error: CHECK_FAILED };
+  }
+  try {
+    const res = await fetch("/api/admin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key, proof }),
     });
     const json = (await res.json().catch(() => ({}))) as { error?: string };
     if (!res.ok) {
@@ -196,7 +340,53 @@ async function adminKeySignIn(key: string): Promise<SignInResult> {
   return saved.ok ? { ok: true, direct: true } : saved;
 }
 
-async function requestLive(email: string, regNo: string): Promise<SignInResult> {
+const SUSPENDED_KEY = "boardprep.suspendedNotice";
+const SUSPENDED_CHECK_KEY = "boardprep.suspendedCheck";
+
+/** Keeps the reason so the sign-in screen can show it after the person is sent back there. */
+function rememberSuspension(info: SuspensionInfo) {
+  try {
+    sessionStorage.setItem(SUSPENDED_KEY, JSON.stringify(info));
+  } catch {
+    /* the sign-in screen will simply not have the reason */
+  }
+}
+
+/** The suspension notice waiting for the sign-in screen, shown once. */
+export function takeSuspendedNotice(): SuspensionInfo | null {
+  try {
+    const raw = sessionStorage.getItem(SUSPENDED_KEY);
+    sessionStorage.removeItem(SUSPENDED_KEY);
+    return raw ? (JSON.parse(raw) as SuspensionInfo) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Asks the server whether an account is suspended (null = could not ask, which must never block a sign-in). */
+async function fetchSuspension(who: { token: string } | { email: string; regNo: string }): Promise<SuspensionInfo | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const url =
+      "token" in who
+        ? "/api/suspension"
+        : `/api/suspension?email=${encodeURIComponent(who.email)}&regNo=${encodeURIComponent(who.regNo)}`;
+    const res = await fetch(url, {
+      cache: "no-store",
+      signal: controller.signal,
+      headers: "token" in who ? { Authorization: `Bearer ${who.token}` } : undefined,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = (await res.json()) as Partial<SuspensionInfo>;
+    return { suspended: json.suspended === true, reason: json.reason ?? null, by: json.by ?? null, at: json.at ?? null };
+  } catch {
+    return null;
+  }
+}
+
+async function requestLive(email: string, regNo: string, getProof: GetProof): Promise<SignInResult> {
   const now = Date.now();
   const before = readPending();
   const same = before?.email === email ? before : null;
@@ -217,6 +407,13 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
       };
     }
   }
+  const refused = await passGate("request", email, getProof);
+  if (refused) return { ok: false, field: "email", error: refused };
+  // A suspended account is told why, instead of getting a code it could not use.
+  const suspension = await fetchSuspension({ email, regNo });
+  if (suspension?.suspended) {
+    return { ok: false, error: "This account is suspended.", suspended: suspension };
+  }
   const sb = supabase();
   const listed = await sb.rpc("can_sign_in", { p_email: email, p_reg_no: regNo });
   if (listed.error) {
@@ -235,19 +432,14 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
       ok: false,
       field: "regNo",
       error:
-        "We could not match that email and registration number. Check both, or ask your school.",
+        "We could not match that email and registration number / Employee ID. Check both, or ask your school.",
     };
   }
-  let sent = await sb.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: false, data: { reg_no: regNo } },
-  });
-  if (sent.error && sent.error.status !== 429) {
-    sent = await sb.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true, data: { reg_no: regNo } },
-    });
-  }
+  const { auth } = signInClient();
+  const send = (shouldCreateUser: boolean) =>
+    auth.signInWithOtp({ email, options: { shouldCreateUser, data: { reg_no: regNo } } });
+  let sent = await send(false);
+  if (sent.error && sent.error.status !== 429) sent = await send(true);
   if (sent.error) {
     return {
       ok: false,
@@ -259,6 +451,12 @@ async function requestLive(email: string, regNo: string): Promise<SignInResult> 
   }
   writePending({ email, regNo, sentAt: now, sends: (same?.sends ?? 0) + 1 });
   return { ok: true };
+}
+
+/** Called when the server reports the account was just suspended (for example by the third mock-test warning). */
+export function signOutSuspended(info: SuspensionInfo) {
+  rememberSuspension(info);
+  signOut();
 }
 
 export function getChallenge() {
@@ -283,7 +481,7 @@ function nameFromEmail(email: string) {
   return local ? local.charAt(0).toUpperCase() + local.slice(1) : "Student";
 }
 
-export async function verifyOtp(code: string): Promise<Result> {
+export async function verifyOtp(code: string, getProof: GetProof): Promise<Result> {
   if (!authIsLive) {
     return {
       ok: false,
@@ -291,27 +489,35 @@ export async function verifyOtp(code: string): Promise<Result> {
         "BoardPrep is not connected to its database. Please tell the person who manages it.",
     };
   }
-  return verifyLive(code);
+  return verifyLive(code, getProof);
 }
 
-async function verifyLive(code: string): Promise<Result> {
+async function verifyLive(code: string, getProof: GetProof): Promise<Result> {
   const pending = readPending();
   if (!pending) return { ok: false, error: "Start again and request a new code." };
-  const sb = supabase();
-  const { data, error } = await sb.auth.verifyOtp({
+  const refused = await passGate("verify", pending.email, getProof);
+  if (refused) return { ok: false, error: refused };
+  const { data, error } = await signInClient().auth.verifyOtp({
     email: pending.email,
     token: code.trim(),
     type: "email",
   });
-  if (error || !data.user) {
+  if (error || !data.user || !data.session) {
     return {
       ok: false,
       error: "That code is not right, or it has expired. Check it, or request a new one.",
     };
   }
+  adoptSession(data.session);
   const session = await loadSession(data.user.id, pending.email);
   if (!session) {
-    await sb.auth.signOut();
+    // A suspended account cannot read its own profile, so say why instead of "not set up".
+    const suspension = await fetchSuspension({ token: data.session.access_token });
+    await keepSession(data.session); // so that signing out can also end it at Supabase
+    await endAuthSession();
+    if (suspension?.suspended) {
+      return { ok: false, error: "This account is suspended.", suspended: suspension };
+    }
     return {
       ok: false,
       error: "Your account is not set up yet. Please ask your school.",
@@ -322,7 +528,61 @@ async function verifyLive(code: string): Promise<Result> {
   } catch {
     /* nothing to clear */
   }
-  return saveSession(session);
+  await Promise.all([keepSession(data.session), rememberDevice(data.session.access_token)]);
+  const saved = saveSession(session);
+  if (saved.ok) await recordLoginAudit(data.session.access_token);
+  return saved;
+}
+
+/*
+ * "Keep me signed in" for 3 days: the server sets a signed HttpOnly cookie (bp_login). While it is valid this device
+ * opens straight into the app; after 3 days the person signs in again. See config/loginCookie.ts.
+ */
+async function rememberDevice(accessToken: string | undefined) {
+  if (!accessToken) return;
+  try {
+    await fetch("/api/auth/remember", { method: "POST", headers: { Authorization: `Bearer ${accessToken}` } });
+  } catch {
+    /* offline: the next sign-in check will simply ask for the code again after 3 days */
+  }
+}
+
+async function recordLoginAudit(accessToken: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch("/api/auth/login-audit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      console.error("Could not record successful sign-in:", body.error ?? response.statusText);
+    }
+  } catch (error) {
+    console.error("Could not record successful sign-in:", error);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** true = still inside the 3 days, false = expired or missing, null = could not ask (offline). */
+async function rememberStillValid(userId: string): Promise<boolean | null> {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 3000);
+    const res = await fetch(`/api/auth/remember?uid=${encodeURIComponent(userId)}`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const json = (await res.json()) as { valid?: boolean };
+    return json.valid === true;
+  } catch {
+    return null;
+  }
 }
 
 async function loadSession(
@@ -330,11 +590,12 @@ async function loadSession(
   email: string
 ): Promise<AppSession | null> {
   const sb = supabase();
-  let { data, error } = await sb
+  const { data: initialData, error } = await sb
     .from("profiles")
     .select("full_name, role, class_level, reg_no, section, subject")
     .eq("id", userId)
     .maybeSingle();
+  let data = initialData;
 
   if (error) {
     const fallback = await sb
@@ -443,15 +704,51 @@ export async function refreshSession(): Promise<AppSession | null> {
     return null;
   }
   const cached = getSession();
-  const authRes = await withTimeout(supabase().auth.getSession(), 3000);
-  if (!authRes) {
+  if (cached && isTestEmail(cached.userId)) return cached;
+  // A slow or unreachable server must not sign anyone out.
+  const auth = await withTimeout(getAuthSession({ ask: true }).then((value) => ({ value })), 8000);
+  if (!auth || auth.value === undefined) {
     return cached;
   }
-  const user = authRes.data.session?.user;
-  if (!user) {
-    if (cached) return cached;
-    clearLocal();
+  if (!auth.value) {
+    // Local test accounts have no Supabase sign-in.
+    if (cached && !UUID.test(cached.userId)) return cached;
+    if (!cached) return null;
+    forgetHome();
+    // The sign-in is over. Ask for a code again, but leave unsent test answers in place for when this person is back.
+    try {
+      sessionStorage.removeItem(SESSION_KEY);
+    } catch {
+      /* nothing to clear */
+    }
+    setCacheScope(null);
     return null;
+  }
+  const { user, accessToken: token } = auth.value;
+  // Signed in for more than 3 days (or no sign-in cookie on this device): ask for the code again.
+  if ((await rememberStillValid(user.id)) === false) {
+    signOut();
+    return null;
+  }
+  // Suspended while signed in? Sign out now and show the reason on the sign-in screen. Asked at most once a minute.
+  let lastCheck = 0;
+  try {
+    lastCheck = Number(sessionStorage.getItem(SUSPENDED_CHECK_KEY) ?? 0);
+  } catch {
+    /* ask again */
+  }
+  if (Date.now() - lastCheck > 60_000) {
+    const info = await fetchSuspension({ token });
+    try {
+      sessionStorage.setItem(SUSPENDED_CHECK_KEY, String(Date.now()));
+    } catch {
+      /* ask again next time */
+    }
+    if (info?.suspended) {
+      rememberSuspension(info);
+      signOut();
+      return null;
+    }
   }
   if (
     cached &&
@@ -460,7 +757,7 @@ export async function refreshSession(): Promise<AppSession | null> {
   ) {
     return cached;
   }
-  const session = await withTimeout(loadSession(user.id, user.email ?? ""), 3000);
+  const session = await withTimeout(loadSession(user.id, user.email), 3000);
   if (!session) return cached;
   saveSession(session);
   return session;
@@ -480,10 +777,24 @@ function clearLocal() {
   try {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(PENDING_KEY);
+    sessionStorage.removeItem(SUSPENDED_CHECK_KEY);
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i);
+      if (
+        k &&
+        (k.startsWith("boardprep.annPopup.") ||
+          k.startsWith("boardprep.panel-route.") ||
+          k === "boardprep.panel-login-transition" ||
+          k === "showPostLoginLoader")
+      ) {
+        sessionStorage.removeItem(k);
+      }
+    }
   } catch {
     /* nothing to clear */
   }
   setCacheScope(null);
+  forgetHome();
   clearClientCache();
   try {
     localStorage.removeItem(CLASS_KEY);
@@ -518,6 +829,7 @@ export function signOut() {
     void fetch("/api/admin/login", { method: "DELETE" }).catch(() => undefined);
   }
   clearLocal();
+  void fetch("/api/auth/remember", { method: "DELETE" }).catch(() => undefined);
 
   // Service-worker caches are separate from the in-memory/localStorage cache.
   if (typeof window !== "undefined" && "caches" in window) {
@@ -531,10 +843,5 @@ export function signOut() {
       .catch(() => undefined);
   }
 
-  // The access token is cached for 60 s inside apiAuth; drop it on sign-out.
-  void import("./apiAuth")
-    .then((m) => m.clearCachedAccessToken())
-    .catch(() => undefined);
-
-  if (authIsLive) void supabase().auth.signOut();
+  if (authIsLive) void endAuthSession();
 }

@@ -23,6 +23,7 @@ import { loadStudentQotd } from "@/lib/qotd";
 import { loadStudentSection } from "@/lib/profile";
 import { fetchMocks, fetchResults, findTestTitleById, getCachedResults, getInitialMockById } from "@/lib/mocks";
 import type { Attempt } from "@/lib/types";
+import Select from "@/components/ui/Select";
 
 const CardDoodle = dynamic(() => import("@/components/CardDoodle"), { ssr: false });
 
@@ -30,17 +31,18 @@ const barClass = (pct: number) => (pct >= 75 ? "" : pct >= REVISION_THRESHOLD ? 
 
 type Tone = "emerald" | "blue" | "sand" | "copper" | "highlight";
 
+// Mock tests and doubts are the main jobs here, so theirs are the filled tiles.
 const offerings: { href: string; label: string; note: string; icon: IconName; tone: Tone; doodle: DoodleName }[] = [
-  { href: "/student/pyqs", label: "Previous-year papers", note: "Original CBSE PDFs", icon: "questions", tone: "emerald", doodle: "book" },
+  { href: "/student/pyqs", label: "Previous-year papers", note: "Original CBSE PDFs", icon: "questions", tone: "blue", doodle: "book" },
   { href: "/student/mock-tests", label: "Mock tests", note: "Full timed papers", icon: "mock", tone: "highlight", doodle: "clip" },
-  { href: "/student/revision", label: "Revision", note: "Cheat sheets and short videos", icon: "revision", tone: "sand", doodle: "bulb" },
-  { href: "/student/results", label: "My results", note: "Every test you took", icon: "results", tone: "copper", doodle: "chart" },
-  { href: "/student/announcements", label: "Announcements", note: "School updates and notices", icon: "megaphone", tone: "blue", doodle: "wave" },
+  { href: "/student/revision", label: "Revision", note: "Cheat sheets and short videos", icon: "revision", tone: "blue", doodle: "bulb" },
+  { href: "/student/results", label: "My results", note: "Every test you took", icon: "results", tone: "blue", doodle: "chart" },
 ];
 
 const learn: typeof offerings = [
   { href: "/student/doubts", label: "Doubts", note: "Write what you could not understand", icon: "doubt", tone: "highlight", doodle: "pencil" },
   { href: "/student/books", label: "Digital books", note: "Read your books on screen", icon: "book", tone: "blue", doodle: "book" },
+  { href: "/student/announcements", label: "Announcements", note: "School updates and notices", icon: "megaphone", tone: "blue", doodle: "wave" },
 ];
 
 /* One row of linked boxes. Each box is a ReactBits Glare Hover card. */
@@ -56,8 +58,9 @@ function OfferGrid({ items, two, three }: { items: typeof offerings; two?: boole
             background="transparent"
             borderColor="transparent"
             borderRadius="12px"
-            glareColor="#f6e7d6"
-            glareOpacity={0.22}
+            glareColor="var(--glare-color)"
+            glareOpacity={0.14}
+            glareSize={24}
           >
             <Link
               href={o.href}
@@ -196,7 +199,7 @@ export default function StudyPage() {
           <TextType
             as="p"
             className="muted sd-sub"
-            text="Pick a practice area, or take today's question on the ribbon."
+            text="Pick a practice area, or answer today's question."
             typingSpeed={22}
             initialDelay={500}
             showCursor={false}
@@ -211,7 +214,7 @@ export default function StudyPage() {
           >
             <label className="sd-preview-label">
               Preview class
-              <select
+              <Select
                 className="sd-preview-select"
                 aria-label="Choose student preview class"
                 value={classLevel}
@@ -219,11 +222,11 @@ export default function StudyPage() {
               >
                 <option value={10}>Class 10</option>
                 <option value={12}>Class 12</option>
-              </select>
+              </Select>
             </label>
             <label className="sd-preview-label">
               Preview section
-              <select
+              <Select
                 className="sd-preview-select"
                 aria-label="Choose student preview section"
                 value={previewSection}
@@ -240,7 +243,7 @@ export default function StudyPage() {
                 {["A", "B", "C", "D"].map((section) => (
                   <option key={section} value={section}>Section {section}</option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
         )}
@@ -252,12 +255,12 @@ export default function StudyPage() {
 
       <section aria-labelledby="practice-title">
         <h2 id="practice-title">Practice</h2>
-        <OfferGrid items={offerings} three />
+        <OfferGrid items={offerings} two />
       </section>
 
       <section aria-labelledby="learn-title">
         <h2 id="learn-title">Learn and ask</h2>
-        <OfferGrid items={learn} two />
+        <OfferGrid items={learn} three />
       </section>
 
       {(topics.length > 0 || weak.length > 0) && (
@@ -300,7 +303,7 @@ export default function StudyPage() {
                   ))}
                 </ul>
                 <p className="muted sd-note">
-                  Orange bars are under {REVISION_THRESHOLD} percent.
+                  Orange bars are under {REVISION_THRESHOLD}%.
                 </p>
               </section>
             </AnimatedContent>

@@ -10,6 +10,7 @@ import { useClassLevel } from "@/lib/useClassLevel";
 import { loadAttempts } from "@/lib/store";
 import { subjectById, testMarks } from "@/data/contentMeta";
 import { fetchMocks, getInitialMocks } from "@/lib/mocks";
+import { count } from "@/lib/format";
 import type { Attempt, Test } from "@/lib/types";
 
 export default function TestList({ type }: { type: "mock" | "revision" }) {
@@ -17,6 +18,8 @@ export default function TestList({ type }: { type: "mock" | "revision" }) {
   const [classLevel] = useClassLevel();
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   const [list, setList] = useState<Test[]>(() => getInitialMocks({ classLevel, type }));
+  /** The class whose full list has arrived. Until then `list` may hold only a sample, so its counts are not shown. */
+  const [readyFor, setReadyFor] = useState<number | null>(null);
 
   useEffect(() => {
     setAttempts(loadAttempts(session.userId));
@@ -38,6 +41,9 @@ export default function TestList({ type }: { type: "mock" | "revision" }) {
       })
       .catch(() => {
         // Initial mocks are already shown
+      })
+      .finally(() => {
+        if (active) setReadyFor(classLevel);
       });
     return () => {
       active = false;
@@ -67,7 +73,7 @@ export default function TestList({ type }: { type: "mock" | "revision" }) {
         </div>
       ) : type === "mock" ? (
         <>
-          <MockFolders tests={list} attempts={attempts} />
+          <MockFolders tests={list} attempts={attempts} counting={readyFor !== classLevel} />
         </>
       ) : (
         <ul className="grid2">
@@ -81,11 +87,11 @@ export default function TestList({ type }: { type: "mock" | "revision" }) {
                 </p>
                 <h3>{t.title}</h3>
                 <p className="muted">
-                  {t.questionIds?.length ?? 0} questions, {t.totalMarks ?? testMarks(t)} marks, {t.durationMinutes} minutes
+                  {count(t.questionIds?.length ?? 0, "question")}, {count(t.totalMarks ?? testMarks(t), "mark")}, {t.durationMinutes} minutes
                 </p>
                 {last && (
                   <p className="muted">
-                    Last score: {last.result.earned} of {last.result.total} ({last.result.percentage} percent)
+                    Last score: {last.result.earned} of {last.result.total} ({last.result.percentage}%)
                   </p>
                 )}
                 <Link href={`/student/tests/${t.id}`} className="btn btn-primary" style={{ marginTop: "0.5rem" }}>

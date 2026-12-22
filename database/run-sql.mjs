@@ -106,6 +106,7 @@ async function connectWithPoolerFallback(rawUrl, label) {
       err &&
       (err.code === 'ENOTFOUND' ||
         err.code === 'EAI_AGAIN' ||
+        err.code === 'ECONNABORTED' ||
         err.code === 'ENETUNREACH' ||
         err.code === 'EHOSTUNREACH' ||
         err.code === 'ETIMEDOUT' ||
@@ -118,7 +119,7 @@ async function connectWithPoolerFallback(rawUrl, label) {
 
     const { protocol, user, encodedPass, projectRef, dbPath } = parsed;
     console.log(
-      `[${label}] Direct host db.${projectRef}.supabase.co has no IPv4 record on this network. Auto-discovering IPv4 Session Pooler...`
+      `[${label}] Could not connect to db.${projectRef}.supabase.co. Auto-discovering IPv4 Session Pooler...`
     );
 
     const candidates = [];
@@ -174,12 +175,12 @@ async function connectWithPoolerFallback(rawUrl, label) {
     }
 
     throw new Error(
-      `Could not reach db.${projectRef}.supabase.co (IPv6-only) or find an active Session Pooler.`
+      `Could not reach db.${projectRef}.supabase.co or find an active Session Pooler.`
     );
   }
 }
 
-export async function runSqlFiles({ label, folder, files }) {
+export async function runSqlFiles({ label, folder, files, force = false }) {
   const url = process.env.DATABASE_URL?.trim();
   if (!url) {
     console.warn(`[${label}] DATABASE_URL is not set in root .env or in-memory environment. Skipping.`);
@@ -260,7 +261,7 @@ export async function runSqlFiles({ label, folder, files }) {
     for (const file of files) {
       const key = `${folder}/${file}`;
       const done = await client.query('SELECT 1 FROM public.applied_sql_files WHERE file = $1', [key]);
-      if (done.rowCount) {
+      if (done.rowCount && !force) {
         console.log(`[${label}] ${file}: already applied, skipping`);
         continue;
       }
@@ -269,7 +270,10 @@ export async function runSqlFiles({ label, folder, files }) {
       try {
         await client.query('BEGIN');
         await client.query(sql);
-        await client.query('INSERT INTO public.applied_sql_files (file) VALUES ($1)', [key]);
+        await client.query(
+          'INSERT INTO public.applied_sql_files (file) VALUES ($1) ON CONFLICT (file) DO UPDATE SET applied_at = NOW()',
+          [key]
+        );
         await client.query('COMMIT');
         ran++;
       } catch (err) {

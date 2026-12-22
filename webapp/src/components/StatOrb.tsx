@@ -12,11 +12,15 @@ export default function StatOrb({
   value,
   tip,
   children,
+  onActivate,
+  className = "",
 }: {
   tone: "streak" | "xp";
   value: number;
   tip: string;
-  children: React.ReactNode;
+  children?: React.ReactNode;
+  onActivate?: () => void;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -25,13 +29,17 @@ export default function StatOrb({
   return (
     <button
       type="button"
-      className={`orb orb-${tone} ${open ? "open" : ""}`}
+      className={`orb orb-${tone} ${open ? "open" : ""} ${className}`}
       aria-label={tip}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
       onClick={() => {
+        if (onActivate) {
+          onActivate();
+          return;
+        }
         setOpen(true);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => setOpen(false), 2600);

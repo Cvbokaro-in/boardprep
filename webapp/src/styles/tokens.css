@@ -5,6 +5,8 @@
    --blue is now deep sage, --yellow is now the hero orange, --orange is now warning red.
    Use these variables everywhere. Never write raw colour values in components. */
 :root {
+  color-scheme: dark;
+
   /* palette */
   --navy-deep: #000000;   /* page, text on orange */
   --navy: #15110d;        /* cards and panels, coffee near-black */
@@ -26,6 +28,21 @@
   --ink: var(--cream);
   --ink-soft: color-mix(in srgb, var(--cream) 82%, transparent);
   --ink-muted: color-mix(in srgb, var(--cream) 66%, transparent);
+
+  /* inputs & autofill */
+  --input-bg: #120e0b;
+  --input-bg-focus: #18130f;
+  --input-ink: var(--ink);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23f6e7d6' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+
+  /* compact Arclight hover tokens (dark) */
+  --hover-lift: -3px;
+  --hover-scale: 1.012;
+  --hover-border: color-mix(in srgb, var(--yellow) 48%, transparent);
+  --hover-sheen: color-mix(in srgb, var(--cream) 14%, transparent);
+  --hover-shadow: 0 14px 26px -14px color-mix(in srgb, var(--navy-deep) 82%, transparent), 0 0 16px -8px color-mix(in srgb, var(--yellow) 26%, transparent);
+  --glare-color: #f6e7d6;
+  --glare-blend: screen;
 
   /* main actions, progress, selected, correct */
   --emerald: var(--yellow);
@@ -58,20 +75,20 @@
   --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--cream);
 }
 
-/* Light theme, "Cream and Teal": a formal palette. Cream page with teal line art, warm white cards with a gold edge,
-   deep teal accent and dark teal text. Same layout and tint mechanics as before. */
+/* Light theme, "White and Mocha": a formal palette. White page with mocha line art, warm white cards with a gold edge,
+   mocha accent and chocolate text. Same layout and tint mechanics as before. */
 :root[data-theme="light"] {
   color-scheme: light;
-  --paper: #fffdf8;           /* cards and fields: warm white */
-  --paper-deep: #f6eedd;      /* page: cream */
-  --latte: #ebe0c8;
-  --caramel: #7fb8ad;         /* sea green: thin details only */
-  --coffee: #0f2f2c;          /* text: dark teal ink */
-  --coffee-deep: #0a2220;
-  --sage: #d9e8dd;            /* pale sage, the card tint */
-  --sand-tone: #efe2bf;       /* pale gold, the card tint */
-  --yellow: #0f5c55;          /* deep teal: the main button and progress */
-  --on-accent: #ffffff;       /* text on teal and on the red */
+  --paper: #fffdfb;           /* cards and fields: white */
+  --paper-deep: #fbf6f2;      /* page: near white */
+  --latte: #f0e0d4;
+  --caramel: #c99a83;         /* soft mocha: thin details only */
+  --coffee: #3f2205;          /* text: chocolate ink */
+  --coffee-deep: #2c1703;
+  --sage: #efd9cc;            /* pale mocha, the card tint */
+  --sand-tone: #e6c7b3;       /* pale mocha, the card tint */
+  --yellow: #8a5440;          /* mocha: the main button and progress */
+  --on-accent: #ffffff;       /* text on orange and on the red */
   --on-emerald: var(--on-accent);
   --on-sand: var(--on-accent);
   --on-copper: var(--on-accent);
@@ -82,6 +99,17 @@
   --ink: var(--coffee);
   --ink-soft: color-mix(in srgb, var(--coffee) 92%, transparent);
   --ink-muted: color-mix(in srgb, var(--coffee) 78%, transparent);
+  --input-bg: #fffdfb;
+  --input-bg-focus: #ffffff;
+  --input-ink: var(--coffee);
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%233f2205' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  --hover-lift: -3px;
+  --hover-scale: 1.01;
+  --hover-border: color-mix(in srgb, var(--yellow) 38%, transparent);
+  --hover-sheen: color-mix(in srgb, var(--coffee) 8%, transparent);
+  --hover-shadow: inset 0 1px 0 #ffffff, 0 10px 20px -10px rgba(176, 72, 20, 0.22), 0 0 14px -8px rgba(176, 72, 20, 0.16);
+  --glare-color: #d97736;
+  --glare-blend: soft-light;
   --blue-text: var(--coffee);
   --blue: color-mix(in srgb, var(--sage) 60%, var(--latte));
   --navy-deep: var(--coffee-deep);

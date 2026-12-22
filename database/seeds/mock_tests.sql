@@ -481,15 +481,15 @@ ON CONFLICT (test_id, question_id) DO UPDATE SET
 
 -- 6. Seed Daily Questions (public.daily_questions)
 INSERT INTO public.daily_questions (
-    id, class_level, date, question_text, chapter_id, concepts, needed_hits, sample_answer
+    class_level, date, question_text, chapter_id, concepts, needed_hits, sample_answer
 ) VALUES
-    ('22222222-2222-4222-8222-222222222101', 10, CURRENT_DATE,
+    (10, CURRENT_DATE,
      'A healthy plant is kept in a dark room for several days and watered every day, but it slowly weakens and wilts. Explain why this happens.',
      'life-processes',
      '[["photosynthesis", "make food", "makes food", "food", "glucose", "starch"], ["light", "sunlight", "dark"], ["energy", "stored", "starve", "use up", "used up"]]'::jsonb,
      2,
      'Without light the plant cannot carry out photosynthesis, so it cannot make food. It slowly uses up its stored food and runs out of energy, so it weakens and wilts even though it has water.'),
-    ('22222222-2222-4222-8222-222222222102', 12, CURRENT_DATE,
+    (12, CURRENT_DATE,
      'Why does light bend towards the normal when it travels from air into glass, and how is this related to total internal reflection?',
      'ray-optics',
      '[["slower", "speed", "decreases", "optically denser", "denser"], ["refraction", "bends", "normal"], ["critical angle", "total internal reflection"]]'::jsonb,

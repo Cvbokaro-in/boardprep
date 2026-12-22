@@ -1,39 +1,42 @@
 "use client";
 
+import AiBall, { useDarkTheme } from "@/components/AiBall";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "@/components/session";
-import ClassNote from "@/components/ClassNote";
 import SyncNotice from "@/components/SyncNotice";
 import { formatAnswer } from "@/lib/formatAnswer";
 import { useClassLevel } from "@/lib/useClassLevel";
 import {
   STUDENT_STUDY_ONLY_REPLY,
   askTutor,
-  adminStarterQuestions,
+  readAttachment,
   clearTutorHistory,
   loadTutorHistory,
-  starterQuestions,
-  teacherStarterQuestions,
+  type TutorFlag,
   type TutorReply,
   type TutorUserRole,
 } from "@/lib/tutor";
 import PromptBar from "@/components/reactbits/PromptBar/PromptBar";
+import { Attachment01Icon } from "@/components/reactbits/PromptBar/icons";
+import AnswerFlag from "@/components/AnswerFlag";
 
 type Msg = {
   id: string;
   from: "me" | "tutor";
   text: string;
   matched?: boolean;
+  flag?: TutorFlag;
 };
 
 const MAX_KEPT = 60;
 const key = (userId: string, role: TutorUserRole) => `boardprep.chat.${userId}.${role}`;
 const makeId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-export default function TutorChat() {
+export default function TutorChat({ embedded = false, ask = null }: { embedded?: boolean; ask?: { id: number; text: string } | null }) {
   const session = useSession();
+  const dark = useDarkTheme();
   const pathname = usePathname() ?? "";
   const [classLevel] = useClassLevel();
   const searchParams = useSearchParams();
@@ -41,7 +44,7 @@ export default function TutorChat() {
   const isAdmin = session.role === "admin" || Boolean(session.admin);
   const isAdminAssistant =
     isAdmin &&
-    (pathname.startsWith("/admin") || searchParams?.get("assistant") === "admin");
+    (pathname.startsWith("/CVBKadmin") || searchParams?.get("assistant") === "admin");
   const isTeacher =
     session.role === "teacher" || (isAdmin && !pathname.startsWith("/student"));
   const effectiveRole: TutorUserRole = isAdminAssistant
@@ -53,8 +56,11 @@ export default function TutorChat() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [ready, setReady] = useState(false);
   const [thinking, setThinking] = useState(false);
+  const [attached, setAttached] = useState<{ mimeType: string; data: string; name: string } | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // The prompt bar's "+" menu asks for a file; this resolves with the chosen file's name (or nothing if cancelled).
+  const attachDone = useRef<((name?: string) => void) | null>(null);
   const [error, setError] = useState("");
-  const [serverStarters, setServerStarters] = useState<string[] | null>(null);
 
   const logRef = useRef<HTMLDivElement>(null);
   const run = useRef(0);
@@ -82,9 +88,9 @@ export default function TutorChat() {
           from: m.from,
           text: m.text,
           matched: m.matched,
+          flag: m.flag,
         }))
       );
-      if (h.starters?.length) setServerStarters(h.starters);
     };
 
     loadTutorHistory(classLevel, applyHistory, effectiveRole)
@@ -108,17 +114,13 @@ export default function TutorChat() {
     } catch {
       /* ignore */
     }
-    if (logRef.current) {
-      logRef.current.scrollTo({
-        top: logRef.current.scrollHeight,
-        behavior: "smooth",
-      });
-    }
+    // The conversation scrolls inside its own area, so the ball and the prompt bar never move or touch.
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight, behavior: "smooth" });
   }, [msgs, ready, session.userId, effectiveRole, thinking]);
 
   // Auto-prompt if query parameter is provided (e.g. from DoubtBoard)
   useEffect(() => {
-    if (!ready || prefilledRef.current) return;
+    if (embedded || !ready || prefilledRef.current) return; // the small panel never reads ?q= from whatever page it sits on
     const initialQuery = searchParams?.get("q") || searchParams?.get("title");
     if (initialQuery && initialQuery.trim()) {
       prefilledRef.current = true;
@@ -126,22 +128,58 @@ export default function TutorChat() {
     }
   }, [ready, searchParams]);
 
-  function sendQuestion(raw: string) {
+  // A question sent in from outside (the "Ask AI about this" chip on the small panel)
+  const lastAsk = useRef(0);
+  useEffect(() => {
+    if (!ask || !ready || ask.id === lastAsk.current) return;
+    lastAsk.current = ask.id;
+    sendQuestion(ask.text);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ask, ready]);
+
+  async function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) {
+      attachDone.current?.();
+      return;
+    }
+    try {
+      const read = await readAttachment(file);
+      setAttached(read);
+      setError("");
+      attachDone.current?.(read.name);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not use that file.");
+      attachDone.current?.();
+    }
+  }
+
+  function chooseFile(): Promise<string | undefined> {
+    return new Promise((resolve) => {
+      attachDone.current = resolve;
+      fileInput.current?.click();
+    });
+  }
+
+  function sendQuestion(raw: string, withFile = true) {
     const question = raw.trim();
     if (!question || thinking) return;
+    const file = withFile ? attached : null; // the bar's chip was removed: send the question alone
+    setAttached(null);
 
-    setMsgs((m) => [...m, { id: makeId(), from: "me", text: question }]);
+    setMsgs((m) => [...m, { id: makeId(), from: "me", text: file ? `${question}\n[Attached: ${file.name}]` : question }]);
     setThinking(true);
     setError("");
 
     const currentRun = ++run.current;
 
-    askTutor(question, classLevel, effectiveRole)
+    askTutor(question, classLevel, effectiveRole, file ? { mimeType: file.mimeType, data: file.data } : undefined)
       .then((reply: TutorReply) => {
         if (run.current !== currentRun) return;
         setMsgs((m) => [
           ...m,
-          { id: makeId(), from: "tutor", text: reply.text, matched: reply.matched },
+          { id: makeId(), from: "tutor", text: reply.text, matched: reply.matched, flag: reply.flag },
         ]);
       })
       .catch((e: unknown) => {
@@ -164,178 +202,91 @@ export default function TutorChat() {
     });
   }
 
-  const starters =
-    serverStarters ??
-    (isAdminAssistant
-      ? adminStarterQuestions()
-      : isTeacher
-      ? teacherStarterQuestions()
-      : starterQuestions(classLevel));
+  const empty = ready && msgs.length === 0 && !thinking && !error;
+  const name = isAdminAssistant ? "Admin AI Assistant" : isTeacher ? "AI Assistant" : "AI Tutor";
 
   return (
-    <div className="stack" style={{ maxWidth: 760, margin: "0 auto", width: "100%" }}>
-      {/* Page Header */}
-      <div>
-        <h1 style={{ fontSize: "1.9rem", margin: "0 0 0.4rem" }}>
-          {isAdminAssistant ? "Admin AI Assistant" : isTeacher ? "AI Assistant" : "AI Tutor"}
-        </h1>
-        <p style={{ margin: 0, color: "var(--ink-muted)", lineHeight: 1.5 }}>
-          {isAdminAssistant ? (
-            <>Ask about academic topics, teacher tools, or admin-panel guidance. The assistant gives guidance; the app controls which changes your account can make.</>
-          ) : isTeacher ? (
-            <>
-              Ask anything — subject concepts, question creation, or help navigating the website (like where to upload revision PDFs or publish mock tests). Use <code>/steps</code> or <code>/explain</code> anytime.
-            </>
-          ) : (
-            <>
-              Ask any study-related doubt, request step-by-step solutions with <code>/steps</code>, or intuitive explanations with <code>/explain</code>.
-            </>
-          )}
-        </p>
-        {!isTeacher && <ClassNote classLevel={classLevel} />}
-        <SyncNotice what="tutor" />
+    <div className={`ai-panel ai-page ${embedded ? "embedded" : ""} ${empty ? "is-empty" : "has-msgs"}`}>
+      <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,application/pdf" onChange={pickFile} hidden />
+
+      {/* The crystal ball: big in the middle while the chat is empty, smaller once the conversation starts */}
+      <div className="ai-stage" aria-hidden="true">
+        <AiBall compact={!empty} />
       </div>
+      <SyncNotice what="tutor" />
 
-      {/* Main Chat Card */}
-      <section className="card chat-container" aria-label="AI Tutor Chat">
-        {/* Chat Scroll Log */}
-        <div className="chat-log" ref={logRef} role="log" aria-live="polite">
-          {/* Welcome Message */}
-          {ready && msgs.length === 0 && (
-            <div className="notice" style={{ margin: "0.5rem 0", lineHeight: 1.55 }}>
-              <div style={{ fontWeight: 800, fontSize: "0.85rem", color: "var(--yellow)", marginBottom: "0.25rem" }}>
-                {isTeacher
-                  ? isAdminAssistant
-                    ? "BoardPrep Admin AI Assistant"
-                    : "BoardPrep Teacher AI Assistant"
-                  : `BoardPrep AI Tutor • Class ${classLevel}`}
-              </div>
-              <p style={{ margin: 0 }}>
-                {isTeacher
-                  ? isAdminAssistant
-                    ? `Hello ${session.displayName}! I can help with academic topics, teacher tools, and admin-panel navigation.`
-                    : `Hello ${session.displayName}! You can ask me anything — from subject questions and lesson ideas to help with website features like where to upload revision PDFs, how to create mock tests, or how to schedule Question of the Day.`
-                  : `Hello ${session.displayName}! I am your AI Tutor. Ask me any study-related question, academic doubt, or problem you want help with, or try one of the suggestions below.`}
-              </p>
+      {/* The conversation: open on the page, your messages on the right and the tutor's on the left */}
+      <div className="ai-log" ref={logRef} role="log" aria-live="polite" aria-label={`${name} conversation`}>
+        {msgs.map((m) => {
+          const isUser = m.from === "me";
+          return (
+            <div key={m.id} className={`ai-msg ${isUser ? "me" : "tutor"}`}>
+              <span className="sr-only">{isUser ? "You: " : `${name}: `}</span>
+              {!isUser && <AnswerFlag flag={m.flag} />}
+              <div className="ai-msg-text">{isUser ? m.text : formatAnswer(m.text)}</div>
+              {!isUser && !isTeacher && m.matched === false && m.text !== STUDENT_STUDY_ONLY_REPLY && (
+                <div className="ai-msg-link">
+                  <Link href="/student/doubts">Post as a doubt for a teacher →</Link>
+                </div>
+              )}
             </div>
-          )}
-
-          {/* Conversation Bubbles */}
-          {msgs.map((m) => {
-            const isUser = m.from === "me";
-            return (
-              <div key={m.id} className={`bubble ${isUser ? "me" : "tutor"}`}>
-                <span className="sr-only">{isUser ? "You: " : "AI Tutor: "}</span>
-                <div>{isUser ? m.text : formatAnswer(m.text)}</div>
-                {!isUser &&
-                  !isTeacher &&
-                  m.matched === false &&
-                  m.text !== STUDENT_STUDY_ONLY_REPLY && (
-                    <div style={{ marginTop: "0.6rem", paddingTop: "0.5rem", borderTop: "1px solid var(--line)" }}>
-                      <Link href="/student/doubts">
-                        Post as a doubt for a teacher →
-                      </Link>
-                    </div>
-                  )}
-              </div>
-            );
-          })}
-
-          {/* Thinking State */}
-          {thinking && (
-            <div className="bubble tutor thinking">
-              <span>AI is thinking...</span>
-            </div>
-          )}
-
-          {/* Error Message */}
-          {error && (
-            <div className="bubble tutor error" role="alert">
-              ⚠️ {error}
-            </div>
-          )}
-        </div>
-
-        {/* Starter Question Chips */}
-        {starters.length > 0 && (
-          <div className="tutor-starters-wrap" aria-label="Starter suggestions">
-            <div className="chips">
-              <span className="muted" style={{ fontSize: "0.82rem", marginRight: "0.25rem" }}>
-                Suggestions:
-              </span>
-              {starters.map((q: string) => (
-                <button
-                  key={q}
-                  type="button"
-                  className="chip chip-btn"
-                  onClick={() => sendQuestion(q)}
-                  disabled={thinking}
-                >
-                  {q.length > 64 ? `${q.slice(0, 61)}...` : q}
-                </button>
-              ))}
-            </div>
+          );
+        })}
+        {thinking && (
+          <div className="ai-msg tutor thinking" role="status">
+            <div className="ai-msg-text">Thinking…</div>
           </div>
         )}
+        {error && (
+          <div className="ai-msg tutor error" role="alert">
+            <div className="ai-msg-text">{error}</div>
+          </div>
+        )}
+      </div>
 
-        {/* Prompt Input Bar */}
-        <div className="chat-input-wrapper">
-          <PromptBar
-            placeholder={
-              isTeacher
-                ? isAdminAssistant
-                  ? "Ask about teacher tools or admin-panel guidance..."
-                  : "Ask anything, or ask for help with the website (e.g. where to upload revision PDFs)..."
-                : "Ask any study-related question (e.g. /steps derive quadratic formula)..."
-            }
-            sources={
-              isTeacher
-                ? [
-                    { key: "website", name: "Website Help", description: "Where to upload PDFs, mocks, QOTD" },
-                    { key: "maths", name: "Maths", description: "Mathematics questions" },
-                    { key: "science", name: "Science", description: "Science & physics doubts" },
-                  ]
-                : [
-                    { key: "maths", name: "Maths", description: "Mathematics questions" },
-                    { key: "science", name: "Science", description: "Science & physics doubts" },
-                  ]
-            }
-            commands={[
-              { key: "steps", name: "/steps", description: "Step-by-step solution with formulas" },
-              { key: "explain", name: "/explain", description: "Intuitive concept walkthrough" },
-            ]}
-            models={[]}
-            efforts={[]}
-            busy={thinking}
-            onSend={(text) => sendQuestion(text)}
-            onStop={() => {
-              run.current++;
-              setThinking(false);
-            }}
-            background="var(--surface)"
-            color="var(--ink)"
-            menuBackground="var(--surface)"
-            sparkColor="#ea8b4f"
-            className="tutor-bar"
-          />
-        </div>
-
-        {/* Bottom Actions */}
-        <div className="chat-bottom-bar">
-          {msgs.length > 0 ? (
-            <button
-              type="button"
-              className="btn btn-ghost small"
-              onClick={handleClearChat}
-              disabled={thinking}
-            >
-              Clear Session History
-            </button>
-          ) : (
-            <span />
-          )}
-        </div>
-      </section>
+      {/* Prompt bar, black, at the bottom of the screen */}
+      <div className="ai-dock">
+        {msgs.length > 0 && (
+          <button type="button" className="ai-clear" onClick={handleClearChat} disabled={thinking}>
+            Clear chat
+          </button>
+        )}
+        <PromptBar
+          placeholder={
+            isTeacher
+              ? isAdminAssistant
+                ? "Ask about teacher tools or admin-panel guidance..."
+                : "Ask anything, or ask how to use the website..."
+              : "Ask anything (try /steps or /explain)..."
+          }
+          sources={[{ key: "files", name: "Photo or PDF", description: "Up to 4 MB", icon: Attachment01Icon, attach: true }]}
+          commands={[
+            { key: "steps", name: "/steps", description: "Step-by-step solution with formulas" },
+            { key: "explain", name: "/explain", description: "Intuitive concept walkthrough" },
+          ]}
+          models={[]}
+          efforts={[]}
+          busy={thinking}
+          onAttach={chooseFile}
+          onSend={(text, detail) => sendQuestion(text, detail.attachments.length > 0)}
+          onStop={() => {
+            run.current++;
+            setThinking(false);
+          }}
+          width={760}
+          background={dark ? "#0b0907" : "#fff6ef"}
+          color={dark ? "#f5f5f5" : "#2a1208"}
+          menuBackground={dark ? "#0b0907" : "#ffffff"}
+          sparkColor={dark ? "#ff7d42" : "#ea5a15"}
+          sparkBoost={3}
+          squash={0.4}
+          tilt={14}
+          pressScale={0.9}
+          morphDuration={280}
+          maxRows={8}
+          className="tutor-bar"
+        />
+      </div>
     </div>
   );
 }

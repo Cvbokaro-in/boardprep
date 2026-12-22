@@ -8,6 +8,12 @@ export type Progress = {
   review: string[];
   index: number;
   endsAt: number;
+  /** question ids in the order shown (changes when the student leaves fullscreen) */
+  order?: string[];
+  /** how many times fullscreen was left during this attempt */
+  violations?: number;
+  /** a submission failed: keep the answers, even after the deadline, until the server has them */
+  unsent?: boolean;
 };
 
 const key = (userId: string) => `boardprep.progress.${userId}`;

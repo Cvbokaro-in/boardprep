@@ -23,5 +23,11 @@ await runSqlFiles({
     'performance_indexes.sql',
     'harden_remaining_security.sql',
     'harden_rpc_and_rls_v2.sql',
+    'teacher_classes.sql',
+    'test_sessions.sql',
+    'study_activity.sql',
+    'suspension.sql',
+    'study_time.sql',
+    'login_audit.sql',
   ],
 });

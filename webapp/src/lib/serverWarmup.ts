@@ -1,3 +1,4 @@
+import "server-only";
 import { serverCache } from "./serverCache";
 import { listMocks, listSubjects } from "../services/mockService";
 import { listPapers } from "../services/pyqService";

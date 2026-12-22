@@ -3,22 +3,9 @@
 import { useState } from "react";
 import FolderRail, { type RailFolder } from "@/components/FolderRail";
 import type { Paper } from "@/lib/papers";
+import { SUBJECTS_BY_CLASS } from "@/lib/subjects";
 
-const SUBJECTS_BY_CLASS: Record<10 | 12, { slug: string; name: string }[]> = {
-  10: [
-    { slug: "maths", name: "Mathematics" },
-    { slug: "science", name: "Science" },
-    { slug: "social-science", name: "Social Science" },
-    { slug: "english", name: "English" },
-    { slug: "hindi", name: "Hindi" },
-    { slug: "ai", name: "Artificial Intelligence" },
-  ],
-  12: [
-    { slug: "mathematics", name: "Mathematics" },
-    { slug: "physics", name: "Physics" },
-    { slug: "chemistry", name: "Chemistry" },
-  ],
-};
+
 
 const YEARS_SHOWN = 5;
 
@@ -50,6 +37,7 @@ export default function PaperFolders({
       return {
         id: String(year),
         label: String(year),
+        empty: available.size === 0,
         sub: available.size ? `${available.size} ${available.size === 1 ? "subject" : "subjects"}` : "No papers yet",
         entries: subjectsForClass.map((sub) => ({
           key: sub.slug,
@@ -66,7 +54,7 @@ export default function PaperFolders({
       <h2 className="pf-title">Years</h2>
       <FolderRail
         folders={folders}
-        hint="Tap a year folder, then slide through the subjects and tap one to show its papers below."
+        hint="Tap a year folder, then tap a subject to show its papers below."
         activeKey={selectedYear && selectedSubject ? `${selectedYear}:${selectedSubject}` : null}
         onPick={(_folder, entry) => {
           if (entry.value.startsWith("missing:")) {

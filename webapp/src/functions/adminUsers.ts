@@ -1,3 +1,7 @@
+import "server-only";
+import { cleanReason, MIN_REASON_LENGTH } from "../config/suspension";
+import { applySuspension } from "./suspension";
+import type { User } from "@supabase/supabase-js";
 import {
   getSupabaseAdmin,
   HttpError,
@@ -12,6 +16,7 @@ import {
   asObject,
   fail,
   ok,
+  requireId,
   toResponse,
   type BackendRequest,
   type BackendResponse,
@@ -33,6 +38,10 @@ export type AdminUserRecord = {
   subject: string | null;
   is_suspended: boolean;
   isSuspended: boolean;
+  /** Why the account was suspended, who did it and when (empty until database/migrations/suspension.sql is run). */
+  suspension_reason?: string | null;
+  suspended_by?: string | null;
+  suspended_at?: string | null;
   last_sign_in_at: string | null;
   lastSignInAt: string | null;
   created_at: string;
@@ -240,10 +249,11 @@ function normalizeClassLevel(raw: unknown): 10 | 12 | null {
 
 function applyUserFilters(
   users: AdminUserRecord[],
-  filters: { search?: string; role?: string; classLevel?: string | number }
+  filters: { search?: string; role?: string; status?: string; classLevel?: string | number }
 ): AdminUserRecord[] {
   const q = (filters.search ?? "").trim().toLowerCase();
   const roleFilter = (filters.role ?? "").trim().toLowerCase();
+  const statusFilter = (filters.status ?? "").trim().toLowerCase();
   const classFilter =
     filters.classLevel !== undefined &&
     filters.classLevel !== null &&
@@ -268,6 +278,9 @@ function applyUserFilters(
     } else if (roleFilter === "admins") {
       if (u.role !== "admin") return false;
     }
+
+    if (statusFilter === "active" && u.is_suspended) return false;
+    if (statusFilter === "suspended" && !u.is_suspended) return false;
 
     if (classFilter === 10 || classFilter === 12) {
       if (u.class_level !== classFilter) return false;
@@ -306,6 +319,7 @@ function computeSummary(allUsers: AdminUserRecord[]) {
 export async function listAdminUsers(filters: {
   search?: string;
   role?: string;
+  status?: string;
   classLevel?: string | number;
 } = {}): Promise<{
   users: AdminUserRecord[];
@@ -329,40 +343,71 @@ export async function listAdminUsers(filters: {
   };
 }
 
-async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
-
-  const db = getSupabaseAdmin();
-
-  // Fetch public.profiles and auth.users concurrently
-  let [profilesRes, authUsersRes] = await Promise.all([
-    withTimeout(
-      db
-        .from("profiles")
-        .select(
-          "id, full_name, email, reg_no, role, class_level, section, subject, is_suspended, created_at, updated_at"
-        )
-        .order("created_at", { ascending: false })
-        .limit(500)
-    ),
-    withTimeout(
-      db.auth.admin.listUsers({ page: 1, perPage: 500 }).catch(() => ({
-        data: { users: [] },
-        error: null,
-      }))
-    ),
-  ]);
-
-  if (profilesRes.error) {
-    profilesRes = (await withTimeout(
-      db
-        .from("profiles")
-        .select(
-          "id, full_name, email, reg_no, role, class_level, section, subject, created_at, updated_at"
-        )
-        .order("created_at", { ascending: false })
-        .limit(500)
-    )) as typeof profilesRes;
+/** The written reasons of suspended accounts. Best effort: before the suspension migration is run this is simply empty. */
+async function loadSuspensionDetails(): Promise<Map<string, { suspension_reason: string | null; suspended_by: string | null; suspended_at: string | null }>> {
+  const map = new Map<string, { suspension_reason: string | null; suspended_by: string | null; suspended_at: string | null }>();
+  try {
+    const { data, error } = await getSupabaseAdmin()
+      .from("profiles")
+      .select("id, suspension_reason, suspended_by, suspended_at")
+      .eq("is_suspended", true)
+      .limit(500);
+    if (!error) {
+      for (const r of data ?? []) {
+        map.set(String(r.id), {
+          suspension_reason: r.suspension_reason ?? null,
+          suspended_by: r.suspended_by ?? null,
+          suspended_at: r.suspended_at ?? null,
+        });
+      }
+    }
+  } catch {
+    /* no reasons to show */
   }
+  return map;
+}
+
+/** The database sends at most 1000 rows at a time, so read page after page until one comes back short. */
+async function readAllProfiles(columns: string): Promise<{ data: any[] | null; error: { message: string } | null }> {
+  const size = 1000;
+  const rows: any[] = [];
+  for (let from = 0; from < 50_000; from += size) {
+    const { data, error } = await withTimeout(
+      getSupabaseAdmin()
+        .from("profiles")
+        .select(columns)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .range(from, from + size - 1)
+    );
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if (!data || data.length < size) break;
+  }
+  return { data: rows, error: null };
+}
+
+async function readAllAuthUsers() {
+  const size = 1000;
+  const users: User[] = [];
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await withTimeout(getSupabaseAdmin().auth.admin.listUsers({ page, perPage: size }));
+    if (error) break;
+    users.push(...data.users);
+    if (data.users.length < size) break;
+  }
+  return users;
+}
+
+async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
+  const suspensionDetails = await loadSuspensionDetails();
+  const columns = "id, full_name, email, reg_no, role, class_level, section, subject, created_at, updated_at";
+
+  let [profilesRes, authUsers] = await Promise.all([
+    readAllProfiles(`${columns}, is_suspended`),
+    readAllAuthUsers().catch(() => [] as User[]),
+  ]);
+  if (profilesRes.error) profilesRes = await readAllProfiles(columns);
 
   if (profilesRes.error) {
     throw new HttpError(500, `Failed to load user profiles: ${profilesRes.error.message}`);
@@ -379,7 +424,7 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
     }
   >();
 
-  for (const au of authUsersRes?.data?.users ?? []) {
+  for (const au of authUsers) {
     authMap.set(au.id, {
       email: au.email,
       bannedUntil: (au as any).banned_until ?? null,
@@ -433,11 +478,12 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
     const bannedUntil = authInfo?.bannedUntil
       ? new Date(authInfo.bannedUntil).getTime()
       : 0;
+    // The profile flag decides. The other signs are only for a database without that column: they are not updated when a
+    // teacher restores a student, who then stayed "Suspended" in this list for good.
     const isSuspended =
-      Boolean((row as any).is_suspended) ||
-      memorySuspendedIds.has(id) ||
-      Boolean(authInfo?.meta?.is_suspended) ||
-      (bannedUntil > Date.now());
+      typeof row.is_suspended === "boolean"
+        ? row.is_suspended
+        : memorySuspendedIds.has(id) || Boolean(authInfo?.meta?.is_suspended) || bannedUntil > Date.now();
 
     const createdAt = String(
       row.created_at || authInfo?.createdAt || new Date().toISOString()
@@ -459,6 +505,7 @@ async function fetchAllMergedUsersFromDb(): Promise<AdminUserRecord[]> {
       subject,
       is_suspended: isSuspended,
       isSuspended,
+      ...(isSuspended ? suspensionDetails.get(id) : undefined),
       last_sign_in_at: lastSignInAt,
       lastSignInAt,
       created_at: createdAt,
@@ -522,9 +569,15 @@ export async function updateAdminUser(input: {
   email?: string;
   regNo?: string | null;
   isSuspended?: boolean;
+  /** Required when suspending: what the student is told. */
+  suspensionReason?: string | null;
 }): Promise<AdminUserRecord> {
   const userId = (input.id || "").trim();
   if (!userId) throw new HttpError(400, "User ID is required.");
+  const suspensionReason = input.isSuspended === true ? cleanReason(input.suspensionReason) : null;
+  if (input.isSuspended === true && !suspensionReason) {
+    throw new HttpError(400, `Write why this account is being suspended (at least ${MIN_REASON_LENGTH} characters). The person will see it when they try to sign in.`);
+  }
 
   if (
     input.role !== undefined &&
@@ -753,6 +806,11 @@ export async function updateAdminUser(input: {
     }
   }
 
+  // Save the reason (or clear it on restore) and make sure the sign-in service agrees with the flag.
+  if (input.isSuspended !== undefined && /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(userId)) {
+    await applySuspension(userId, { suspended: input.isSuspended, reason: suspensionReason, by: "School admin" });
+  }
+
   // Sync metadata and ban/suspension state to auth.users
   try {
     const authPatch: Record<string, unknown> = {
@@ -955,7 +1013,8 @@ export async function createAdminUser(
 
   let regNo = (input.regNo ?? input.reg_no ?? "").trim();
   if (!regNo) {
-    const randSuffix = Math.floor(100 + Math.random() * 900);
+    // Six digits: with three, two of about 35 new students were likely to get the same number.
+    const randSuffix = Math.floor(100_000 + Math.random() * 900_000);
     if (rawRole === "teacher") {
       regNo = `TCH-${randSuffix}`;
     } else if (rawRole === "admin") {
@@ -1194,10 +1253,10 @@ export async function deleteAdminUser(userId: string): Promise<{
   const db = getSupabaseAdmin();
 
   // 1. Delete via supabaseAdmin.auth.admin.deleteUser()
-  try {
-    await withTimeout(db.auth.admin.deleteUser(id));
-  } catch (err: any) {
-    console.warn("auth.admin.deleteUser warning:", err?.message);
+  // The sign-in account must really be gone: removing only the profile would let the person sign in again as a new student.
+  const { error: authDeleteErr } = await withTimeout(db.auth.admin.deleteUser(id));
+  if (authDeleteErr && authDeleteErr.status !== 404) {
+    throw new HttpError(500, `The account was not deleted: ${authDeleteErr.message}`);
   }
 
   // 2. Ensure profile row is also deleted from public.profiles
@@ -1233,10 +1292,11 @@ export async function handleAdminUsers(
     if (method === "GET") {
       const search = req.query?.search ?? req.query?.q ?? "";
       const role = req.query?.role ?? "all";
+      const status = req.query?.status ?? "all";
       const classLevel =
         req.query?.class_level ?? req.query?.classLevel ?? req.query?.class ?? "";
 
-      const result = await listAdminUsers({ search, role, classLevel });
+      const result = await listAdminUsers({ search, role, status, classLevel });
       return ok(result);
     }
 
@@ -1280,7 +1340,7 @@ export async function handleAdminUsers(
 
     if (method === "PATCH" || method === "PUT") {
       const id = String(body.id ?? body.userId ?? req.query?.id ?? "").trim();
-      if (!id) return fail(400, "User ID is required.");
+      requireId(id, "user id");
 
       const rawRole = body.role !== undefined ? String(body.role).trim() : undefined;
       const role =
@@ -1350,6 +1410,7 @@ export async function handleAdminUsers(
 
       const user = await updateAdminUser({
         id,
+        suspensionReason: body.suspension_reason !== undefined ? String(body.suspension_reason) : body.suspensionReason !== undefined ? String(body.suspensionReason) : undefined,
         role,
         classLevel,
         section,
@@ -1375,9 +1436,7 @@ export async function handleAdminUsers(
           ""
       ).trim();
 
-      if (!userId) {
-        return fail(400, "User ID is required.");
-      }
+      requireId(userId, "user id");
 
       if (action === "reset_progress") {
         const res = await resetUserProgress(userId);

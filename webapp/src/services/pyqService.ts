@@ -1,3 +1,5 @@
+import "server-only";
+import { SUBJECTS_BY_CLASS } from "../lib/subjects";
 import { getSupabaseAdmin, HttpError, verifyStudentToken } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
 
@@ -12,6 +14,9 @@ export type Paper = {
 };
 
 const SUBJECT_LABELS: Record<string, string> = {
+  ...Object.fromEntries(
+    [...SUBJECTS_BY_CLASS[10], ...SUBJECTS_BY_CLASS[12]].map((s) => [s.slug, s.name])
+  ),
   maths: "Mathematics",
   science: "Science",
   "social-science": "Social Science",

@@ -1,4 +1,4 @@
-import { apiCall, getAccessToken } from "./apiAuth";
+import { apiCall, getAccessToken, SAVE_UNCONFIRMED } from "./apiAuth";
 import { getCached, invalidateClientCache, setCached, swrFetch } from "./clientCache";
 
 export type DoubtStatus = "open" | "pending" | "answered" | "closed" | "resolved" | "discarded";
@@ -87,10 +87,13 @@ export async function addDoubt(
 export async function removeDoubt(userId: string, id: string): Promise<Doubt[]> {
   const token = await getAccessToken();
   const res = await apiCall<ServerList>("/api/doubts", token, { method: "DELETE", body: { id } });
-  const updated = res && Array.isArray(res.doubts) ? res.doubts : [];
-  setCached(studentDoubtsKey(userId), updated);
+  // No answer from the server is not an empty list: treating it as one made every doubt disappear.
+  if (!res || !Array.isArray(res.doubts)) {
+    throw new Error(`Your doubt was not deleted. ${SAVE_UNCONFIRMED}`);
+  }
+  setCached(studentDoubtsKey(userId), res.doubts);
   invalidateClientCache(ALL_DOUBTS_KEY, "admin:doubts");
-  return updated;
+  return res.doubts;
 }
 
 /**
@@ -144,8 +147,9 @@ export async function resolveDoubtAction(id: string, answer: string): Promise<{ 
       method: "PATCH",
       body: { id, answer, action: "resolve", status: "resolved" },
     });
+    if (!res) return { ok: false, error: `Your answer was not sent. ${SAVE_UNCONFIRMED}` };
     invalidateClientCache("doubts:", "admin:doubts");
-    return { ok: true, doubt: res?.doubt };
+    return { ok: true, doubt: res.doubt };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to resolve doubt." };
   }
@@ -159,8 +163,9 @@ export async function discardDoubtAction(id: string, reason?: string): Promise<{
       method: "PATCH",
       body: { id, action: "discard", status: "discarded", reason: reason || "Discarded as invalid or spam" },
     });
+    if (!res) return { ok: false, error: `The doubt was not discarded. ${SAVE_UNCONFIRMED}` };
     invalidateClientCache("doubts:", "admin:doubts");
-    return { ok: true, doubt: res?.doubt };
+    return { ok: true, doubt: res.doubt };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Failed to discard doubt." };
   }

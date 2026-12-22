@@ -1,3 +1,5 @@
+import "server-only";
+import { validateAttachment } from "../services/aiFiles";
 import { hasAdminSession } from "../config/adminKey";
 import { backendSupabaseConfigured, bearerToken, verifyStudentToken } from "../config/supabaseAdmin";
 import {
@@ -94,7 +96,9 @@ export async function handleTutor(req: BackendRequest): Promise<BackendResponse>
         if (!parsed.ok) return fail(400, parsed.error);
 
         const effectiveRole = resolveEffectiveRole(verifiedRole, parsed.role);
-        return ok(await answerQuestion(userId, { ...parsed, role: effectiveRole }));
+        const rawFile = asObject(req.body).attachment;
+        const attachment = rawFile ? validateAttachment(rawFile) : undefined;
+        return ok(await answerQuestion(userId, { ...parsed, role: effectiveRole, attachment }));
       }
 
       case "DELETE": {

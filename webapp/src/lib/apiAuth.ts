@@ -1,102 +1,34 @@
+import { isTestEmail } from "@/config/testLogin";
 import { authIsLive, getSession } from "./auth";
 import { getCached, invalidateClientCache, swrFetch } from "./clientCache";
-import { supabase } from "./supabase";
+import { getAuthSession, renewAccessToken } from "./authSession";
 
-let cachedToken: { token: string | null; expiresAt: number; userId: string | null } | null = null;
-let inFlightTokenPromise: Promise<string | null> | null = null;
-let authListenerAttached = false;
-const TOKEN_CACHE_TTL_MS = 60 * 1000; // 60 seconds in-memory token cache
-
-function ensureAuthListener() {
-  if (authListenerAttached || typeof window === "undefined" || !authIsLive) return;
-  authListenerAttached = true;
-  try {
-    supabase().auth.onAuthStateChange((_event, session) => {
-      if (session?.access_token) {
-        cachedToken = {
-          token: session.access_token,
-          expiresAt: Date.now() + TOKEN_CACHE_TTL_MS,
-          userId: session.user?.id ?? getSession()?.userId ?? null,
-        };
-      } else {
-        cachedToken = null;
-      }
-    });
-  } catch {
-    // ignore listener errors when offline
-  }
-}
-
-export function clearCachedAccessToken() {
-  cachedToken = null;
-  inFlightTokenPromise = null;
-}
+/** The next call gets a new token from the server, for example after this one was refused. */
+export const clearCachedAccessToken = renewAccessToken;
 
 export async function getAccessToken(): Promise<string | null> {
   const session = getSession();
   if (session?.userId === "admin" || session?.userId === "admin-key") {
     return "admin";
   }
-
-  ensureAuthListener();
-
-  const now = Date.now();
-  const activeUserId = session?.userId ?? null;
-  if (cachedToken && now < cachedToken.expiresAt && cachedToken.userId === activeUserId) {
-    return cachedToken.token;
+  if (session && isTestEmail(session.userId)) return session.userId;
+  if (authIsLive) {
+    const live = await getAuthSession();
+    if (live) return live.accessToken;
   }
-
-  if (inFlightTokenPromise) {
-    return inFlightTokenPromise;
-  }
-
-  inFlightTokenPromise = (async () => {
-    try {
-      // If connected to live Supabase, try getting the real JWT first
-      if (authIsLive) {
-        try {
-          const result = await Promise.race([
-            supabase().auth.getSession(),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500)),
-          ]);
-          const liveToken = result?.data.session?.access_token ?? null;
-          if (liveToken) {
-            cachedToken = {
-              token: liveToken,
-              expiresAt: Date.now() + TOKEN_CACHE_TTL_MS,
-              userId: result?.data.session?.user?.id ?? activeUserId,
-            };
-            return liveToken;
-          }
-        } catch {
-          // Fall through to role fallback
-        }
-      }
-
-      const fallbackToken =
-        session?.admin || session?.role === "admin"
-          ? "admin"
-          : session?.role === "teacher"
-          ? "teacher"
-          : null;
-
-      cachedToken = {
-        token: fallbackToken,
-        expiresAt: Date.now() + TOKEN_CACHE_TTL_MS,
-        userId: activeUserId,
-      };
-      return fallbackToken;
-    } finally {
-      inFlightTokenPromise = null;
-    }
-  })();
-
-  return inFlightTokenPromise;
+  // Local test accounts (001 / 002) send their role instead of a token. The server only accepts that while developing.
+  if (session && /^local-/.test(session.userId)) return session.role;
+  return authIsLive ? null : session?.role ?? null;
 }
 
+/** For saves the server did not confirm (it failed, timed out or could not be reached). Never report these as done. */
+export const SAVE_UNCONFIRMED = "The server did not confirm it. Check your connection and try again.";
+
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  status: number;
+  constructor(status: number, message: string) {
     super(message);
+    this.status = status;
   }
 }
 
@@ -109,6 +41,8 @@ export type ApiCallOptions<T = unknown> = {
   forceNetwork?: boolean;
   /** Custom client cache TTL in ms (default: 150_000 = 2.5 minutes) */
   ttlMs?: number;
+  /** How long to wait for the server before giving up, in ms (default 8000). AI answers need longer. */
+  timeoutMs?: number;
 };
 
 async function rawNetworkFetch<T>(
@@ -116,12 +50,13 @@ async function rawNetworkFetch<T>(
   effectiveToken: string | null,
   method: string,
   body?: unknown,
-  forceNetwork?: boolean
+  forceNetwork?: boolean,
+  timeoutMs = 8000
 ): Promise<T | null> {
   let res: Response;
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     res = await fetch(path, {
       method,
       credentials: "same-origin",
@@ -136,6 +71,13 @@ async function rawNetworkFetch<T>(
     });
     clearTimeout(timer);
   } catch {
+    return null;
+  }
+
+  // Temporary server failures should degrade to existing cache/fallback data instead of
+  // becoming an uncaught ApiError. Authentication and other 4xx responses keep their
+  // existing contract and handling.
+  if (res.status >= 500) {
     return null;
   }
 
@@ -189,7 +131,7 @@ export async function apiCall<T>(
   }
 
   // For mutations (POST, PUT, PATCH, DELETE), execute immediately and invalidate related caches
-  const result = await rawNetworkFetch<T>(path, effectiveToken, method, init.body, true);
+  const result = await rawNetworkFetch<T>(path, effectiveToken, method, init.body, true, init.timeoutMs);
   const baseResource = path.split("?")[0];
   invalidateClientCache(`api:${baseResource}`);
   return result;

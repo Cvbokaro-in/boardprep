@@ -1,3 +1,5 @@
+import "server-only";
+import { SUBJECTS_BY_CLASS } from "../lib/subjects";
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -61,6 +63,12 @@ export type RevisionPdfResult = {
 };
 
 const SUBJECT_ALIASES: Record<string, string[]> = {
+  ...Object.fromEntries(
+    [...SUBJECTS_BY_CLASS[10], ...SUBJECTS_BY_CLASS[12]].map((s) => [
+      s.slug,
+      [s.slug, s.name, s.name.replace(/ /g, "_"), s.name.replace(/ /g, "-")],
+    ])
+  ),
   maths: ["maths", "Maths", "mathematics", "Mathematics"],
   mathematics: ["mathematics", "Mathematics", "maths", "Maths"],
   science: ["science", "Science"],
@@ -622,7 +630,8 @@ export class RevisionService {
         }
       }
 
-      // Persist metadata in public.revision_sheets
+      // Persist metadata in public.revision_sheets. Without it students cannot find the PDF, so a failure is reported.
+      let recorded = false;
       try {
         const { error: dbErr } = await db.from("revision_sheets").upsert(
           {
@@ -667,11 +676,18 @@ export class RevisionService {
               { onConflict: "storage_path" }
             );
           if (fallbackErr) {
-            console.warn("[revisionService] Failed to persist revision sheet metadata:", fallbackErr);
+            console.warn("[revisionService] Failed to persist revision sheet metadata:", dbErr, fallbackErr);
           }
+          recorded = !fallbackErr;
+        } else {
+          recorded = true;
         }
       } catch (err) {
         console.warn("[revisionService] Failed to persist revision sheet metadata:", err);
+      }
+      if (!recorded) {
+        if (pdfBuffer) await db.storage.from(REVISION_BUCKET_NAME).remove([storagePath]).catch(() => undefined);
+        throw new HttpError(503, "The revision sheet could not be saved. Please try again.");
       }
     } else if (pdfBuffer) {
       // Offline/unconfigured mode only: save local PDF copy
@@ -770,8 +786,13 @@ export class RevisionService {
         if (row?.storage_path) {
           storagePathToRemove = String(row.storage_path);
         }
-        await db.from("revision_sheets").delete().eq("id", trimmed);
-      } catch {}
+        const { error } = await db.from("revision_sheets").delete().eq("id", trimmed);
+        // 42P01 / PGRST205: an older database without this table, where the record is in `papers` below
+        if (error && error.code !== "42P01" && error.code !== "PGRST205") throw error;
+      } catch (err) {
+        console.error("[revisionService] Could not delete the revision sheet record:", err);
+        throw new HttpError(503, "The revision sheet could not be deleted. Please try again.");
+      }
 
       try {
         const { data: pRow } = await db

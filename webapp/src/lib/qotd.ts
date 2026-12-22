@@ -1,3 +1,4 @@
+import { ALL_SUBJECT_NAMES } from "./subjects";
 import { dailyQuestions, type DailyQuestion } from "@/data/daily";
 import { apiCall, getAccessToken } from "./apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "./clientCache";
@@ -47,20 +48,7 @@ export type QotdEvaluationResult = {
   explanation: string | null;
 };
 
-export const BUILTIN_SUBJECTS = [
-  "Mathematics",
-  "Science",
-  "Social Science",
-  "English",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Computer Science",
-  "Hindi",
-  "Accountancy",
-  "Business Studies",
-  "Economics",
-];
+export const BUILTIN_SUBJECTS = ALL_SUBJECT_NAMES;
 
 const CUSTOM_SUBJECTS_KEY = "boardprep.teacher.custom_subjects";
 
@@ -132,7 +120,6 @@ export async function loadStudentQotd(
       },
       {
         ttlMs: 180 * 1000,
-        staleTtlMs: 30 * 60 * 1000,
         onUpdate,
       }
     );
@@ -173,7 +160,6 @@ export async function loadTeacherQotd(
       },
       {
         ttlMs: 180 * 1000,
-        staleTtlMs: 30 * 60 * 1000,
         onUpdate,
       }
     );
@@ -224,28 +210,12 @@ export async function saveQotdQuestion(
   id?: string
 ): Promise<QotdQuestion | null> {
   const token = await getAccessToken();
-  try {
-    if (id) {
-      // Update
-      const res = await apiCall<{ question: QotdQuestion }>("/api/qotd", token, {
-        method: "PATCH",
-        body: { id, ...input },
-      });
-      invalidateClientCache("qotd:");
-      return res?.question ?? null;
-    } else {
-      // Create
-      const res = await apiCall<{ question: QotdQuestion }>("/api/qotd", token, {
-        method: "POST",
-        body: input,
-      });
-      invalidateClientCache("qotd:");
-      return res?.question ?? null;
-    }
-  } catch (err) {
-    console.error("saveQotdQuestion error:", err);
-    return null;
-  }
+  const res = await apiCall<{ question: QotdQuestion }>("/api/qotd", token, {
+    method: id ? "PATCH" : "POST",
+    body: id ? { id, ...input } : input,
+  });
+  invalidateClientCache("qotd:");
+  return res?.question ?? null;
 }
 
 /** Delete a Question of the Day */

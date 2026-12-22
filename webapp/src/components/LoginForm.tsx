@@ -1,47 +1,87 @@
 "use client";
 
-import { useState } from "react";
+import { homeForRole } from "@/lib/routes";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { getSession, requestOtp } from "@/lib/auth";
+import { getSession, requestOtp, takeSuspendedNotice, withAuthTimeout } from "@/lib/auth";
+import LoginPreloader from "@/components/LoginPreloader";
+import type { SuspensionInfo } from "@/config/suspension";
 import AuthShell from "@/components/AuthShell";
+import SuspendedNotice from "@/components/SuspendedNotice";
+import { useHumanCheck } from "@/components/useHumanCheck";
+import ShinyButton from "@/components/ui/shiny-button";
 
 export default function LoginForm() {
   const router = useRouter();
+  const getProof = useHumanCheck();
   const [email, setEmail] = useState("");
   const [regNo, setRegNo] = useState("");
   const [error, setError] = useState<{ field?: "email" | "regNo"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [suspended, setSuspended] = useState<SuspensionInfo | null>(null);
+
+  // Sent back here because the account was suspended while signed in? Show why.
+  useEffect(() => {
+    const notice = takeSuspendedNotice();
+    if (notice) setSuspended(notice); // never overwrite with null: React runs this effect twice in development
+  }, []);
+
+  const handlePreloadSession = (s: ReturnType<typeof getSession>) => {
+    if (!s) {
+      setSuspended((now) => now ?? takeSuspendedNotice());
+    }
+  };
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const result = await requestOtp(email, regNo);
-    setBusy(false);
-    if (!result.ok) {
-      setError({ field: result.field, text: result.error });
-      return;
+    setError(null);
+    try {
+      const result = await withAuthTimeout(requestOtp(email, regNo, getProof));
+      if (!result.ok && result.suspended) {
+        setSuspended(result.suspended);
+        return;
+      }
+      if (!result.ok) {
+        setError({ field: result.field, text: result.error });
+        return;
+      }
+      if (result.direct) {
+        try {
+          sessionStorage.setItem("showPostLoginLoader", "true");
+        } catch {}
+        router.replace(homeForRole(getSession()?.role));
+        return;
+      }
+      router.push("/verify-otp");
+    } catch (error) {
+      console.error("Sign-in request failed:", error);
+      setError({
+        text: "Could not complete sign-in. Check your connection and try again.",
+      });
+    } finally {
+      setBusy(false);
     }
-    if (result.direct) {
-      router.replace(`/${getSession()?.role ?? "student"}/dashboard`);
-      return;
-    }
-    router.push("/verify-otp");
   }
 
   const emailError = error && error.field !== "regNo" ? error.text : "";
   const regNoError = error?.field === "regNo" ? error.text : "";
 
   return (
-    <AuthShell title="Sign in" onSubmit={submit}>
+    <>
+      <LoginPreloader onSessionChecked={handlePreloadSession} />
+      <AuthShell title="Sign in" onSubmit={submit}>
+      {suspended && <SuspendedNotice info={suspended} />}
       <p>We email you a 6-digit code. No password to remember.</p>
 
       <label className="field">
         <span className="sr-only">Email address</span>
         <input
-          className="input"
-          type="text"
+          className="input auth-input"
+          name="email"
+          type="email"
           inputMode="email"
           autoComplete="email"
           placeholder="Email, like name@school.com"
@@ -49,6 +89,7 @@ export default function LoginForm() {
           onChange={(e) => {
             setEmail(e.target.value);
             setError(null);
+            setSuspended(null);
           }}
           aria-invalid={emailError ? true : undefined}
           aria-describedby={emailError ? "email-error" : undefined}
@@ -61,12 +102,13 @@ export default function LoginForm() {
       </label>
 
       <label className="field">
-        <span className="sr-only">School registration number</span>
+        <span className="sr-only">School registration number / Employee ID</span>
         <input
-          className="input"
+          className="input auth-input"
+          name="regNo"
           type="text"
           autoComplete="off"
-          placeholder="School registration number"
+          placeholder="Reg. no. / Emp. ID"
           value={regNo}
           onChange={(e) => {
             setRegNo(e.target.value);
@@ -82,15 +124,22 @@ export default function LoginForm() {
         )}
       </label>
 
-      <button className="auth-btn" type="submit" disabled={busy}>
-        {busy ? "Checking" : "Send code"}
-      </button>
+      <ShinyButton
+        type="submit"
+        className="auth-shiny"
+        label={busy ? "Checking" : "Send code"}
+        disabled={busy}
+        cornerRadius={14}
+        fillColor="var(--auth-btn-bg, #0d0c0b)"
+        labelColor="var(--auth-btn-ink, #ffffff)"
+      />
 
       <div className="auth-foot">
         <p>
           <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>
         </p>
       </div>
-    </AuthShell>
+      </AuthShell>
+    </>
   );
 }

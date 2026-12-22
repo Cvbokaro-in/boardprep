@@ -5,22 +5,36 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
-import StatOrb from "@/components/StatOrb";
+import LiteToggle from "@/components/LiteToggle";
+import StatValue from "@/components/StatValue";
+import { count } from "@/lib/format";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
 import {
-  CLASSES,
   ClassChoiceProvider,
+  OverviewProvider,
+  useOverviewLoader,
   SUBJECT,
   TEACHER_SUBJECTS,
   TeacherSubjectProvider,
-  inSel,
-  scopeText,
   useStored,
 } from "@/components/teacher/teacher";
+import Select from "@/components/ui/Select";
 
-/* Shared frame for every teacher page (/teacher routes),
+/* What each teacher page is called and what it is for. */
+const PAGES: { path: string; title: string; intro: string }[] = [
+  { path: "/professor/mock", title: "Mock tests", intro: "Build a test, publish it and manage the ones your classes can see." },
+  { path: "/professor/revision", title: "Revision sheets", intro: "Upload chapter PDFs for your students." },
+  { path: "/professor/doubts", title: "Student doubts", intro: "Answer the questions your students are stuck on." },
+  { path: "/professor/announcements", title: "Announcements", intro: "Post reminders and notices for your classes." },
+  { path: "/professor/reports", title: "Class reports", intro: "Who practised, how they scored and which chapters need work." },
+  { path: "/professor/qotd", title: "Question of the Day", intro: "Plan the daily question for each class." },
+  { path: "/professor/students", title: "Students", intro: "Find a student, or suspend and restore an account." },
+  { path: "/professor/ai-chat", title: "Ask AI", intro: "Get help with subject questions, test ideas or the website." },
+];
+
+/* Shared frame for every teacher page (/professor routes),
    with cheerful student-dashboard header, StatOrbs, and centered/scrollable class chips across mobile, tablet, and PC. */
 export default function TeacherShell({ children }: { children: React.ReactNode }) {
   const session = useSession();
@@ -30,60 +44,46 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
     "boardprep.admin.teacher.subject",
     SUBJECT
   );
+  const overview = useOverviewLoader();
+  const classes = overview.data?.classes ?? [];
   const rootRef = useRef<HTMLDivElement>(null);
   useDashboardIntro(rootRef);
 
   const home =
-    pathname === "/teacher" ||
-    pathname === "/teacher/dashboard";
+    pathname === "/professor" ||
+    pathname === "/professor/dashboard";
   const isUpload =
     pathname.endsWith("/mock") ||
     pathname.endsWith("/revision") ||
-    pathname.includes("/upload") ||
     pathname.includes("/ai-chat");
 
-  const teacherHubHref = "/teacher/dashboard";
+  const page = PAGES.find((p) => pathname.startsWith(p.path));
+  const loadingClasses = !overview.data && !overview.error;
+
+  const teacherHubHref = "/professor/dashboard";
 
   if (session.role !== "teacher" && !session.admin) {
     return (
       <div className="tch">
-        <p className="notice">The teacher dashboard is a preview and is open to teachers and admins only for now.</p>
+        <p className="notice">The teacher dashboard is open to teachers and admins only.</p>
       </div>
     );
   }
 
   const isAdminPreview = session.role === "admin" || Boolean(session.admin);
   const teacherSubject = isAdminPreview ? previewSubject : session.subject || SUBJECT;
-  const chosen = CLASSES.filter((c) => inSel(sel, c.id));
-  const totalStudents = chosen.reduce((n, c) => n + c.students, 0);
-  const totalActive = chosen.reduce((n, c) => n + c.active, 0);
-  const activePct = Math.round((totalActive / Math.max(totalStudents, 1)) * 100);
-  const avgScore = Math.round(chosen.reduce((n, c) => n + c.avg * c.students, 0) / Math.max(totalStudents, 1));
-  const allCount = CLASSES.reduce((n, c) => n + c.students, 0);
+  const allCount = classes.reduce((n, c) => n + c.students, 0);
 
   return (
     <TeacherSubjectProvider value={teacherSubject}>
+      <OverviewProvider value={overview}>
       <ClassChoiceProvider value={{ sel, setSel }}>
         <div className="stack sd tch" ref={rootRef}>
-        <div className="tch-banner-note" role="status">
-          <div className="tch-banner-left">
-            <span className="tch-banner-dot" aria-hidden="true" />
-            <span>
-              <strong>Teacher Dashboard</strong> · Session for {session.displayName}
-            </span>
-          </div>
-          <Link href="/student/dashboard" className="tch-switch-btn">
-            Switch to Student View →
-          </Link>
-        </div>
         {isAdminPreview && home && (
-          <label
-            className="tch-preview-subject"
-            style={{ display: "flex", alignItems: "center", gap: "0.55rem", fontWeight: 700 }}
-          >
-            Preview subject
-            <select
-              className="tch-input"
+          <label className="tch-preview-subject">
+            <span>Previewing as a</span>
+            <Select
+              className="tch-input tch-preview-pick"
               aria-label="Choose preview teacher subject"
               value={previewSubject}
               onChange={(event) => setPreviewSubject(event.target.value)}
@@ -93,7 +93,8 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
                   {subject}
                 </option>
               ))}
-            </select>
+            </Select>
+            <span>teacher</span>
           </label>
         )}
 
@@ -111,8 +112,8 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
         <header className="sd-head tch-head">
           <div className="tch-head-text">
             <SplitText
-              key={home ? "home" : "sub"}
-              text={home ? `Hello, ${session.displayName}` : "Teacher Hub"}
+              key={page?.path ?? "home"}
+              text={home ? `Hello, ${session.displayName}` : page?.title ?? "Teacher Hub"}
               tag="h1"
               className="sd-title tch-title"
               splitType="chars"
@@ -122,7 +123,13 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
             <TextType
               as="p"
               className="muted sd-sub tch-subline"
-              text={`${teacherSubject} teacher · ${CLASSES.length} classes · Guiding ${allCount} students with cheerful daily practice.`}
+              text={
+                !home && page
+                  ? page.intro
+                  : loadingClasses || overview.error
+                    ? teacherSubject
+                    : `${teacherSubject} · ${count(classes.length, "class", "classes")} · ${count(allCount, "student")}`
+              }
               typingSpeed={20}
               initialDelay={400}
               showCursor={false}
@@ -130,29 +137,13 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
             />
           </div>
 
-          <div className="stats tch-orbs" aria-label="Classroom pulse">
-            <StatOrb
-              tone="streak"
-              value={activePct}
-              tip={`${activePct}% active this week (${totalActive} of ${totalStudents} students in ${scopeText(sel)}).`}
-            >
-              <Icon name="flame" size={18} />
-            </StatOrb>
-            <StatOrb
-              tone="xp"
-              value={avgScore}
-              tip={`${avgScore}% class average score across ${scopeText(sel)}.`}
-            >
-              <span className="orb-xp-l">AVG %</span>
-            </StatOrb>
-          </div>
         </header>
 
         {!isUpload && (
           <div className="tch-chips" role="group" aria-label="Choose a class">
             {[
               { id: "all", name: "All classes", count: allCount },
-              ...CLASSES.map((c) => ({ id: c.id, name: `Class ${c.name}`, count: c.students })),
+              ...classes.map((c) => ({ id: c.id, name: `Class ${c.name}`, count: c.students })),
             ].map((c) => (
               <button
                 key={c.id}
@@ -162,15 +153,21 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
                 onClick={() => setSel(c.id)}
               >
                 <span>{c.name}</span>
-                <small className="tch-chip-count">{c.count}</small>
+                <small className="tch-chip-count"><StatValue loading={loadingClasses}>{overview.error ? "–" : c.count}</StatValue></small>
               </button>
             ))}
           </div>
         )}
 
         {children}
+        {home && (
+          <section id="lite-mode" className="card" aria-label="Appearance">
+            <LiteToggle />
+          </section>
+        )}
         </div>
       </ClassChoiceProvider>
+      </OverviewProvider>
     </TeacherSubjectProvider>
   );
 }
