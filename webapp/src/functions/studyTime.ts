@@ -1,3 +1,4 @@
+import { awardXp } from "../services/xpService";
 import "server-only";
 import {
   backendSupabaseConfigured,
@@ -30,6 +31,36 @@ export function acceptedSeconds(reported: number, secondsSinceLast: number | nul
   return Math.max(0, Math.min(asked, real, DAY_CAP - alreadyToday));
 }
 
+export const STUDY_AREAS = ["dashboard", "mock_test", "revision", "books", "pyqs", "doubts", "ai_chat", "results", "profile", "other"] as const;
+
+/** Splits the seconds the server accepted over the areas the page said it spent them in. Best effort: the table may not exist yet. */
+async function saveAreaSeconds(
+  db: ReturnType<typeof getSupabaseAdmin>,
+  studentId: string,
+  day: string,
+  areas: unknown,
+  reported: number,
+  accepted: number
+): Promise<void> {
+  try {
+    const given = areas && typeof areas === "object" ? (areas as Record<string, unknown>) : {};
+    const list = STUDY_AREAS.map((a) => [a, Math.max(0, Number(given[a]) || 0)] as const).filter(([, s]) => s > 0);
+    const sum = list.reduce((t, [, s]) => t + s, 0);
+    const share = list.length > 0 && sum > 0 ? list : ([["other", 1]] as const);
+    const total = share.reduce((t, [, s]) => t + s, 0);
+    for (const [area, secs] of share) {
+      const part = Math.round((secs / total) * accepted);
+      if (part <= 0) continue;
+      const { data } = await db.from("study_time_by_area").select("seconds").eq("student_id", studentId).eq("activity_date", day).eq("area", area).maybeSingle();
+      await db
+        .from("study_time_by_area")
+        .upsert({ student_id: studentId, activity_date: day, area, seconds: Math.min((data?.seconds ?? 0) + part, 21600), updated_at: new Date().toISOString() }, { onConflict: "student_id,activity_date,area" });
+    }
+  } catch {
+    /* table not set up yet */
+  }
+}
+
 export async function handleStudyTime(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method.toUpperCase() !== "POST") return fail(405, "Method not allowed.");
@@ -37,7 +68,8 @@ export async function handleStudyTime(req: BackendRequest): Promise<BackendRespo
     if (user.role !== "student" || !UUID.test(user.userId) || !backendSupabaseConfigured) {
       return ok({ todaySeconds: 0, goalSeconds: STREAK_GOAL_SECONDS });
     }
-    const reported = Number((req.body as { seconds?: unknown } | undefined)?.seconds);
+    const body = (req.body ?? {}) as { seconds?: unknown; areas?: unknown };
+    const reported = Number(body.seconds);
     if (!Number.isFinite(reported) || reported <= 0) return fail(400, "Send the seconds you spent.");
 
     const db = getSupabaseAdmin();
@@ -60,7 +92,10 @@ export async function handleStudyTime(req: BackendRequest): Promise<BackendRespo
         .upsert({ student_id: user.userId, activity_date: today, seconds: total, updated_at: new Date().toISOString() }, { onConflict: "student_id,activity_date" });
       if (upErr) throw new HttpError(500, "Could not save study time.");
     }
-    return ok({ todaySeconds: total, goalSeconds: STREAK_GOAL_SECONDS });
+    if (add > 0) await saveAreaSeconds(db, user.userId, today, body.areas, reported, add);
+    // Reaching the daily goal earns streak XP, once per day.
+    const xp = already < STREAK_GOAL_SECONDS && total >= STREAK_GOAL_SECONDS ? await awardXp(user.userId, "streak", today, 5, { seconds: total, detail: { date: today } }) : 0;
+    return ok({ todaySeconds: total, goalSeconds: STREAK_GOAL_SECONDS, xp });
   } catch (err) {
     return toResponse(err);
   }

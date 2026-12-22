@@ -395,7 +395,7 @@ html:has(.tm-page) body { background: #0b0908; }
 /* ---------- desktop: six on one wire ---------- */
 @media (min-width: 1280px) {
   .ly-rack {
-    --w: calc(min(100cqw, 1560px) / var(--total));
+    --w: calc(min(100cqw, 1760px) / var(--total));
     display: flex;
     width: calc(var(--w) * var(--total));
     margin-top: 1.5rem;
@@ -405,7 +405,7 @@ html:has(.tm-page) body { background: #0b0908; }
 
 /* ---------- tablet: three and three ---------- */
 @media (min-width: 768px) and (max-width: 1279.98px) {
-  .ly-rack { --w: calc(min(100cqw, 900px) / var(--row-total)); margin-top: 1.5rem; padding-bottom: 3.5rem; }
+  .ly-rack { --w: calc(min(100cqw, 1000px) / var(--row-total)); margin-top: 1.5rem; padding-bottom: 3.5rem; }
   .ly-wire.is-all { display: none; }
   .tm-page .ly-row { /* outranks the .arc ul reset */
     position: relative;

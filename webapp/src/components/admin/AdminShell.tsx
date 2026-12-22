@@ -37,6 +37,18 @@ type NavItem = {
   byClass?: boolean;
 };
 
+/* One colour per admin area, used on the menu and the dashboard cards so the same thing always has the same colour. */
+const NAV_COLOUR: Record<string, string> = {
+  "/CVBKadmin": "#0e9aa7",
+  "/CVBKadmin/doubts": "#7a5af8",
+  "/CVBKadmin/users": "#2e9d5b",
+  "/CVBKadmin/login-log": "#e0524a",
+  "/CVBKadmin/activity-log": "#2f7de1",
+  "/CVBKadmin/curriculum": "#c05bd6",
+  "/CVBKadmin/announcements": "#e08a1e",
+  "/CVBKadmin/storage": "#8a6d3b",
+};
+
 const ADMIN_NAV_ITEMS: NavItem[] = [
   {
     href: "/CVBKadmin",
@@ -66,6 +78,13 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
     label: "Login Log",
     shortLabel: "Login Log",
     intro: "Review successful sign-ins, account emails, IP addresses and timestamps.",
+    icon: "results",
+  },
+  {
+    href: "/CVBKadmin/activity-log",
+    label: "Activity Log",
+    shortLabel: "Activity",
+    intro: "See how long each student spent on mock tests, revision, books and more, and every XP they earned.",
     icon: "results",
   },
   {
@@ -241,7 +260,8 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
               <Link
                 key={item.href}
                 href={item.href}
-                className="tch-chip"
+                className="tch-chip adm-coded-chip"
+                style={{ ["--accent" as string]: NAV_COLOUR[item.href] ?? "#0e9aa7" }}
                 aria-current={active ? "page" : undefined}
               >
                 <Icon name={item.icon} size={17} />

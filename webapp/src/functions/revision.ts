@@ -1,3 +1,5 @@
+import { awardXp } from "../services/xpService";
+import { istToday } from "./studyTime";
 import "server-only";
 import { recordStudyActivity } from "../services/activityService";
 import { hasAdminSession } from "../config/adminKey";
@@ -154,8 +156,10 @@ export async function handleRevisionView(req: BackendRequest): Promise<BackendRe
       userJwtToken: token ?? undefined,
     });
 
-    await recordStudyActivity(viewer.userId, "revision", id || `${classLevel}:${subjectSlug}:${chapterSlug}`);
-    return ok(result);
+    const sheet = id || `${classLevel}:${subjectSlug}:${chapterSlug}`;
+    await recordStudyActivity(viewer.userId, "revision", sheet);
+    const xp = await awardXp(viewer.userId, "revision", `${sheet}:${istToday()}`, 2, { detail: { sheet, subjectSlug, chapterSlug, classLevel } });
+    return ok({ ...result, xp });
   } catch (err) {
     return toResponse(err);
   }

@@ -1,3 +1,4 @@
+import { awardXp, mockXp } from "../services/xpService";
 import "server-only";
 import { submitLimiter } from "../services/aiSafety";
 import { hasAdminSession } from "../config/adminKey";
@@ -180,7 +181,12 @@ export async function handleMockSubmit(
     submitLimiter.check(userId);
     const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers, customTest);
     await closeSession(userId, parsed.testId);
-    return ok({ attempt }, 201);
+    const spent = Math.max(0, Math.min(Math.floor(Number(body.timeSpentSeconds) || 0), 6 * 3600));
+    const xp = await awardXp(userId, "mock", attempt.id, mockXp(attempt.result.percentage), {
+      seconds: spent,
+      detail: { testId: parsed.testId, title: attempt.testTitle ?? null, percentage: attempt.result.percentage, correct: attempt.result.correct, total: attempt.result.total },
+    });
+    return ok({ attempt, xp }, 201);
   } catch (err) {
     return toResponse(err);
   }
