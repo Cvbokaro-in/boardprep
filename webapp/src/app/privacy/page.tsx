@@ -48,7 +48,7 @@ const sections: LegalSection[] = [
             <tr><td>AI tutor</td><td>Your questions and the AI’s replies, with your class. Photos or PDFs you attach are sent to Google for that one reply, and are <strong>not</strong> saved by us.</td></tr>
             <tr><td>Suspensions</td><td>If an account is suspended: the reason, who did it and when.</td></tr>
             <tr><td>Teacher content</td><td>What teachers upload or post: papers, revision sheets, tests and answer keys, announcements, and the Question of the Day.</td></tr>
-            <tr><td>Technical</td><td>Your device’s IP address and browser details, which reach our servers with every request. We use the IP address briefly to limit repeated sign-in attempts and to stop abuse. Our hosting provider may also keep ordinary server logs.</td></tr>
+            <tr><td>Technical and security</td><td>Your device’s IP address and browser details, which reach our servers with every request. We use the IP address to limit repeated sign-in attempts and stop abuse. For successful sign-ins, we keep the account, role, full IP address, time and sign-in method in a log that administrators can review. These login records are retained indefinitely. Our hosting provider may also keep ordinary server logs.</td></tr>
           </tbody>
         </table>
         <p>We do not ask for your phone number, address, photo, location, date of birth, Aadhaar or any ID number other than your school registration number or Employee ID.</p>
@@ -104,7 +104,7 @@ const sections: LegalSection[] = [
             <tr><td>You</td><td>All of your own information.</td></tr>
             <tr><td>Your classmates</td><td>Your name, points, streak and rank on the class board, and the section. They cannot see your marks, answers, doubts or AI chats.</td></tr>
             <tr><td>Teachers</td><td>Student results, answers, activity and ranks, doubts, and AI tutor chats. They can answer doubts and post announcements.</td></tr>
-            <tr><td>Administrators</td><td>Everything above, plus the ability to manage accounts, classes, suspensions and content.</td></tr>
+            <tr><td>Administrators</td><td>Everything above, plus the ability to manage accounts, classes, suspensions and content, and to review successful sign-in history including account, IP address, time and sign-in method.</td></tr>
             <tr><td>Nobody else</td><td>People outside the school cannot see student information, and files in storage are private to signed-in users.</td></tr>
           </tbody>
         </table>
@@ -175,6 +175,7 @@ const sections: LegalSection[] = [
           <li><strong>Accounts, results and learning activity:</strong> while the student is at the school, and for up to one year after they leave or finish Class 12. After that we delete them or make them anonymous.</li>
           <li><strong>Doubts and AI tutor chats:</strong> kept with the account and deleted along with it.</li>
           <li><strong>Suspension records:</strong> kept with the account, and for school records afterwards where needed.</li>
+          <li><strong>Login audit records:</strong> account, role, IP address, sign-in method and timestamp are retained indefinitely, including after an account is removed.</li>
           <li><strong>Sign-in cookie:</strong> 3 days. Emailed codes expire after a short time.</li>
           <li><strong>Server logs:</strong> kept by our hosting provider for a short period only.</li>
         </ul>

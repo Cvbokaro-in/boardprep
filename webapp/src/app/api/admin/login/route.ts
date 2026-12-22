@@ -11,13 +11,29 @@ import {
 } from "@/config/adminKey";
 import { isDevShortcutAllowed } from "@/config/supabaseAdmin";
 import { verifyHuman } from "@/config/humanCheck";
-import { clientIp } from "@/lib/clientIp";
+import { clientIp, clientIpAddress } from "@/lib/clientIp";
+import { writeLoginAudit, type LoginAuditMethod } from "@/lib/loginAudit";
 import { guard } from "@/lib/requestGuard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
+
+async function auditAdminLogin(ipAddress: string, authMethod: LoginAuditMethod) {
+  try {
+    const error = await writeLoginAudit({
+      userId: null,
+      email: "Admin access key",
+      role: "admin",
+      ipAddress,
+      authMethod,
+    });
+    if (error) throw new Error(error);
+  } catch (error) {
+    console.error("Admin login audit write failed:", error);
+  }
+}
 
 /** Is there a valid admin-key session? Used to keep the signed-in screen honest. */
 export const GET = guard("session", async (req: Request) => {
@@ -30,6 +46,7 @@ export const GET = guard("session", async (req: Request) => {
 /** Checks the admin key and, if it is right, starts an 8 hour admin session (an HttpOnly cookie the browser cannot read). */
 export const POST = guard("adminLogin", async (req: Request) => {
   const ip = clientIp(req.headers);
+  const ipAddress = clientIpAddress(req.headers);
   if (!adminAttemptAllowed(ip)) {
     return NextResponse.json({ error: "Too many wrong tries. Wait 15 minutes." }, { status: 429, headers: noStore });
   }
@@ -60,6 +77,7 @@ export const POST = guard("adminLogin", async (req: Request) => {
       path: "/",
       maxAge: maxAgeSeconds,
     });
+    await auditAdminLogin(ipAddress, "demo_admin");
     return res;
   }
 
@@ -89,6 +107,7 @@ export const POST = guard("adminLogin", async (req: Request) => {
   const { token, maxAgeSeconds } = signAdminToken();
   const res = NextResponse.json({ ok: true }, { headers: noStore });
   res.cookies.set(ADMIN_COOKIE, token, { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: maxAgeSeconds });
+  await auditAdminLogin(ipAddress, "admin_key");
   return res;
 }, { maxBytes: 8 * 1024 });
 
