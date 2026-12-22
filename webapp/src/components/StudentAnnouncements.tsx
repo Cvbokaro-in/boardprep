@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Icon from "@/components/Icon";
 import CardDoodle from "@/components/CardDoodle";
 import {
@@ -10,7 +10,7 @@ import {
   matchesClassFilter,
   type Announcement,
 } from "@/lib/announcements";
-import { supabase, supabaseConfigured } from "@/lib/supabase";
+import { useRealtimeSync } from "@/components/RealtimeSync";
 
 function filterAnnouncements(
   items: Announcement[],
@@ -43,27 +43,32 @@ export default function StudentAnnouncements({
     return filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly);
   });
   const [loading, setLoading] = useState(true);
+  const fetchGeneration = useRef(0);
+
+  const fetchAnnouncements = useCallback(async () => {
+    const generation = ++fetchGeneration.current;
+    const isCurrent = () => fetchGeneration.current === generation;
+    try {
+      const list = await loadStudentAnnouncements(classLevel, (synced) => {
+        if (!isCurrent()) return;
+        setAnnouncements(filterAnnouncements(synced, classLevel, pinnedOnly));
+        setLoading(false);
+      });
+      if (!isCurrent()) return;
+      setAnnouncements(filterAnnouncements(list, classLevel, pinnedOnly));
+      setLoading(false);
+    } catch {
+      if (isCurrent()) setLoading(false);
+    }
+  }, [classLevel, pinnedOnly]);
+
+  const invalidatePendingFetches = useCallback(() => {
+    fetchGeneration.current++;
+  }, []);
+
+  useRealtimeSync(["announcements"], () => void fetchAnnouncements());
 
   useEffect(() => {
-    let cancelled = false;
-
-    const fetchAnnouncements = async () => {
-      try {
-        const list = await loadStudentAnnouncements(classLevel, (synced) => {
-          if (!cancelled) {
-            setAnnouncements(filterAnnouncements(synced, classLevel, pinnedOnly));
-            setLoading(false);
-          }
-        });
-        if (!cancelled) {
-          setAnnouncements(filterAnnouncements(list, classLevel, pinnedOnly));
-          setLoading(false);
-        }
-      } catch {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
     fetchAnnouncements();
 
     const interval = setInterval(() => {
@@ -73,19 +78,15 @@ export default function StudentAnnouncements({
     const onSync = (e: Event) => {
       const detail = (e as CustomEvent<Announcement[]>).detail;
       if (Array.isArray(detail)) {
-        if (!cancelled) {
-          setAnnouncements(filterAnnouncements(detail, classLevel, pinnedOnly));
-          setLoading(false);
-        }
+        setAnnouncements(filterAnnouncements(detail, classLevel, pinnedOnly));
+        setLoading(false);
         return;
       }
-      if (!cancelled) {
-        setAnnouncements(filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly));
-        setLoading(false);
-      }
+      setAnnouncements(filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly));
+      setLoading(false);
     };
     const onStorage = (e: StorageEvent) => {
-      if (e.key === "boardprep.announcements.v1" && !cancelled) {
+      if (e.key === "boardprep.announcements.v1") {
         setAnnouncements(filterAnnouncements(loadLocalAnnouncements(), classLevel, pinnedOnly));
         setLoading(false);
       }
@@ -93,34 +94,13 @@ export default function StudentAnnouncements({
     window.addEventListener(ANNOUNCEMENTS_SYNC_EVENT, onSync);
     window.addEventListener("storage", onStorage);
 
-    let channel: any = null;
-    if (supabaseConfigured) {
-      try {
-        channel = supabase()
-          .channel("student-announcements-sync")
-          .on("postgres_changes", { event: "*", schema: "public", table: "announcements" }, () => {
-            fetchAnnouncements();
-          })
-          .subscribe();
-      } catch {
-        // ignore
-      }
-    }
-
     return () => {
-      cancelled = true;
+      invalidatePendingFetches();
       clearInterval(interval);
       window.removeEventListener(ANNOUNCEMENTS_SYNC_EVENT, onSync);
       window.removeEventListener("storage", onStorage);
-      if (channel) {
-        try {
-          supabase().removeChannel(channel);
-        } catch {
-          // ignore
-        }
-      }
     };
-  }, [classLevel, pinnedOnly]);
+  }, [classLevel, fetchAnnouncements, invalidatePendingFetches, pinnedOnly]);
 
   if (!showEmptyState && announcements.length === 0) return null;
 

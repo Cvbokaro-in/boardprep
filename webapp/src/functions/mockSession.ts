@@ -70,7 +70,7 @@ export function shuffleOrder(ids: string[], avoid?: string[]): string[] {
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-// Dev-only accounts (001/002/003) have no database row, so their attempts live in memory here.
+// Sessions without a database row keep their attempt state in memory here.
 const memory = new Map<string, Row>();
 const keyOf = (userId: string, testId: string) => `${userId}:${testId}`;
 

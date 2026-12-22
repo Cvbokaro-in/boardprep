@@ -145,7 +145,7 @@ function buildLocalMockItem(payload: CreateMockPayload, serverTest?: Test): Stor
   const defaultChapter =
     payload.chapterId ||
     subjectById(payload.subjectId)?.chapters?.[0]?.id ||
-    (payload.classLevel === 12 ? "relations-functions" : "linear-equations");
+    "";
 
   const fullQuestions: Question[] = payload.questions.map((q, idx) => {
     const serverQ = serverTest?.questions?.[idx];
