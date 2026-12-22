@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Icon from "@/components/Icon";
 import { formatDateTime } from "@/lib/format";
 import CardDoodle from "@/components/CardDoodle";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import { scopeText, useClassChoice } from "@/components/teacher/teacher";
 import { useSession } from "@/components/session";
 import {
@@ -122,7 +123,7 @@ export default function AnnouncementsPage() {
       return;
     }
     const d = new Date(Date.now() + days * 86400000);
-    // Format to YYYY-MM-DDTHH:MM for input[type="datetime-local"]
+    // Format to YYYY-MM-DDTHH:MM for DateTimePicker
     const pad = (n: number) => String(n).padStart(2, "0");
     const formatted = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     setExpiresAt(formatted);
@@ -397,12 +398,10 @@ export default function AnnouncementsPage() {
                 </button>
               </div>
             </div>
-            <input
+            <DateTimePicker
               id="announcement-expiry"
-              type="datetime-local"
-              className="tch-input"
               value={expiresAt}
-              onChange={(e) => setExpiresAt(e.target.value)}
+              onChange={setExpiresAt}
             />
             <small style={{ color: "var(--ink-muted)", marginTop: "0.3rem", display: "block" }}>
               {expiresAt ? `Automatically hides from students on ${formatDateTime(expiresAt)}` : "Leaves the announcement visible until manually deactivated or deleted."}

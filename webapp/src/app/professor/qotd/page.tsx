@@ -17,6 +17,7 @@ import {
   type QotdInput,
   type QotdQuestion,
 } from "@/lib/qotd";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import Select from "@/components/ui/Select";
 
 export default function QotdPage() {
@@ -619,15 +620,9 @@ export default function QotdPage() {
                   Scheduled Date (Day to go live)
                 </label>
                 <div style={{ display: "flex", gap: "0.5rem", alignItems: "center", flexWrap: "wrap", marginBottom: "0.4rem" }}>
-                  <input
-                    id="form-date"
-                    type="date"
-                    className="tch-input"
-                    style={{ flex: "1 1 180px" }}
-                    value={formDate}
-                    onChange={(e) => setFormDate(e.target.value)}
-                    required
-                  />
+                  <div style={{ flex: "1 1 180px" }}>
+                    <DateTimePicker id="form-date" dateOnly value={formDate} onChange={setFormDate} />
+                  </div>
                   <div style={{ display: "flex", gap: "0.3rem", flexWrap: "wrap" }}>
                     <button
                       type="button"
