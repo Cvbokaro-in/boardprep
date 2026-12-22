@@ -8,5 +8,7 @@ html[data-lite="1"] .ribbon-wrap::before, html[data-lite="1"] .doodle { display:
 html[data-lite="1"] .offer-frame, html[data-lite="1"] .offer-frame:hover { transform: none; }
 html[data-lite="1"] .bg-doodles { display: none; }
 
-/* The switch on the teacher and admin dashboards. Kept narrow so the floating Ask AI button never covers it. */
-#lite-mode { max-width: 480px; }
+/* The small switch card on the teacher and admin dashboards. The switch is on the left, clear of the floating Ask AI button. */
+#lite-mode { max-width: 21rem; padding: 0.6rem 0.8rem; }
+#lite-mode .row-between { flex-flow: row-reverse nowrap; justify-content: flex-end; }
+#lite-mode .muted { font-size: 0.75rem; line-height: 1.35; }
