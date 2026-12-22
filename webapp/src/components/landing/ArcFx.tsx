@@ -3,16 +3,14 @@
 import { useEffect } from "react";
 import { shouldSkipMotion } from "@/lib/lite";
 
-/* Scroll reveals and the floating nav's edge for the landing page. With reduced motion or lite mode everything just shows. */
+const INTERACTIVE_CARD_SELECTOR = ".arc-card, .arc-steps3 li, .arc-school-card, .arc-chai, .arc-app";
+
+/* Scroll reveals and compact pointer-tracked Arclight card spotlight.
+   With reduced motion, touch-only devices, or lite mode everything stays calm and static. */
 export default function ArcFx() {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>(".arc");
     if (!root) return;
-    const nav = root.querySelector<HTMLElement>(".arc-nav");
-    const onScroll = () => nav?.classList.toggle("scrolled", window.scrollY > 12);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const items = Array.from(root.querySelectorAll<HTMLElement>("[data-arc]"));
     let io: IntersectionObserver | null = null;
     if (shouldSkipMotion() || typeof IntersectionObserver === "undefined") {
@@ -31,8 +29,43 @@ export default function ArcFx() {
       );
       items.forEach((el) => io?.observe(el));
     }
+
+    // Compact Arclight pointer-tracked sheen for interactive cards (desktop hover only, rAF-throttled)
+    const canHover = typeof window.matchMedia === "function" && window.matchMedia("(hover: hover)").matches;
+    let hoverRaf = 0;
+    let pendingTarget: HTMLElement | null = null;
+    let pendingClientX = 0;
+    let pendingClientY = 0;
+
+    const flushHover = () => {
+      hoverRaf = 0;
+      const el = pendingTarget;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      el.style.setProperty("--arc-hx", `${(pendingClientX - rect.left).toFixed(1)}px`);
+      el.style.setProperty("--arc-hy", `${(pendingClientY - rect.top).toFixed(1)}px`);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const target = (e.target as HTMLElement | null)?.closest<HTMLElement>(INTERACTIVE_CARD_SELECTOR);
+      if (!target) return;
+      pendingTarget = target;
+      pendingClientX = e.clientX;
+      pendingClientY = e.clientY;
+      if (!hoverRaf) {
+        hoverRaf = window.requestAnimationFrame(flushHover);
+      }
+    };
+
+    if (canHover && !shouldSkipMotion()) {
+      root.addEventListener("pointermove", onPointerMove, { passive: true });
+    }
+
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      if (hoverRaf) window.cancelAnimationFrame(hoverRaf);
+      root.removeEventListener("pointermove", onPointerMove);
       io?.disconnect();
       root.classList.remove("fx");
     };

@@ -1,3 +1,4 @@
+import "server-only";
 import { questions, subjects } from "@/data/content";
 import { dailyQuestions } from "@/data/daily";
 import {

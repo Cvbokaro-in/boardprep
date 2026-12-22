@@ -1,5 +1,5 @@
 import { apiCall, getAccessToken } from "./apiAuth";
-import { getCached, setCached, swrFetch } from "./clientCache";
+import { getCached, swrFetch } from "./clientCache";
 
 /*
  * Profile operations are routed through the backend server (`/api/profile`),
@@ -39,10 +39,9 @@ export async function loadStudentSection(userId: string): Promise<string | null>
         }>("/api/profile", token);
         if (!res?.profile || res.profile.role === "teacher") return null;
         const sec = res.profile.section?.trim() || null;
-        setCached(cacheKey, sec);
         return sec;
       },
-      { ttlMs: 300 * 1000, staleTtlMs: 30 * 60 * 1000 }
+      { ttlMs: 300 * 1000 }
     );
   } catch {
     return null;

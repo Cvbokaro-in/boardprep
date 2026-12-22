@@ -5,6 +5,10 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, invalidateClientCache, swrFetch } from "@/lib/clientCache";
 import { useAdminClass } from "@/components/admin/AdminShell";
 import Icon from "@/components/Icon";
+import StatValue from "@/components/StatValue";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { count } from "@/lib/format";
+import Select from "@/components/ui/Select";
 
 type RevisionItem = {
   id: string;
@@ -76,10 +80,18 @@ type StorageSummary = {
   brokenLinksCount: number;
 };
 
+type DeleteTarget = {
+  id: string;
+  itemType: "revision" | "pyq" | "mock" | "orphan";
+  title: string;
+  bucket?: string;
+  storagePath?: string;
+};
+
 type StorageTab = "revision" | "pyq" | "mock" | "orphans";
 
 export default function AdminStoragePage() {
-  const { classFilter, setClassFilter } = useAdminClass();
+  const { classFilter } = useAdminClass();
   const [activeTab, setActiveTab] = useState<StorageTab>("revision");
   const [summary, setSummary] = useState<StorageSummary>({
     totalPdfs: 0,
@@ -100,6 +112,8 @@ export default function AdminStoragePage() {
   const [search, setSearch] = useState("");
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  /** What a Delete button asked for. Nothing is deleted until the admin confirms it. */
+  const [toDelete, setToDelete] = useState<DeleteTarget | { all: true } | null>(null);
 
   // Inline edit state
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -320,13 +334,7 @@ export default function AdminStoragePage() {
     }
   }
 
-  async function handleDeleteItem(params: {
-    id: string;
-    itemType: "revision" | "pyq" | "mock" | "orphan";
-    title: string;
-    bucket?: string;
-    storagePath?: string;
-  }) {
+  async function handleDeleteItem(params: DeleteTarget) {
     setBusyId(params.id);
     setError("");
     setNotice("");
@@ -431,6 +439,9 @@ export default function AdminStoragePage() {
   const orphanPlusBrokenCount =
     summary.orphanedFilesCount + summary.brokenLinksCount;
 
+  // Nothing has arrived yet: the zeros in `summary` are placeholders, not counts.
+  const waiting = loading && summary.totalPdfs + summary.totalMockTests + orphanPlusBrokenCount === 0;
+
   return (
     <div className="tch-content">
       {/* 3 Top KPI Cards */}
@@ -440,10 +451,10 @@ export default function AdminStoragePage() {
             <span className="tch-stat-ico">
               <Icon name="study" size={20} />
             </span>
-            <span className="tch-stat-num">{summary.totalPdfs}</span>
+            <span className="tch-stat-num"><StatValue loading={waiting}>{summary.totalPdfs}</StatValue></span>
             <span className="tch-stat-label">Total Active PDFs</span>
             <span className="tch-stat-sub">
-              {summary.totalRevisionSheets} Revision Sheets · {summary.totalPyqs} PYQs
+              {waiting ? "Revision sheets and papers" : `${summary.totalRevisionSheets} revision sheets · ${summary.totalPyqs} papers`}
             </span>
           </div>
 
@@ -451,10 +462,10 @@ export default function AdminStoragePage() {
             <span className="tch-stat-ico">
               <Icon name="mock" size={20} />
             </span>
-            <span className="tch-stat-num">{summary.publishedMockTests}</span>
+            <span className="tch-stat-num"><StatValue loading={waiting}>{summary.publishedMockTests}</StatValue></span>
             <span className="tch-stat-label">Published Mock Tests</span>
             <span className="tch-stat-sub">
-              {summary.totalMockTests} total mock tests across classes
+              {waiting ? "Across both classes" : `${summary.totalMockTests} mock tests in all`}
             </span>
           </div>
 
@@ -462,10 +473,10 @@ export default function AdminStoragePage() {
             <span className="tch-stat-ico">
               <Icon name="funnel" size={20} />
             </span>
-            <span className="tch-stat-num">{orphanPlusBrokenCount}</span>
-            <span className="tch-stat-label">Orphaned / Broken Files</span>
+            <span className="tch-stat-num"><StatValue loading={waiting}>{orphanPlusBrokenCount}</StatValue></span>
+            <span className="tch-stat-label">Unused or Missing Files</span>
             <span className="tch-stat-sub">
-              {summary.orphanedFilesCount} orphaned · {summary.brokenLinksCount} broken DB links
+              {waiting ? "Nothing points to them" : `${summary.orphanedFilesCount} unused · ${summary.brokenLinksCount} missing`}
             </span>
           </div>
         </div>
@@ -479,34 +490,21 @@ export default function AdminStoragePage() {
               <Icon name="mock" size={20} />
             </span>
             <div>
-              <h2>Storage &amp; Content Audit Hub</h2>
+              <h2>Files and mock tests</h2>
               <p className="muted tch-lead">
-                Cross-reference <code>REVISION_SHEETS</code> &amp; <code>PYQS</code> buckets against database tables, preview PDFs, edit metadata, or archive broken content.
+                Preview files, edit their details, or take them down.
               </p>
             </div>
           </div>
 
           <div className="adm-toolbar-group">
-            {summary.orphanedFilesCount > 0 && (
-              <button
-                type="button"
-                className="btn btn-primary small"
-                disabled={busyId === "purge_orphans"}
-                onClick={() => void handlePurgeOrphans()}
-                style={{ background: "var(--orange)" }}
-              >
-                {busyId === "purge_orphans"
-                  ? "Purging Orphans..."
-                  : `Purge Orphaned Files (${summary.orphanedFilesCount})`}
-              </button>
-            )}
             <button
               type="button"
               className="btn btn-secondary small"
               disabled={loading}
               onClick={() => void loadStorageData(true)}
             >
-              {loading ? "Auditing..." : "Run Storage Audit"}
+              {loading ? "Checking..." : "Check files again"}
             </button>
           </div>
         </div>
@@ -525,7 +523,7 @@ export default function AdminStoragePage() {
                 { id: "mock", label: "Mock Tests", count: filteredMocks.length },
                 {
                   id: "orphans",
-                  label: "Orphaned Storage",
+                  label: "Unused or missing",
                   count: orphanedFiles.length + brokenLinks.length,
                 },
               ] as const
@@ -539,28 +537,7 @@ export default function AdminStoragePage() {
                 style={{ minHeight: "38px", padding: "0 0.9rem" }}
               >
                 <span>{tab.label}</span>
-                <small className="tch-chip-count">{tab.count}</small>
-              </button>
-            ))}
-          </div>
-
-          <div className="tch-chips adm-filter-group adm-filter-group--end adm-class-chips">
-            {(
-              [
-                { id: "all", label: "All" },
-                { id: "10", label: "Class 10" },
-                { id: "12", label: "Class 12" },
-              ] as const
-            ).map((cf) => (
-              <button
-                key={cf.id}
-                type="button"
-                className="tch-chip"
-                aria-pressed={classFilter === cf.id}
-                onClick={() => setClassFilter(cf.id)}
-                style={{ minHeight: "36px", padding: "0 0.8rem", fontSize: "0.84rem" }}
-              >
-                <span>{cf.label}</span>
+                {!waiting && <small className="tch-chip-count">{tab.count}</small>}
               </button>
             ))}
           </div>
@@ -569,7 +546,7 @@ export default function AdminStoragePage() {
         <input
           type="search"
           className="tch-input"
-          placeholder="Filter items by title, subject, chapter, or storage path..."
+          placeholder="Search by title, subject, chapter or file name..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           style={{ marginBottom: "1rem" }}
@@ -615,7 +592,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -627,7 +604,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -671,13 +648,11 @@ export default function AdminStoragePage() {
                               className="tch-tag mid"
                               style={{ marginLeft: "0.4rem" }}
                             >
-                              Broken Storage Link
+                              File missing
                             </span>
                           )}
                           <small>
-                            Bucket: <code>{item.storageBucket}</code> · Path:{" "}
-                            <code>{item.storagePath || "local"}</code> · Chapter:{" "}
-                            {item.chapterName}
+                            {item.chapterName} · File: <code>{item.storagePath?.split("/").pop() || "stored with the app"}</code>
                           </small>
                         </div>
 
@@ -731,7 +706,7 @@ export default function AdminStoragePage() {
                             style={{ color: "var(--orange)" }}
                             disabled={busyId === item.id}
                             onClick={() =>
-                              void handleDeleteItem({
+                              setToDelete({
                                 id: item.id,
                                 itemType: "revision",
                                 title: item.title,
@@ -779,7 +754,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid-3">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -791,7 +766,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject</label>
@@ -847,12 +822,11 @@ export default function AdminStoragePage() {
                           <span className="tch-class">{paper.year}</span>
                           {paper.hasBrokenLink && (
                             <span className="tch-tag mid" style={{ marginLeft: "0.4rem" }}>
-                              Missing Storage File
+                              File missing
                             </span>
                           )}
                           <small>
-                            Bucket: <code>{paper.storageBucket}</code> · Path:{" "}
-                            <code>{paper.storagePath}</code>
+                            File: <code>{paper.storagePath?.split("/").pop()}</code>
                           </small>
                         </div>
 
@@ -893,7 +867,7 @@ export default function AdminStoragePage() {
                             style={{ color: "var(--orange)" }}
                             disabled={busyId === paper.id}
                             onClick={() =>
-                              void handleDeleteItem({
+                              setToDelete({
                                 id: paper.id,
                                 itemType: "pyq",
                                 title: paper.title,
@@ -941,7 +915,7 @@ export default function AdminStoragePage() {
                           <div className="adm-edit-grid">
                             <div>
                               <label className="tch-label">Class</label>
-                              <select
+                              <Select
                                 className="tch-input"
                                 value={editDraft.classLevel}
                                 onChange={(e) =>
@@ -953,7 +927,7 @@ export default function AdminStoragePage() {
                               >
                                 <option value={10}>Class 10</option>
                                 <option value={12}>Class 12</option>
-                              </select>
+                              </Select>
                             </div>
                             <div>
                               <label className="tch-label">Subject ID / Name</label>
@@ -999,8 +973,7 @@ export default function AdminStoragePage() {
                             {mock.isPublished ? "Published" : "Archived"}
                           </span>
                           <small>
-                            {mock.questionCount} questions · {mock.totalMarks} marks ·{" "}
-                            {mock.durationMinutes} mins
+                            {count(mock.questionCount, "question")} · {count(mock.totalMarks, "mark")} · {mock.durationMinutes} min
                           </small>
                         </div>
 
@@ -1018,7 +991,7 @@ export default function AdminStoragePage() {
                               });
                             }}
                           >
-                            Edit Metadata
+                            Edit details
                           </button>
                           <button
                             type="button"
@@ -1033,7 +1006,7 @@ export default function AdminStoragePage() {
                               )
                             }
                           >
-                            {mock.isPublished ? "Unpublish / Archive" : "Republish"}
+                            {mock.isPublished ? "Archive" : "Publish again"}
                           </button>
                           <button
                             type="button"
@@ -1041,7 +1014,7 @@ export default function AdminStoragePage() {
                             style={{ color: "var(--orange)" }}
                             disabled={busyId === mock.id}
                             onClick={() =>
-                              void handleDeleteItem({
+                              setToDelete({
                                 id: mock.id,
                                 itemType: "mock",
                                 title: mock.title,
@@ -1069,30 +1042,42 @@ export default function AdminStoragePage() {
                 style={{ justifyContent: "center", padding: "2rem" }}
               >
                 <span className="muted">
-                  All storage buckets and database records are in sync! Zero orphaned files or broken DB links detected.
+                  Every file matches its record. No leftover files or broken links found.
                 </span>
               </div>
             ) : (
               <>
                 {orphanedFiles.length > 0 && (
                   <div>
-                    <h3 style={{ margin: "0 0 0.5rem", fontSize: "1rem" }}>
-                      Orphaned Storage Files ({orphanedFiles.length})
-                    </h3>
+                    <div className="row-between" style={{ marginBottom: "0.5rem", gap: "0.75rem" }}>
+                      <div>
+                        <h3 style={{ margin: 0, fontSize: "1rem" }}>Unused files ({orphanedFiles.length})</h3>
+                        <small className="muted">Uploaded files that no sheet or paper uses.</small>
+                      </div>
+                      {summary.orphanedFilesCount > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost small"
+                          style={{ color: "var(--orange)" }}
+                          disabled={busyId === "purge_orphans"}
+                          onClick={() => setToDelete({ all: true })}
+                        >
+                          Delete all unused files
+                        </button>
+                      )}
+                    </div>
                     <ul className="tch-list">
                       {orphanedFiles.map((orp) => (
                         <li key={orp.id} className="tch-item">
                           <div className="adm-item-copy">
                             <strong>{orp.name}</strong>
-                            <span className="tch-class">{orp.bucket}</span>
                             {orp.classLevel && (
                               <span className="tch-class">
                                 Class {orp.classLevel}
                               </span>
                             )}
                             <small>
-                              Path: <code>{orp.path}</code> · Size:{" "}
-                              {Math.max(1, Math.round(orp.size / 1024))} KB
+                              {Math.max(1, Math.round(orp.size / 1024))} KB · <code>{orp.path}</code>
                             </small>
                           </div>
                           <div className="tch-actions">
@@ -1116,7 +1101,7 @@ export default function AdminStoragePage() {
                               style={{ color: "var(--orange)" }}
                               disabled={busyId === orp.id}
                               onClick={() =>
-                                void handleDeleteItem({
+                                setToDelete({
                                   id: orp.id,
                                   itemType: "orphan",
                                   title: orp.name,
@@ -1125,7 +1110,7 @@ export default function AdminStoragePage() {
                                 })
                               }
                             >
-                              Purge File
+                              Delete file
                             </button>
                           </div>
                         </li>
@@ -1137,7 +1122,7 @@ export default function AdminStoragePage() {
                 {brokenLinks.length > 0 && (
                   <div>
                     <h3 style={{ margin: "0 0 0.5rem", fontSize: "1rem" }}>
-                      Broken Database Links ({brokenLinks.length})
+                      Missing files ({brokenLinks.length})
                     </h3>
                     <ul className="tch-list">
                       {brokenLinks.map((brk) => (
@@ -1148,10 +1133,10 @@ export default function AdminStoragePage() {
                               Class {brk.classLevel} · {brk.subject}
                             </span>
                             <span className="tch-tag mid" style={{ marginLeft: "0.4rem" }}>
-                              Missing in {brk.bucket}
+                              File missing
                             </span>
                             <small>
-                              Missing Path: <code>{brk.storagePath}</code>
+                              Expected file: <code>{brk.storagePath}</code>
                             </small>
                           </div>
                           <div className="tch-actions">
@@ -1160,14 +1145,14 @@ export default function AdminStoragePage() {
                               className="btn btn-ghost small"
                               style={{ color: "var(--orange)" }}
                               onClick={() =>
-                                void handleDeleteItem({
+                                setToDelete({
                                   id: brk.id,
                                   itemType: brk.itemType,
                                   title: brk.title,
                                 })
                               }
                             >
-                              Remove Broken DB Row
+                              Remove broken record
                             </button>
                           </div>
                         </li>
@@ -1180,6 +1165,27 @@ export default function AdminStoragePage() {
           </div>
         )}
       </section>
+
+      {toDelete && (
+        <ConfirmDialog
+          tone="danger"
+          title={"all" in toDelete ? `Delete ${count(summary.orphanedFilesCount, "unused file")}?` : `Delete "${toDelete.title}"?`}
+          confirmLabel="Delete"
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => {
+            setToDelete(null);
+            void ("all" in toDelete ? handlePurgeOrphans() : handleDeleteItem(toDelete));
+          }}
+        >
+          <p>
+            {"all" in toDelete
+              ? "Files that no revision sheet or paper uses will be removed from storage. This cannot be undone."
+              : toDelete.itemType === "orphan"
+                ? "The file will be removed from storage. This cannot be undone."
+                : "It will be removed for all students. This cannot be undone."}
+          </p>
+        </ConfirmDialog>
+      )}
 
       {/* View-Only PDF Preview Modal (#toolbar=0) */}
       {previewPdf && (
@@ -1196,7 +1202,7 @@ export default function AdminStoragePage() {
                   {previewPdf.title}
                 </h3>
                 <small className="muted">
-                  View-Only Admin Audit Preview (<code>#toolbar=0</code>)
+                  Preview only
                 </small>
               </div>
               <button
@@ -1213,6 +1219,7 @@ export default function AdminStoragePage() {
                 <p className="muted" role="status">Preparing secure PDF preview…</p>
               ) : (
                 <iframe
+                  loading="lazy"
                   title={`PDF Preview: ${previewPdf.title}`}
                   src={`${previewPdf.url}#toolbar=0&navpanes=0&scrollbar=1`}
                   style={{ width: "100%", height: "100%", border: "none" }}

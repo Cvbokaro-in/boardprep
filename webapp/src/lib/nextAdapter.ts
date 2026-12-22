@@ -1,19 +1,12 @@
+import "server-only";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { serverCache } from "@/lib/serverCache";
 import { startServerSyncDaemon } from "@/lib/serverWarmup";
 import {
   PRIVATE_READ_CACHE_CONTROL,
-  PUBLIC_SHARED_CACHE_CONTROL,
   type BackendResponse,
 } from "@/functions/http";
-
-const SHARED_PUBLIC_READ_PREFIXES = [
-  "/api/announcements",
-  "/api/pyqs",
-  "/api/qotd",
-  "/api/revision",
-];
 
 /** Turns a Next.js Request into the framework-free shape the backend handlers take. */
 export async function toBackendRequest(req: Request) {
@@ -42,38 +35,14 @@ export const toNextResponse = (r: BackendResponse, req?: Request) => {
   const method = req?.method?.toUpperCase();
   const isRead = !method || method === "GET" || method === "HEAD";
 
-  let pathname = "";
-  let isTeacherOrAllQuery = false;
-  if (req?.url) {
-    try {
-      const u = new URL(req.url);
-      pathname = u.pathname;
-      isTeacherOrAllQuery =
-        u.searchParams.get("all") === "true" ||
-        u.searchParams.get("scope") === "all" ||
-        u.searchParams.get("teacher") === "true";
-    } catch {
-      // ignore invalid URL
-    }
-  }
-
-  const isSharedPublicRoute =
-    isRead &&
-    !isTeacherOrAllQuery &&
-    SHARED_PUBLIC_READ_PREFIXES.some((prefix) => pathname === prefix);
-
-  const defaultCacheControl =
-    isSuccess && isRead
-      ? isSharedPublicRoute
-        ? PUBLIC_SHARED_CACHE_CONTROL
-        : PRIVATE_READ_CACHE_CONTROL
-      : "no-store";
+  // Every API answer is for a signed-in person. The server's own memory cache (lib/serverCache.ts) is what keeps these fast.
+  const defaultCacheControl = isSuccess && isRead ? PRIVATE_READ_CACHE_CONTROL : "no-store";
 
   const cacheControl = r.cacheControl ?? defaultCacheControl;
   const responseHeaders: Record<string, string> = {
     ...(r.headers ?? {}),
     "Cache-Control": cacheControl,
-    Vary: isSharedPublicRoute ? "Accept-Encoding" : "Authorization, Cookie",
+    Vary: "Authorization, Cookie",
     "X-Server-Cache": isRead ? "SWR-ACTIVE" : "BYPASS",
     // Internal cache metrics are useful while developing, but they leak hit/miss
     // behaviour to clients in production.
@@ -82,7 +51,7 @@ export const toNextResponse = (r: BackendResponse, req?: Request) => {
       : {}),
   };
 
-  if (isSuccess && isRead && cacheControl !== "no-store") {
+  if (isSuccess && isRead && !cacheControl.includes("no-store")) {
     try {
       const serialized = JSON.stringify(r.body) ?? "";
       const etag = `"${createHash("sha1").update(serialized).digest("hex").slice(0, 20)}"`;

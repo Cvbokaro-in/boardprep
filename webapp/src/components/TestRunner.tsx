@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
-import { questionById, subjectById, testMarks } from "@/data/content";
-import { scoreAttempt } from "@/lib/scoring";
+import MathText from "@/components/MathText";
+import { subjectById, testMarks } from "@/data/contentMeta";
 import { saveAttempt } from "@/lib/store";
 import { clearProgress, loadProgress, saveProgress } from "@/lib/progress";
 import { getLocalCustomMockById, submitMockTest } from "@/lib/mocks";
@@ -13,6 +13,7 @@ import { deadlineOnThisClock, sessionCall, type SessionState } from "@/lib/mockS
 import { signOutSuspended } from "@/lib/auth";
 import { AUTO_SUSPENDED_BY, MAX_MOCK_WARNINGS } from "@/config/suspension";
 import type { Question, Test } from "@/lib/types";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const clock = (s: number) => `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
@@ -42,8 +43,7 @@ export default function TestRunner({ test }: { test: Test }) {
   const baseQs =
     test.questions && test.questions.length > 0
       ? test.questions
-      : localCustom?.fullQuestions ??
-        test.questionIds.map(questionById).filter((q): q is Question => Boolean(q));
+      : localCustom?.fullQuestions ?? []; // fetchMockById has already filled in a built-in test's questions
 
   // The order questions are shown in. It starts as the teacher's order and is reshuffled when fullscreen is left.
   const [order, setOrder] = useState<string[] | null>(null);
@@ -68,6 +68,10 @@ export default function TestRunner({ test }: { test: Test }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const done = useRef(false);
+  // A submission failed. The answers stay in this browser, even past the deadline, until the server has them.
+  const [unsent, setUnsent] = useState(false);
+  const autoSubmitted = useRef(false); // the timer hands in once; after a failure the student presses Retry
+  const [nothingToSubmit, setNothingToSubmit] = useState(false);
 
   // Fullscreen rules
   const [agreed, setAgreed] = useState(false);
@@ -90,8 +94,21 @@ export default function TestRunner({ test }: { test: Test }) {
 
   useEffect(() => {
     const saved = loadProgress(session.userId);
+    if (saved && saved.testId === test.id && saved.unsent && saved.endsAt <= Date.now()) {
+      // Time ran out but the answers never reached the server: hand them in now instead of losing them.
+      setAnswers(saved.answers);
+      setReview(new Set(saved.review));
+      if (saved.order) setOrder(saved.order);
+      setViolations(saved.violations ?? 0);
+      setUnsent(true);
+      setEndsAt(saved.endsAt);
+      setNow(Date.now());
+      setPhase("running");
+      return;
+    }
     if (saved && saved.testId === test.id && saved.endsAt > Date.now()) {
       setAnswers(saved.answers);
+      setUnsent(Boolean(saved.unsent));
       setReview(new Set(saved.review));
       if (saved.order) setOrder(saved.order);
       setViolations(saved.violations ?? 0);
@@ -149,6 +166,8 @@ export default function TestRunner({ test }: { test: Test }) {
     } catch (err: any) {
       console.error("Submission failed:", err);
       setSubmitting(false);
+      setConfirming(false);
+      setUnsent(true);
       setSubmitError(err.message || "Failed to submit test to the server.");
     }
   }, [router, session.userId, test.id, test.title, test.classLevel, submitting, leaveFullscreen]);
@@ -160,8 +179,17 @@ export default function TestRunner({ test }: { test: Test }) {
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "running" && endsAt > 0 && now >= endsAt) submit();
-  }, [phase, endsAt, now, submit]);
+    if (phase !== "running" || endsAt === 0 || now < endsAt || autoSubmitted.current || done.current) return;
+    autoSubmitted.current = true;
+    if (Object.values(answersRef.current).some((v) => v.trim() !== "")) {
+      void submit();
+      return;
+    }
+    done.current = true;
+    clearProgress(session.userId);
+    leaveFullscreen();
+    setNothingToSubmit(true);
+  }, [phase, endsAt, now, submit, session.userId, leaveFullscreen]);
 
   useEffect(() => {
     if (phase !== "running" || done.current || endsAt === 0) return;
@@ -173,8 +201,9 @@ export default function TestRunner({ test }: { test: Test }) {
       endsAt,
       order: order ?? undefined,
       violations,
+      unsent,
     });
-  }, [phase, answers, review, index, endsAt, session.userId, test.id, order, violations]);
+  }, [phase, answers, review, index, endsAt, session.userId, test.id, order, violations, unsent]);
 
   // Leaving fullscreen during the test: reshuffle the questions, count a warning, and block the page until they return.
   useEffect(() => {
@@ -260,7 +289,7 @@ export default function TestRunner({ test }: { test: Test }) {
           <li>{test.totalMarks ?? testMarks(test)} marks total</li>
           <li>{test.durationMinutes} minutes timer</li>
           {subjCount > 0 && (
-            <li>Subjective answers are analyzed by AI and awarded marks based on accuracy</li>
+            <li>Written answers are marked by AI against the teacher&apos;s answer</li>
           )}
         </ul>
         <div className="tr-rules" role="note">
@@ -294,6 +323,19 @@ export default function TestRunner({ test }: { test: Test }) {
 
   const q = qs[index];
   const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  const timeUp = remaining === 0;
+
+  if (nothingToSubmit) {
+    return (
+      <div className="card" style={{ maxWidth: 560 }} role="status">
+        <h1 style={{ fontSize: "1.6rem" }}>Time is up</h1>
+        <p>You did not answer any question, so nothing was submitted.</p>
+        <button type="button" className="btn btn-primary" onClick={() => router.replace("/student/mock-tests")}>
+          Back to mock tests
+        </button>
+      </div>
+    );
+  }
 
   if (suspendedReason !== null) {
     return (
@@ -321,36 +363,14 @@ export default function TestRunner({ test }: { test: Test }) {
         </p>
       )}
       {submitError && (
-        <div className="card" style={{ borderColor: "var(--copper)", background: "rgba(239, 68, 68, 0.05)" }}>
-          <strong style={{ color: "var(--copper)" }}>Submission Error:</strong>
-          <p style={{ margin: "0.25rem 0 0.5rem" }}>{submitError}</p>
-          <div className="row" style={{ gap: "0.5rem" }}>
-            <button className="btn btn-primary" onClick={submit} disabled={submitting}>
-              {submitting ? "Retrying..." : "Retry Submission"}
-            </button>
-            <button
-              className="btn btn-ghost"
-              onClick={() => {
-                const scoringQs = localCustom?.fullQuestions ?? qs;
-                const result = scoreAttempt(scoringQs, answersRef.current);
-                const id = `a${Date.now()}`;
-                saveAttempt(session.userId, {
-                  id,
-                  testId: test.id,
-                  testTitle: test.title,
-                  classLevel: test.classLevel,
-                  answers: answersRef.current,
-                  result,
-                  submittedAt: new Date().toISOString(),
-                });
-                clearProgress(session.userId);
-                leaveFullscreen();
-                router.replace(`/student/results/${id}`);
-              }}
-            >
-              Evaluate &amp; save locally
-            </button>
-          </div>
+        <div className="card" role="alert" style={{ borderColor: "var(--copper)", background: "rgba(239, 68, 68, 0.05)" }}>
+          <strong style={{ color: "var(--copper)" }}>Your test has not been submitted yet</strong>
+          <p style={{ margin: "0.25rem 0 0.5rem" }}>
+            {submitError} Your answers are saved on this device. Stay signed in and try again.
+          </p>
+          <button className="btn btn-primary" onClick={submit} disabled={submitting}>
+            {submitting ? "Submitting..." : "Try again"}
+          </button>
         </div>
       )}
 
@@ -411,18 +431,19 @@ export default function TestRunner({ test }: { test: Test }) {
               {q.marks} {q.marks === 1 ? "mark" : "marks"}
             </strong>
           </div>
-          <p style={{ fontSize: "1.1rem", fontWeight: 500 }}>{q.text}</p>
+          <p style={{ fontSize: "1.1rem", fontWeight: 500 }}><MathText text={q.text} /></p>
           {q.type === "mcq" && q.options && q.options.length > 0 && (
             <div className="stack" style={{ gap: "0.5rem", marginTop: "1rem" }}>
               {q.options.map((opt: string, optIdx: number) => (
-                <label key={optIdx} className="row" style={{ gap: "0.5rem", cursor: "pointer" }}>
+                <label key={optIdx} className="row" style={{ gap: "0.5rem", cursor: "pointer", flexWrap: "nowrap" }}>
                   <input
                     type="radio"
                     name={`q-${q.id}`}
-                    checked={answers[q.id] === String(optIdx) || answers[q.id] === opt}
+                    disabled={timeUp}
+                    checked={answers[q.id] === String(optIdx)}
                     onChange={() => setAnswers({ ...answers, [q.id]: String(optIdx) })}
                   />
-                  <span>{opt}</span>
+                  <span><MathText text={opt} /></span>
                 </label>
               ))}
             </div>
@@ -435,10 +456,11 @@ export default function TestRunner({ test }: { test: Test }) {
                 style={{ width: "100%" }}
                 placeholder="Type your subjective answer here..."
                 value={answers[q.id] ?? ""}
+                readOnly={timeUp}
                 onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
               />
               <small className="muted" style={{ display: "block", marginTop: "0.35rem" }}>
-                AI will analyze how much of your answer is correct compared to the teacher&apos;s answer and award marks out of {q.marks}.
+                AI compares your answer with the teacher&apos;s answer and gives marks out of {q.marks}.
               </small>
             </div>
           )}
@@ -494,22 +516,19 @@ export default function TestRunner({ test }: { test: Test }) {
       )}
 
       {confirming && (
-        <div className="modal-wrap" role="dialog" aria-modal="true">
-          <div className="card" style={{ maxWidth: 440 }}>
-            <h2>Submit this test?</h2>
-            <p className="muted">
-              You have answered {Object.values(answers).filter((v) => v && v.trim() !== "").length} of {qs.length} questions.
-            </p>
-            <div className="row" style={{ gap: "0.5rem", marginTop: "1rem" }}>
-              <button className="btn btn-primary" onClick={submit} disabled={submitting}>
-                {submitting ? "Evaluating with AI..." : "Yes, submit"}
-              </button>
-              <button className="btn btn-ghost" onClick={() => setConfirming(false)} disabled={submitting}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Submit this test?"
+          confirmLabel="Yes, submit"
+          busyLabel="Evaluating with AI..."
+          busy={submitting}
+          onCancel={() => setConfirming(false)}
+          onConfirm={submit}
+        >
+          <p>
+            You have answered {Object.values(answers).filter((v) => v && v.trim() !== "").length} of {qs.length} questions.
+            You cannot change your answers after submitting.
+          </p>
+        </ConfirmDialog>
       )}
     </div>
   );

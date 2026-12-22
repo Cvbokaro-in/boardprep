@@ -5,11 +5,18 @@ import { loadGsap } from "@/lib/fx";
 import { shouldSkipMotion } from "@/lib/lite";
 
 export type RailEntry = { key: string; label: string; sub?: string; value: string; muted?: boolean };
-export type RailFolder = { id: string; label: string; sub: string; entries: RailEntry[] };
+export type RailFolder = {
+  id: string;
+  label: string;
+  sub: string;
+  entries: RailEntry[];
+  /** Nothing inside: shown greyed out and cannot be opened. */
+  empty?: boolean;
+};
 
 /*
  * Folders with a sliding rail. Tap a folder and a horizontal slider opens below the row, with the entries flying out of
- * the folder one by one. Plain CSS and lazy-loaded GSAP, skipped in Lite Mode / Reduced Motion.
+ * the folder one by one. On a phone the entries are a plain list instead of a slider. Plain CSS and lazy-loaded GSAP, skipped in Lite Mode / Reduced Motion.
  */
 export default function FolderRail({
   folders,
@@ -82,7 +89,8 @@ export default function FolderRail({
             key={f.id}
             type="button"
             data-folder={f.id}
-            className={`fr-folder${openId === f.id ? " open" : ""}`}
+            className={`fr-folder${openId === f.id ? " open" : ""}${f.empty ? " is-empty" : ""}`}
+            disabled={f.empty}
             aria-expanded={openId === f.id}
             onClick={() => setOpenId((cur) => (cur === f.id ? null : f.id))}
           >

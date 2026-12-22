@@ -1,4 +1,6 @@
+import "server-only";
 import { HttpError } from "../config/supabaseAdmin";
+import { repairJsonBackslashes } from "../lib/mathText";
 
 /*
  * Files people attach for the AI (a photo of a question paper, a scanned page, a PDF).
@@ -43,19 +45,41 @@ export function validateAttachment(raw: unknown): AiAttachment {
 
 export const geminiInlinePart = (a: AiAttachment) => ({ inlineData: { mimeType: a.mimeType, data: a.data } });
 
-const MODELS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3.8-flash", "gemini-flash-latest"];
+/**
+ * For reading question papers. The light model with "high" thinking read a 14-question maths paper without a mistake in 17 s;
+ * with less thinking it solved some questions wrongly. The bigger models are the backup: they are often overloaded.
+ */
+const READING_MODELS: [model: string, thinkingLevel: string][] = [
+  ["gemini-3.5-flash-lite", "high"],
+  ["gemini-flash-lite-latest", "high"],
+  ["gemini-3.8-flash", "low"],
+  ["gemini-3.5-flash", "low"],
+];
+const TOTAL_MS = 130_000;
 
 export const aiConfigured = () => (process.env.GEMINI_API_KEY || process.env.AI_API_KEY || "").trim().length >= 20;
 
-/** Asks Gemini for JSON about the attached files. Returns the parsed JSON, or null if the AI could not answer. */
-export async function askGeminiJson(system: string, text: string, files: AiAttachment[]): Promise<unknown | null> {
+/** Asks Gemini to read the attached pages and answer in the given JSON shape. Returns null if no model could answer. */
+export async function askGeminiJson(system: string, text: string, files: AiAttachment[], schema?: object): Promise<unknown | null> {
   const apiKey = (process.env.GEMINI_API_KEY || process.env.AI_API_KEY || "").trim();
   if (apiKey.length < 20) return null;
-  const preferred = (process.env.GEMINI_MODEL || process.env.PRIMARY_GEMINI_MODEL || MODELS[0]).trim();
-  const models = [preferred, ...MODELS].filter((m, i, a) => m && a.indexOf(m) === i);
-  const deadline = Date.now() + 50_000;
-  for (const model of models) {
-    if (Date.now() > deadline) break;
+  const chosen = (process.env.GEMINI_READING_MODEL || "").trim();
+  const models = chosen ? [[chosen, "low"] as const, ...READING_MODELS.filter(([m]) => m !== chosen)] : READING_MODELS;
+  // Each page is announced, so the AI keeps them in order and can match an answer key on the last page to the first one.
+  const pages = files.flatMap((file, i) => [{ text: `File ${i + 1} of ${files.length}:` }, geminiInlinePart(file)]);
+  const deadline = Date.now() + TOTAL_MS;
+  // The per-minute limit and "high demand" refusals pass quickly, so go through the models a second time after a short wait.
+  const attempts = [...models, null, ...models];
+  let busy = false;
+  for (const attempt of attempts) {
+    if (!attempt) {
+      if (!busy) break;
+      await new Promise((done) => setTimeout(done, 15_000));
+      continue;
+    }
+    const [model, thinkingLevel] = attempt;
+    const left = deadline - Date.now();
+    if (left < 8_000) break;
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
@@ -64,23 +88,37 @@ export async function askGeminiJson(system: string, text: string, files: AiAttac
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
-            contents: [{ role: "user", parts: [{ text }, ...files.map(geminiInlinePart)] }],
-            generationConfig: { temperature: 0.2, maxOutputTokens: 8000, responseMimeType: "application/json" },
+            contents: [{ role: "user", parts: [...pages, { text }] }],
+            generationConfig: {
+              maxOutputTokens: 32_000, // thinking counts too; a low limit cuts the answer off in the middle
+              thinkingConfig: { thinkingLevel },
+              mediaResolution: "MEDIA_RESOLUTION_HIGH",
+              responseMimeType: "application/json",
+              ...(schema ? { responseJsonSchema: schema } : {}),
+            },
           }),
-          signal: AbortSignal.timeout(Math.max(5_000, Math.min(25_000, deadline - Date.now()))),
+          signal: AbortSignal.timeout(Math.min(model === models[0][0] ? 75_000 : 45_000, left)),
         }
       );
-      if (!res.ok) continue;
-      const data: any = await res.json();
-      const raw: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-      if (!raw) continue;
-      try {
-        return JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ""));
-      } catch {
+      if (!res.ok) {
+        busy ||= res.status === 429 || res.status === 503;
+        console.warn(`[ai] ${model} answered ${res.status}`);
         continue;
       }
-    } catch {
-      /* try the next model */
+      const data: any = await res.json();
+      const candidate = data?.candidates?.[0];
+      const raw = ((candidate?.content?.parts ?? []) as { text?: string; thought?: boolean }[])
+        .filter((part) => !part.thought)
+        .map((part) => part.text ?? "")
+        .join("");
+      if (!raw) continue;
+      try {
+        return JSON.parse(repairJsonBackslashes(raw.replace(/^```(?:json)?\s*|\s*```$/g, "")));
+      } catch {
+        console.warn(`[ai] ${model} sent unreadable JSON (${candidate?.finishReason ?? "no reason"})`);
+      }
+    } catch (err) {
+      console.warn(`[ai] ${model} failed:`, err instanceof Error ? err.name : err);
     }
   }
   return null;

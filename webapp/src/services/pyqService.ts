@@ -1,3 +1,4 @@
+import "server-only";
 import { SUBJECTS_BY_CLASS } from "../lib/subjects";
 import { getSupabaseAdmin, HttpError, verifyStudentToken } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";

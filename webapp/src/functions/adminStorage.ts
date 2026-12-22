@@ -1,3 +1,4 @@
+import "server-only";
 import {
   getSupabaseAdmin,
   HttpError,
@@ -27,6 +28,14 @@ import {
 } from "./http";
 
 export const PYQ_BUCKET_NAME = "PYQS";
+
+async function removeStorageFiles(bucket: string, paths: string[]) {
+  if (paths.length === 0) return;
+  const { error } = await getSupabaseAdmin().storage.from(bucket).remove(paths);
+  if (error) {
+    throw new HttpError(500, `Failed to delete storage files from ${bucket}: ${error.message}`);
+  }
+}
 
 export type StorageRevisionItem = {
   id: string;
@@ -677,13 +686,14 @@ export async function updateStorageContentItem(input: {
   const id = (input.id || "").trim();
   if (!id) throw new HttpError(400, "Item ID is required.");
 
-  if (input.isPublished !== undefined) {
+  const rememberPublishState = () => {
+    if (input.isPublished === undefined) return;
     if (input.isPublished) {
       memoryUnpublishedIds.delete(id);
     } else {
       memoryUnpublishedIds.add(id);
     }
-  }
+  };
 
   const fallbackClass: 10 | 12 = input.classLevel === 12 ? 12 : 10;
 
@@ -708,6 +718,7 @@ export async function updateStorageContentItem(input: {
   }
 
   if (!backendSupabaseConfigured) {
+    rememberPublishState();
     if (input.itemType === "pyq") {
       const target = fallbackPyqs.find((p) => p.id === id);
       if (target) {
@@ -766,6 +777,7 @@ export async function updateStorageContentItem(input: {
       const { error } = await db.from("tests").update(patch).eq("id", id);
       if (error) throw new HttpError(500, `Failed to update mock test: ${error.message}`);
     }
+    rememberPublishState();
     return { ok: true };
   }
 
@@ -779,7 +791,18 @@ export async function updateStorageContentItem(input: {
           .eq("id", id)
           .maybeSingle();
         if (Number(existingRev?.class_level) === 12) targetClass = 12;
-      } catch {}
+        else if (!existingRev) {
+          const { data: legacyRev } = await db
+            .from("papers")
+            .select("class_level")
+            .eq("id", id)
+            .eq("source_label", "revision-sheet")
+            .maybeSingle();
+          if (Number(legacyRev?.class_level) === 12) targetClass = 12;
+        }
+      } catch {
+        // The metadata update below reports database failures.
+      }
     }
 
     const patch: Record<string, unknown> = {
@@ -800,15 +823,49 @@ export async function updateStorageContentItem(input: {
     if (input.isPublished !== undefined) {
       patch.is_published = Boolean(input.isPublished);
     }
-    try {
-      const { error } = await db.from("revision_sheets").update(patch).eq("id", id);
-      if (error && "is_published" in patch) {
-        const { is_published: _omit, ...fallbackPatch } = patch;
-        await db.from("revision_sheets").update(fallbackPatch).eq("id", id);
+    const { data: updatedRows, error: revisionError } = await db
+      .from("revision_sheets")
+      .update(patch)
+      .eq("id", id)
+      .select("id");
+    if (revisionError || !updatedRows?.length) {
+      if (input.isPublished !== undefined) {
+        if (revisionError) {
+          throw new HttpError(500, `Failed to update revision sheet: ${revisionError.message}`);
+        }
+        throw new HttpError(
+          400,
+          "Publish status can only be changed for revision sheets stored in revision_sheets."
+        );
       }
-    } catch {
-      // Ignore if stored locally or in papers table
+
+      const legacyPatch: Record<string, unknown> = {};
+      if (input.title !== undefined && input.title.trim()) {
+        legacyPatch.title = input.title.trim();
+      }
+      if (input.classLevel === 10 || input.classLevel === 12) {
+        legacyPatch.class_level = input.classLevel;
+      }
+      if (input.subject !== undefined && input.subject.trim()) {
+        legacyPatch.subject_id = resolveSubjectForClass(targetClass, input.subject).subjectSlug;
+      }
+      const { data: legacyRows, error: legacyError } = await db
+        .from("papers")
+        .update(legacyPatch)
+        .eq("id", id)
+        .eq("source_label", "revision-sheet")
+        .select("id");
+      if (legacyError) {
+        throw new HttpError(500, `Failed to update revision sheet: ${legacyError.message}`);
+      }
+      if (!legacyRows?.length) {
+        if (revisionError) {
+          throw new HttpError(500, `Failed to update revision sheet: ${revisionError.message}`);
+        }
+        throw new HttpError(404, "Revision sheet was not found.");
+      }
     }
+    rememberPublishState();
     return { ok: true };
   }
 
@@ -875,7 +932,6 @@ export async function deleteStorageItemOrPurge(input: {
     }
 
     if (backendSupabaseConfigured) {
-      const db = getSupabaseAdmin();
       const byBucket = new Map<string, string[]>();
       for (const orphan of audit.orphanedFiles) {
         const list = byBucket.get(orphan.bucket) ?? [];
@@ -884,9 +940,7 @@ export async function deleteStorageItemOrPurge(input: {
       }
 
       for (const [bucket, paths] of byBucket.entries()) {
-        if (paths.length > 0) {
-          await db.storage.from(bucket).remove(paths);
-        }
+        await removeStorageFiles(bucket, paths);
       }
     }
 
@@ -919,8 +973,7 @@ export async function deleteStorageItemOrPurge(input: {
       );
     }
     if (backendSupabaseConfigured) {
-      const db = getSupabaseAdmin();
-      await db.storage.from(orphan.bucket).remove([orphan.path]);
+      await removeStorageFiles(orphan.bucket, [orphan.path]);
     }
     return { ok: true, message: "Orphaned storage file deleted." };
   }
@@ -956,9 +1009,7 @@ export async function deleteStorageItemOrPurge(input: {
     if (error) throw new HttpError(500, `Failed to delete PYQ row: ${error.message}`);
 
     if (row?.storage_path) {
-      try {
-        await db.storage.from(PYQ_BUCKET_NAME).remove([String(row.storage_path)]);
-      } catch {}
+      await removeStorageFiles(PYQ_BUCKET_NAME, [String(row.storage_path)]);
     }
     return { ok: true, message: "PYQ paper and storage object deleted." };
   }
@@ -1060,17 +1111,19 @@ export async function handleAdminStorage(
       const isPublished =
         rawPub !== undefined ? Boolean(rawPub) : undefined;
 
-      serverCache.invalidateByTags("storage", "revision", "pyqs", "mocks");
-      await updateStorageContentItem({
-        id,
-        itemType,
-        title,
-        classLevel,
-        subject,
-        year,
-        isPublished,
-      });
-
+      try {
+        await updateStorageContentItem({
+          id,
+          itemType,
+          title,
+          classLevel,
+          subject,
+          year,
+          isPublished,
+        });
+      } finally {
+        serverCache.invalidateByTags("storage", "revision", "pyqs", "mocks");
+      }
       const audit = await getStorageAuditData();
       return ok({ ok: true, ...audit });
     }
@@ -1108,14 +1161,20 @@ export async function handleAdminStorage(
       ).trim();
 
       serverCache.invalidateByTags("storage", "revision", "pyqs", "mocks");
-      const res = await deleteStorageItemOrPurge({
-        action,
-        id,
-        itemType,
-        bucket,
-        storagePath,
-      });
-
+      let res: Awaited<ReturnType<typeof deleteStorageItemOrPurge>>;
+      try {
+        res = await deleteStorageItemOrPurge({
+          action,
+          id,
+          itemType,
+          bucket,
+          storagePath,
+        });
+      } finally {
+        // Orphan deletion reads the audit to validate its target and can repopulate the
+        // cache before removing the file. Invalidate again so the response reflects the deletion.
+        serverCache.invalidateByTags("storage", "revision", "pyqs", "mocks");
+      }
       const audit = await getStorageAuditData();
       return ok({ ...res, ...audit });
     }

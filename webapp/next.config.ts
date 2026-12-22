@@ -139,6 +139,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     formats: ["image/webp"],
+    qualities: [75, 90],
     minimumCacheTTL: 604800,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920],
     imageSizes: [32, 48, 64, 96, 128, 256, 384],
@@ -147,13 +148,28 @@ const nextConfig: NextConfig = {
     agentUpgrade: "security",
     optimizePackageImports: ["gsap", "@gsap/react", "motion", "@supabase/supabase-js"],
   },
+  // The teacher area used to be spelled /proffesor. Old links and bookmarks keep working.
+  async redirects() {
+    return [
+      // Old pages: "upload" repeated the mock test and revision pages, and "requests" never reached the admin.
+      { source: "/:area(professor|proffesor)/upload", destination: "/professor/mock", permanent: false },
+      { source: "/:area(professor|proffesor)/requests", destination: "/professor", permanent: false },
+      { source: "/proffesor", destination: "/professor", permanent: true },
+      { source: "/proffesor/:path*", destination: "/professor/:path*", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+      // /api routes set their own Cache-Control. A blanket rule here also marked teacher answers and error replies as public.
       {
-        source: "/:file(.*\\.(?:webp|png|jpg|svg|woff2))",
-        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+        source: "/media/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/:file(.*\\.(?:webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|pdf))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

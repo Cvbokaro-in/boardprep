@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage, { ContactCard, type LegalSection } from "@/components/legal/LegalPage";
 
+export const revalidate = 86400;
+
 export const metadata: Metadata = {
   title: "Terms of Service | BoardPrep",
   description: "The rules for using BoardPrep, the board-exam practice platform of Chinmaya Vidyalaya, Bokaro.",

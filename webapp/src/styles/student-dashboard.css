@@ -15,15 +15,25 @@
 .sd-preview-label { display: grid; gap: 0.2rem; font-size: 0.8rem; font-weight: 700; }
 .sd-preview-select {
   width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
   font: inherit;
   font-size: 0.96rem;
   color: var(--ink);
-  background: color-mix(in srgb, var(--bg) 65%, transparent);
+  background-color: color-mix(in srgb, var(--bg) 65%, transparent);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
   border: 1.5px solid color-mix(in srgb, var(--cream) 32%, transparent);
   border-radius: 12px;
-  padding: 0.65rem 0.85rem;
+  padding: 0.65rem 2.25rem 0.65rem 0.85rem;
   box-sizing: border-box;
+  cursor: pointer;
   transition: border-color 0.15s, box-shadow 0.15s;
+}
+:root[data-theme="light"] .sd-preview-select {
+  border-color: color-mix(in srgb, var(--coffee) 32%, transparent);
 }
 .sd-preview-select:focus-visible {
   outline: none;
@@ -74,4 +84,4 @@
 .sd .offer:focus-visible { outline-offset: -5px; }
 .sd .seg-btn:focus-visible { outline: 2px solid var(--cream); outline-offset: -3px; box-shadow: none; border-radius: 0; }
 @media (min-width: 520px) { .sd-offers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1240px) { .sd-offers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 60%; } }
+@media (min-width: 1240px) { .sd-offers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

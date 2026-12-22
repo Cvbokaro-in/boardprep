@@ -1,3 +1,4 @@
+import "server-only";
 import "./rootEnv.ts";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 

@@ -10,13 +10,13 @@ if (self.location.hostname === "localhost" || self.location.hostname === "127.0.
 }
 
 /*
- * BoardPrep Service Worker (v5):
+ * BoardPrep Service Worker (v8):
  * - Uses Cache-First for `/_next/static/*`, `/_next/image*`, and `/public/*.webp` (and `/*.webp`) assets.
  * - Never intercepts or blocks `/api/*` requests on slow network timeouts; `clientCache.ts` handles API SWR & deduplication cleanly.
  * - Uses Stale-While-Revalidate for public page navigations with offline fallback.
  */
-const STATIC_CACHE = "boardprep-static-v6";
-const PAGE_CACHE = "boardprep-pages-v6";
+const STATIC_CACHE = "boardprep-static-v8";
+const PAGE_CACHE = "boardprep-pages-v8";
 const OFFLINE = "/offline";
 
 // Freshness window: 3 minutes; max stale window: 30 minutes
@@ -111,7 +111,7 @@ function getCacheAgeMs(cachedResponse) {
 }
 
 function isPrivatePage(pathname) {
-  return pathname === "/" || /^\/(student|teacher|admin|login)(\/|$)/.test(pathname);
+  return pathname === "/" || /^\/(student|professor|CVBKadmin|login|verify-otp)(\/|$)/.test(pathname);
 }
 
 // Video: kept whole in the cache, and answered with the byte range the browser asks for (Safari needs this to play it).
@@ -162,12 +162,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 1. Immutable static assets & .webp images: Cache-First
+  // 1. Immutable static assets, fonts & images: Cache-First
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/_next/image") ||
     url.pathname.startsWith("/public/") ||
-    /\.(webp|png|jpg|jpeg|svg|woff2)$/.test(url.pathname)
+    /\.(webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf)$/.test(url.pathname)
   ) {
     event.respondWith(
       caches.open(STATIC_CACHE).then(async (cache) => {

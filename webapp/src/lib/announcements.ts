@@ -1,4 +1,4 @@
-import { apiCall, getAccessToken } from "./apiAuth";
+import { apiCall, getAccessToken, SAVE_UNCONFIRMED } from "./apiAuth";
 import { invalidateClientCache, swrFetch } from "./clientCache";
 
 export type AnnouncementPriority = "low" | "normal" | "urgent";
@@ -136,42 +136,29 @@ export function loadLocalAnnouncements(): Announcement[] {
   }
 }
 
-export function saveLocalAnnouncements(items: Announcement[]) {
+export function saveLocalAnnouncements(
+  items: Announcement[],
+  invalidate = true,
+  emitEvent = invalidate
+) {
   if (typeof window === "undefined") return;
   try {
     const sorted = sortAnnouncements(items.map(normalizeAnnouncementItem));
     localStorage.setItem(LOCAL_ANNOUNCEMENTS_KEY, JSON.stringify(sorted));
-    invalidateClientCache("announcements:", "api:/api/announcements");
-    window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: sorted }));
+    if (invalidate) {
+      invalidateClientCache("announcements:", "api:/api/announcements");
+    }
+    // Only broadcast on real mutations (create/update/delete); broadcasting on read-syncs
+    // caused listeners like StudentAnnouncements to re-fetch in a repeated loop.
+    if (emitEvent) {
+      window.dispatchEvent(new CustomEvent(ANNOUNCEMENTS_SYNC_EVENT, { detail: sorted }));
+    }
   } catch {
     // ignore storage quota errors
   }
 }
 
-function mergeAnnouncements(serverList: Announcement[], localList: Announcement[]): Announcement[] {
-  const byId = new Map<string, Announcement>();
-  for (const rawItem of [...serverList, ...localList]) {
-    if (!rawItem || !rawItem.id) continue;
-    const item = normalizeAnnouncementItem(rawItem);
-    const existing = byId.get(item.id);
-    if (!existing) {
-      byId.set(item.id, item);
-    } else {
-      // If both server and local have the same item, prefer whichever has the newer updatedAt timestamp
-      const existingTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
-      const itemTime = new Date(item.updatedAt || item.createdAt || 0).getTime();
-      if (itemTime > existingTime) {
-        byId.set(item.id, item);
-      }
-    }
-  }
-  return sortAnnouncements(Array.from(byId.values()));
-}
-
-async function fetchDirectFromSupabase(): Promise<Announcement[] | null> {
-  // All announcement queries are handled and cached by the backend server (/api/announcements)
-  return null;
-}
+const fromServer = (list: Announcement[]) => sortAnnouncements(list.map(normalizeAnnouncementItem));
 
 /** Load active announcements for student view (filtered by class level) */
 export async function loadStudentAnnouncements(
@@ -184,37 +171,27 @@ export async function loadStudentAnnouncements(
     async () => loadStudentAnnouncementsUncached(classLevel),
     {
       ttlMs: 150 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
     }
   );
 }
 
 async function loadStudentAnnouncementsUncached(classLevel?: number | string): Promise<Announcement[]> {
-  const local = loadLocalAnnouncements();
-  let combined = local;
+  let combined: Announcement[] | null = null;
 
   try {
     const token = await getAccessToken();
     const url = classLevel ? `/api/announcements?class=${encodeURIComponent(classLevel)}` : "/api/announcements";
     const res = await apiCall<ListResponse>(url, token, { forceNetwork: true });
     if (res && Array.isArray(res.announcements)) {
-      combined = mergeAnnouncements(res.announcements, local);
-      if (res.announcements.length > 0) {
-        saveLocalAnnouncements(combined);
-      }
-    } else {
-      const direct = await fetchDirectFromSupabase();
-      if (direct) {
-        combined = mergeAnnouncements(direct, local);
-      }
+      // Replace the saved copy, never add to it: a notice the server no longer sends was deleted or switched off.
+      combined = fromServer(res.announcements);
+      saveLocalAnnouncements(combined, false);
     }
   } catch {
-    const direct = await fetchDirectFromSupabase();
-    if (direct) {
-      combined = mergeAnnouncements(direct, local);
-    }
+    // The saved copy below is shown instead
   }
+  combined ??= loadLocalAnnouncements();
 
   const nowMs = Date.now();
   return combined.filter((item) => {
@@ -234,47 +211,33 @@ export async function loadAllAnnouncements(
 ): Promise<Announcement[]> {
   return swrFetch<Announcement[]>(
     "announcements:all",
-    async () => loadAllAnnouncementsUncached(forceNetwork),
+    loadAllAnnouncementsUncached,
     {
       ttlMs: 150 * 1000,
-      staleTtlMs: 30 * 60 * 1000,
       onUpdate,
       forceNetwork,
     }
   );
 }
 
-async function loadAllAnnouncementsUncached(forceNetwork = false): Promise<Announcement[]> {
-  const local = loadLocalAnnouncements();
+async function loadAllAnnouncementsUncached(): Promise<Announcement[]> {
   try {
     const token = await getAccessToken();
     const res = await apiCall<ListResponse>("/api/announcements?all=true", token, {
       forceNetwork: true,
     });
     if (res && Array.isArray(res.announcements)) {
-      const merged = forceNetwork
-        ? sortAnnouncements(res.announcements.map(normalizeAnnouncementItem))
-        : mergeAnnouncements(res.announcements, local);
-      if (merged.length > 0 || res.announcements.length === 0) {
-        saveLocalAnnouncements(merged);
-      }
-      return merged;
+      const list = fromServer(res.announcements);
+      saveLocalAnnouncements(list, false);
+      return list;
     }
   } catch {
-    // Fall back to direct Supabase or local storage
+    // The saved copy is shown instead
   }
-
-  const direct = await fetchDirectFromSupabase();
-  if (direct) {
-    const merged = mergeAnnouncements(direct, local);
-    saveLocalAnnouncements(merged);
-    return merged;
-  }
-
-  return local;
+  return loadLocalAnnouncements();
 }
 
-/** Create a new announcement in Supabase (with instant local persistence fallback) */
+/** Create an announcement. Only `ok` once the server has saved it: a copy in this browser would never reach a student. */
 export async function createAnnouncementAction(
   input: AnnouncementInput
 ): Promise<{ ok: boolean; announcement?: Announcement; announcements?: Announcement[]; error?: string }> {
@@ -287,30 +250,11 @@ export async function createAnnouncementAction(
     return { ok: false, error: "Announcement message must be at least 5 characters." };
   }
 
-  const nowIso = new Date().toISOString();
   const targetClasses = normalizeTargetClasses(input.targetClasses);
   const priority: AnnouncementPriority =
     input.priority === "urgent" || input.priority === "low" ? input.priority : "normal";
   const isPinned = parseStrictBoolean(input.isPinned, false);
   const isActive = parseStrictBoolean(input.isActive, true);
-
-  const fallbackAnnouncement: Announcement = {
-    id:
-      typeof crypto !== "undefined" && "randomUUID" in crypto
-        ? crypto.randomUUID()
-        : `ann-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    title,
-    content,
-    targetClasses,
-    authorId: "teacher",
-    authorName: input.authorName?.trim() || "Teacher",
-    priority,
-    isActive,
-    isPinned,
-    expiresAt: input.expiresAt ? new Date(input.expiresAt).toISOString() : null,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  };
 
   const token = await getAccessToken();
   try {
@@ -327,63 +271,36 @@ export async function createAnnouncementAction(
       },
     });
 
-    if (res && (res.announcement || Array.isArray(res.announcements))) {
-      const created = normalizeAnnouncementItem({
-        ...(res.announcement ?? fallbackAnnouncement),
-        isPinned,
-        isActive,
-      });
-      const currentLocal = loadLocalAnnouncements().filter((a) => a.id !== created.id);
-      const serverItems = (res.announcements ?? [created]).map((a) =>
-        a.id === created.id ? created : normalizeAnnouncementItem(a)
-      );
-      const merged = mergeAnnouncements(serverItems, [created, ...currentLocal]);
-      saveLocalAnnouncements(merged);
-      return { ok: true, announcement: created, announcements: merged };
-    }
+    return finishSave(res, "The announcement was not published.");
   } catch (err) {
-    // If validation error (400), return it; otherwise fall back to local persistence
-    if (err instanceof Error && /at least|under|required/i.test(err.message)) {
-      return { ok: false, error: err.message };
-    }
+    return refused(err, "The announcement was not published.");
   }
-
-  const updatedLocal = mergeAnnouncements([fallbackAnnouncement], loadLocalAnnouncements());
-  saveLocalAnnouncements(updatedLocal);
-  return { ok: true, announcement: fallbackAnnouncement, announcements: updatedLocal };
 }
+
+type SaveResult = { ok: boolean; announcement?: Announcement; announcements?: Announcement[]; error?: string };
+
+/** Turns the server's reply to a save into a result, and keeps its fresh list. No reply means it was not saved. */
+function finishSave(res: ListResponse | null, problem: string): SaveResult {
+  if (!res || !Array.isArray(res.announcements)) return { ok: false, error: `${problem} ${SAVE_UNCONFIRMED}` };
+  const announcements = fromServer(res.announcements);
+  saveLocalAnnouncements(announcements);
+  return {
+    ok: true,
+    announcement: res.announcement ? normalizeAnnouncementItem(res.announcement) : undefined,
+    announcements,
+  };
+}
+
+const refused = (err: unknown, problem: string): SaveResult => ({
+  ok: false,
+  error: err instanceof Error && err.message ? err.message : `${problem} ${SAVE_UNCONFIRMED}`,
+});
 
 /** Update an announcement (toggle pin, active status, edit content) */
 export async function updateAnnouncementAction(
   id: string,
   updates: Partial<AnnouncementInput>
 ): Promise<{ ok: boolean; announcement?: Announcement; announcements?: Announcement[]; error?: string }> {
-  const nowIso = new Date().toISOString();
-  const applyUpdatesToItem = (item: Announcement): Announcement => {
-    if (item.id !== id) return item;
-    return {
-      ...item,
-      ...(updates.title !== undefined ? { title: updates.title.trim() } : {}),
-      ...(updates.content !== undefined ? { content: updates.content.trim() } : {}),
-      ...(updates.priority !== undefined ? { priority: updates.priority } : {}),
-      ...(updates.targetClasses !== undefined
-        ? { targetClasses: normalizeTargetClasses(updates.targetClasses) }
-        : {}),
-      ...(updates.isPinned !== undefined
-        ? { isPinned: parseStrictBoolean(updates.isPinned, false) }
-        : {}),
-      ...(updates.isActive !== undefined
-        ? { isActive: parseStrictBoolean(updates.isActive, true) }
-        : {}),
-      ...(updates.expiresAt !== undefined ? { expiresAt: updates.expiresAt } : {}),
-      updatedAt: nowIso,
-    };
-  };
-
-  const local = loadLocalAnnouncements();
-  const updatedLocal = sortAnnouncements(local.map(applyUpdatesToItem));
-  saveLocalAnnouncements(updatedLocal);
-
   const token = await getAccessToken();
   try {
     const res = await apiCall<ListResponse>("/api/announcements", token, {
@@ -399,48 +316,24 @@ export async function updateAnnouncementAction(
           : {}),
       },
     });
-    if (res && Array.isArray(res.announcements)) {
-      const patchedServerList = res.announcements
-        .map(normalizeAnnouncementItem)
-        .map(applyUpdatesToItem);
-      const merged = mergeAnnouncements(patchedServerList, updatedLocal);
-      saveLocalAnnouncements(merged);
-      const updatedItem = merged.find((a) => a.id === id) ?? (res.announcement ? applyUpdatesToItem(normalizeAnnouncementItem(res.announcement)) : undefined);
-      return { ok: true, announcement: updatedItem, announcements: merged };
-    }
-  } catch {
-    // Local update already applied
+    return finishSave(res, "The change was not saved.");
+  } catch (err) {
+    return refused(err, "The change was not saved.");
   }
-
-  return {
-    ok: true,
-    announcement: updatedLocal.find((a) => a.id === id),
-    announcements: updatedLocal,
-  };
 }
 
 /** Delete an announcement */
 export async function deleteAnnouncementAction(
   id: string
 ): Promise<{ ok: boolean; announcements?: Announcement[]; error?: string }> {
-  const remainingLocal = loadLocalAnnouncements().filter((a) => a.id !== id);
-  saveLocalAnnouncements(remainingLocal);
-
   const token = await getAccessToken();
   try {
     const res = await apiCall<ListResponse>("/api/announcements", token, {
       method: "DELETE",
       body: { id },
     });
-    if (res && Array.isArray(res.announcements)) {
-      const filteredServer = res.announcements.filter((a) => a.id !== id);
-      const merged = mergeAnnouncements(filteredServer, remainingLocal);
-      saveLocalAnnouncements(merged);
-      return { ok: true, announcements: merged };
-    }
-  } catch {
-    // Local deletion already applied
+    return finishSave(res, "The announcement was not deleted.");
+  } catch (err) {
+    return refused(err, "The announcement was not deleted.");
   }
-
-  return { ok: true, announcements: remainingLocal };
 }

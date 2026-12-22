@@ -1,6 +1,8 @@
+import "server-only";
 import { backendSupabaseConfigured, getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { requireAdminAccess } from "./adminUsers";
+import { istToday } from "./studyTime";
 
 export async function handleAdminDashboard(req: BackendRequest): Promise<BackendResponse> {
   try {
@@ -11,7 +13,9 @@ export async function handleAdminDashboard(req: BackendRequest): Promise<Backend
     }
 
     const now = new Date();
-    const startOfDayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    // "Today" is the day in India, where the school is.
+    const today = istToday(now.getTime());
+    const startOfDayUtc = new Date(`${today}T00:00:00+05:30`);
     const startOfNextDayUtc = new Date(startOfDayUtc.getTime() + 24 * 60 * 60 * 1000);
     const db = getSupabaseAdmin();
 
@@ -38,7 +42,7 @@ export async function handleAdminDashboard(req: BackendRequest): Promise<Backend
     return ok({
       totalUsers: usersResult.count,
       aiQueriesToday: queriesResult.count,
-      dateUtc: startOfDayUtc.toISOString().slice(0, 10),
+      dateUtc: today,
     });
   } catch (err) {
     return toResponse(err);

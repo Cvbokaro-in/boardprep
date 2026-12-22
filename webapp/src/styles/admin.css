@@ -9,11 +9,13 @@
  * Breakpoints follow the Teacher dashboard pattern:
  *   900px  – tablet KPI grids
  *   640px  – toolbars and filter groups stack
- *   540px  – forms become one column, class chips become one per row
+ *   760px  – users become cards
+ *   700px  – module nav becomes one sliding row that stays at the top (styles/responsive.css)
+ *   540px  – forms become one column
  *   480px  – fixed-pixel edit grids stack, action rows expand
- *   425px  – module nav becomes 2×2, header action buttons fill the row
+ *   425px  – header action buttons fill the row
  *   400px  – modal / form actions stack full width
- *   360px  – narrowest phones: module nav becomes a single clean column
+ *   360px  – narrowest phones: smaller buttons
  *   320px  – single-column KPI cards
  */
 
@@ -47,14 +49,17 @@
 }
 
 .adm-quick-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 0.82rem;
   font-weight: 700;
   text-decoration: none;
-  padding: 0.22rem 0.7rem;
+  padding: 0.26rem 0.8rem;
   border-radius: 999px;
   border: 1px solid transparent;
   white-space: nowrap;
-  transition: background 0.18s, color 0.18s, border-color 0.18s;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .adm-shell .adm-quick-switch:focus-visible,
@@ -79,9 +84,11 @@
   background: color-mix(in srgb, var(--ink) 8%, var(--surface));
 }
 
-.adm-quick-switch--student:hover {
+.adm-quick-switch--student:hover,
+.adm-quick-switch--student:focus-visible {
   border-color: var(--yellow);
-  background: color-mix(in srgb, var(--yellow) 16%, var(--surface));
+  background: var(--yellow);
+  color: var(--on-emerald, #000);
 }
 
 /* ==========================================================================
@@ -155,6 +162,89 @@
 
 .adm-module-nav .tch-chip {
   max-width: 100%;
+  padding-inline: 0.85rem;
+}
+
+/* Users: fits the page on a computer, and turns into one card per person on a phone. */
+.tch-table.adm-users {
+  min-width: 0;
+}
+.adm-users th,
+.adm-users td {
+  padding-inline: 0.55rem;
+}
+.adm-users-who {
+  width: 38%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.adm-users-more {
+  text-align: right !important;
+}
+.adm-users-more .tch-actions {
+  justify-content: flex-end;
+}
+@media (max-width: 760px) {
+  .adm-users,
+  .adm-users tbody {
+    display: block;
+  }
+  .adm-users thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .adm-users tr {
+    position: relative;
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.9rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .adm-users td {
+    display: grid;
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .adm-users td::before {
+    content: attr(data-label);
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+  }
+  .adm-users td > * {
+    grid-column: 2;
+    justify-self: start;
+    max-width: 100%;
+  }
+  .adm-users td.adm-users-who,
+  .adm-users td[colspan] {
+    display: block;
+    width: auto;
+    padding-right: 3rem;
+  }
+  .adm-users td[colspan] {
+    padding-right: 0;
+  }
+  .adm-users td.adm-users-who::before,
+  .adm-users td.adm-users-more::before,
+  .adm-users td[colspan]::before {
+    content: none;
+  }
+  .adm-users td.adm-users-more {
+    display: block;
+  }
+  .adm-users-more .row-menu-btn {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+  }
 }
 
 .adm-class-filter {
@@ -612,50 +702,6 @@
     white-space: normal;
   }
 
-  .adm-module-nav {
-    padding: 0.4rem;
-    border-radius: 14px;
-    gap: 0.45rem;
-  }
-
-  /* One class scope chip per row, label left and count badge right. */
-  .adm-class-filter {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem;
-    margin-top: 0.15rem;
-    padding: 0.1rem 0;
-  }
-  .adm-class-filter .tch-chip {
-    width: 100%;
-    min-height: 44px !important;
-    justify-content: space-between;
-    padding: 0.5rem 0.9rem !important;
-    font-size: 0.88rem !important;
-    text-align: left;
-    white-space: nowrap;
-  }
-  .adm-class-filter .tch-chip-count {
-    margin-left: auto;
-  }
-
-  /* Page-level class filters (Users, Storage, Doubts) use the same one-per-row
-     layout so the three options never get squeezed into a centred cluster. */
-  .adm-class-chips {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.5rem !important;
-    padding: 0.1rem 0;
-  }
-  .adm-class-chips .tch-chip {
-    width: 100%;
-    min-height: 42px !important;
-    justify-content: flex-start;
-    padding: 0.45rem 0.9rem !important;
-    font-size: 0.86rem !important;
-    text-align: left;
-  }
-
   .adm-stats-3 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.65rem;
@@ -725,40 +771,12 @@
 }
 
 @media (max-width: 425px) {
-  .adm-module-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    justify-content: stretch;
-    gap: 0.4rem;
-  }
-  .adm-module-nav .tch-chip {
-    width: 100%;
-    min-height: 44px !important;
-    padding: 0.4rem 0.5rem !important;
-    font-size: 0.82rem !important;
-    text-align: center;
-  }
-
   .adm-toolbar .btn {
     flex: 1 1 100%;
   }
 }
 
 @media (max-width: 360px) {
-  /* At 320px the 2×2 module grid is too cramped — give every link its own row. */
-  .adm-module-nav {
-    grid-template-columns: 1fr;
-    gap: 0.45rem;
-    padding: 0.45rem;
-  }
-  .adm-module-nav .tch-chip {
-    min-height: 46px !important;
-    justify-content: flex-start;
-    padding: 0.55rem 0.8rem !important;
-    font-size: 0.86rem !important;
-    text-align: left;
-  }
-
   .adm-shell .btn {
     font-size: 0.84rem;
     padding-inline: 0.8rem;

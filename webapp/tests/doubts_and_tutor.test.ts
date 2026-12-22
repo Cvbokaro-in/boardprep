@@ -112,8 +112,8 @@ test("teachers can ask anything including website help like where to upload revi
     command: null,
     role: "teacher",
   });
-  assert.match(revHelp.text, /\/teacher\/revision/);
-  assert.match(revHelp.text, /REVISION_SHEETS/);
+  assert.match(revHelp.text, /\/professor\/revision/);
+  assert.match(revHelp.text, /Uploaded Revision Sheets/);
 
   const mockHelp = resolveFallbackAnswer({
     question: "How do I upload a mock test?",
@@ -121,7 +121,7 @@ test("teachers can ask anything including website help like where to upload revi
     command: null,
     role: "teacher",
   });
-  assert.match(mockHelp.text, /\/teacher\/mock/);
+  assert.match(mockHelp.text, /\/professor\/mock/);
 
   const qotdHelp = resolveFallbackAnswer({
     question: "How to schedule Question of the Day?",
@@ -129,7 +129,7 @@ test("teachers can ask anything including website help like where to upload revi
     command: null,
     role: "teacher",
   });
-  assert.match(qotdHelp.text, /\/teacher\/qotd/);
+  assert.match(qotdHelp.text, /\/professor\/qotd/);
 
   const generalTeacher = resolveFallbackAnswer({
     question: "Hello, how can you help me today?",
@@ -144,8 +144,8 @@ test("teachers can ask anything including website help like where to upload revi
 test("admin assistant adds admin-panel guidance while retaining teacher guidance", () => {
   const prompt = buildTutorSystemPrompt(10, "admin");
   assert.match(prompt, /BoardPrep AI Assistant for Administrators/);
-  assert.match(prompt, /\/teacher\/revision/);
-  assert.match(prompt, /\/admin\/users/);
+  assert.match(prompt, /\/professor\/revision/);
+  assert.match(prompt, /\/CVBKadmin\/users/);
   assert.match(prompt, /never suggest bypassing sign-in, role checks, or app permissions/);
   assert.match(prompt, /Do not claim to have changed accounts, roles, curriculum/);
 
@@ -156,7 +156,7 @@ test("admin assistant adds admin-panel guidance while retaining teacher guidance
       command: null,
       role: "admin",
     }).text,
-    /\/admin\/users/
+    /\/CVBKadmin\/users/
   );
   assert.equal(adminStarterQuestions().length, 4);
 });
