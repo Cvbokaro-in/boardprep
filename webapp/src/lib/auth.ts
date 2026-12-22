@@ -1,4 +1,5 @@
 import type { SuspensionInfo } from "@/config/suspension";
+import { isTestEmail } from "@/config/testLogin";
 import type { AppRole, AppSession } from "./types";
 import { adoptSession, endAuthSession, getAuthSession, keepSession } from "./authSession";
 import { signInClient, supabase, supabaseConfigured } from "./supabase";
@@ -181,6 +182,11 @@ export async function requestOtp(
   }
   if (email === TEACHER_CODE || regNo === TEACHER_CODE) {
     return demoRoleSignIn("teacher", getProof);
+  }
+  if (isTestEmail(email)) {
+    const testEmail = email.toLowerCase();
+    const saved = saveSession({ userId: testEmail, role: "student", displayName: nameFromEmail(testEmail), email: testEmail, section: "A" });
+    return saved.ok ? { ok: true, direct: true } : saved;
   }
   const typed = rawEmail.trim();
   if (
@@ -675,6 +681,7 @@ export async function refreshSession(): Promise<AppSession | null> {
     return null;
   }
   const cached = getSession();
+  if (cached && isTestEmail(cached.userId)) return cached;
   // A slow or unreachable server must not sign anyone out.
   const auth = await withTimeout(getAuthSession({ ask: true }).then((value) => ({ value })), 8000);
   if (!auth || auth.value === undefined) {
