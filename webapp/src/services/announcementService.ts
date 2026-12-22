@@ -347,6 +347,15 @@ export async function listActiveAnnouncements(classLevel?: number | string): Pro
   });
 }
 
+/** An expiry that has already passed would publish a notice no student ever sees. */
+function parseExpiry(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const at = new Date(raw);
+  if (Number.isNaN(at.getTime())) throw new HttpError(400, "The expiry is not a valid date.");
+  if (at.getTime() <= Date.now()) throw new HttpError(400, "The expiry is in the past. Choose a later date and time.");
+  return at.toISOString();
+}
+
 /** Creates a new announcement in Supabase and local fallback store */
 export async function createAnnouncement(
   authorId: string,
@@ -365,7 +374,7 @@ export async function createAnnouncement(
   const targetClasses = normalizeTargetClasses(input.targetClasses);
   const isPinned = parseStrictBoolean(input.isPinned, false);
   const isActive = parseStrictBoolean(input.isActive, true);
-  const expiresAt = input.expiresAt ? new Date(input.expiresAt).toISOString() : null;
+  const expiresAt = parseExpiry(input.expiresAt);
   const nowIso = new Date().toISOString();
   const id = randomUUID();
 
@@ -485,7 +494,7 @@ export async function updateAnnouncement(
     updatePayload.is_active = parseStrictBoolean(updates.isActive, true);
   }
   if (updates.expiresAt !== undefined) {
-    updatePayload.expires_at = updates.expiresAt ? new Date(updates.expiresAt).toISOString() : null;
+    updatePayload.expires_at = parseExpiry(updates.expiresAt);
   }
 
   let updatedRecord: AnnouncementRecord | null = null;

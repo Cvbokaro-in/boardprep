@@ -18,6 +18,7 @@ import "@/styles/intro-video.css";
 import "@/styles/panel-loader.css";
 import "@/styles/responsive.css";
 import "@/styles/select.css";
+import "@/styles/date-picker.css";
 import "@/styles/dialog.css";
 
 const heading = localFont({

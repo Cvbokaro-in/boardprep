@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import CardDoodle from "@/components/CardDoodle";
+import DateTimePicker from "@/components/ui/DateTimePicker";
 import Icon from "@/components/Icon";
 import { formatDate } from "@/lib/format";
 import { useAdminClass } from "@/components/admin/AdminShell";
@@ -163,12 +164,10 @@ export default function AdminAnnouncementsPage() {
             </div>
             <div style={{ flex: "1 1 180px" }}>
               <label className="tch-label" htmlFor="admin-announcement-expiry">Expiry (optional)</label>
-              <input
+              <DateTimePicker
                 id="admin-announcement-expiry"
-                type="datetime-local"
-                className="tch-input"
                 value={expiresAt}
-                onChange={(event) => setExpiresAt(event.target.value)}
+                onChange={setExpiresAt}
               />
             </div>
           </div>
