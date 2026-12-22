@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import "@/styles/arc.css";
 import Icon from "@/components/Icon";
+import Logo from "@/components/Logo";
 import ArcFx from "@/components/landing/ArcFx";
 import ArcHeader from "@/components/landing/ArcHeader";
 import ArcBlocks from "@/components/landing/ArcBlocks";
@@ -300,7 +301,10 @@ export default function HomePage() {
       <footer className="arc-foot">
         <div className="arc-wrap arc-foot-in">
           <div className="arc-foot-brand">
-            <b>BoardPrep</b>
+            <div className="arc-foot-logo">
+              <span aria-hidden="true"><Logo words={false} /></span>
+              <b>BoardPrep</b>
+            </div>
             <p>Board exam practice for Class 10 and Class 12.</p>
           </div>
           <nav aria-label="Footer">

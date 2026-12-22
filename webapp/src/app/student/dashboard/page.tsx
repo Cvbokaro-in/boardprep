@@ -31,7 +31,7 @@ const barClass = (pct: number) => (pct >= 75 ? "" : pct >= REVISION_THRESHOLD ? 
 
 type Tone = "emerald" | "blue" | "sand" | "copper" | "highlight";
 
-// Mock tests are the main job here, so theirs is the only filled tile.
+// Mock tests and doubts are the main jobs here, so theirs are the filled tiles.
 const offerings: { href: string; label: string; note: string; icon: IconName; tone: Tone; doodle: DoodleName }[] = [
   { href: "/student/pyqs", label: "Previous-year papers", note: "Original CBSE PDFs", icon: "questions", tone: "blue", doodle: "book" },
   { href: "/student/mock-tests", label: "Mock tests", note: "Full timed papers", icon: "mock", tone: "highlight", doodle: "clip" },
@@ -40,7 +40,7 @@ const offerings: { href: string; label: string; note: string; icon: IconName; to
 ];
 
 const learn: typeof offerings = [
-  { href: "/student/doubts", label: "Doubts", note: "Write what you could not understand", icon: "doubt", tone: "blue", doodle: "pencil" },
+  { href: "/student/doubts", label: "Doubts", note: "Write what you could not understand", icon: "doubt", tone: "highlight", doodle: "pencil" },
   { href: "/student/books", label: "Digital books", note: "Read your books on screen", icon: "book", tone: "blue", doodle: "book" },
   { href: "/student/announcements", label: "Announcements", note: "School updates and notices", icon: "megaphone", tone: "blue", doodle: "wave" },
 ];

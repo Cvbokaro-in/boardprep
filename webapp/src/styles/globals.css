@@ -1301,6 +1301,9 @@ html, body { overscroll-behavior: none; }
 }
 .menu a.is-here { color: var(--yellow); font-weight: 700; }
 .menu a.is-here::after { content: " \2713"; }
+.menu > .menu-lite { justify-content: space-between; }
+.menu-lite span { padding: 0.1rem 0.6rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.8rem; font-weight: 700; }
+.menu-lite .is-on { background: var(--emerald); border-color: var(--emerald); color: var(--on-emerald); }
 .menu-sep { height: 1px; margin: 0.3rem 0; background: var(--line); }
 /* Compact rows with a thin line between them. */
 .menu .menu-group a, .menu > a, .menu > button { display: flex; align-items: center; min-height: 38px; padding: 0.3rem 0.7rem; border-radius: 6px; }

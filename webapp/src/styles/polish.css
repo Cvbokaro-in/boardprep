@@ -317,15 +317,15 @@ body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; }
     0 8px 16px -6px rgba(176, 72, 20, 0.2),
     0 26px 44px -22px rgba(176, 72, 20, 0.3);
 }
-:root[data-theme="light"] .tinted.a-blue { --lt1: #fffaf6; --lt2: #fff0e4; }
+:root[data-theme="light"] .tinted.a-blue { --lt1: #fff3e9; --lt2: #ffe5d3; }
 :root[data-theme="light"] .tinted.a-sand { --lt1: #fff6ec; --lt2: #ffe6d2; }
 :root[data-theme="light"] .tinted.a-emerald { --lt1: #fff0e2; --lt2: #ffdcc2; }
 :root[data-theme="light"] .tinted.a-copper { --lt1: #ffe8d4; --lt2: #ffcfaf; }
 :root[data-theme="light"] .card.a-highlight,
 :root[data-theme="light"] .tinted.a-highlight,
 :root[data-theme="light"] .offer.tinted.a-highlight {
-  background: linear-gradient(135deg, #d9561a 0%, #bd420a 100%); /* dark enough for the white text on it */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(150, 40, 0, 0.18), 0 2px 4px rgba(150, 40, 0, 0.2), 0 18px 30px -12px rgba(228, 88, 28, 0.65), 0 34px 50px -24px rgba(228, 88, 28, 0.5);
+  background: linear-gradient(135deg, #bf5526 0%, #b04c1f 100%); /* a soft burnt orange, dark enough for the white text on it */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(150, 40, 0, 0.18), 0 2px 4px rgba(150, 40, 0, 0.2), 0 14px 26px -14px rgba(176, 76, 31, 0.5);
 }
 :root[data-theme="light"] .offer-frame:hover .offer { box-shadow: var(--hover-shadow); }
 :root[data-theme="light"] .btn-primary {
@@ -365,6 +365,14 @@ body { overscroll-behavior-x: none; -webkit-tap-highlight-color: transparent; }
 }
 /* the tiles are links, so they need an edge you can see on the pale page */
 :root[data-theme="light"] .offer.tinted:not(.a-highlight) { border: 1px solid rgba(201, 74, 12, 0.3); background: linear-gradient(160deg, var(--lt1), var(--lt2)); }
+/* teacher pages: the secondary buttons carry a peach tint, so they do not look like blank white pills */
+:root[data-theme="light"] .tch .btn-ghost:not(:hover):not(:focus-visible),
+:root[data-theme="light"] .tch button.tch-tag:not(.ok),
+:root[data-theme="light"] .tch button.tch-back,
+:root[data-theme="light"] .tch .offer:not(.a-highlight) .tch-card-go {
+  background: linear-gradient(180deg, #ffeadb, #ffd9c0);
+  border-color: rgba(201, 74, 12, 0.42);
+}
 :root[data-theme="light"] .offer.tinted.a-highlight:hover .tch-card-go { background: #fff3ea; color: #b23f0a; }
 :root[data-theme="light"] .input, :root[data-theme="light"] .textarea { background: linear-gradient(180deg, #fffdfb, #fff6ee); box-shadow: inset 0 1px 2px rgba(150, 60, 10, 0.1); }
 :root[data-theme="light"] .select { background-image: var(--select-chevron), linear-gradient(180deg, #fffdfb, #fff6ee); background-repeat: no-repeat, no-repeat; background-position: right 12px center, 0 0; background-size: 16px 16px, 100% 100%; box-shadow: inset 0 1px 2px rgba(150, 60, 10, 0.1); }

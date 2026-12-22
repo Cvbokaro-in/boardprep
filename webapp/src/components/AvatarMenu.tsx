@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isLite, saveLite } from "@/lib/lite";
 import type { AppRole } from "@/lib/types";
 
 const items: Record<AppRole, { href: string; label: string }[]> = {
@@ -12,13 +13,11 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
   ],
   teacher: [
     { href: "/professor/dashboard", label: "Teacher dashboard" },
-    { href: "/professor/dashboard#lite-mode", label: "Lite mode" },
   ],
   admin: [
     { href: "/CVBKadmin/users", label: "Users & roles" },
     { href: "/CVBKadmin/curriculum", label: "Curriculum" },
     { href: "/CVBKadmin/storage", label: "Storage hub" },
-    { href: "/CVBKadmin#lite-mode", label: "Lite mode" },
   ],
 };
 
@@ -121,6 +120,9 @@ export default function AvatarMenu({
             </Link>
           ))}
           <div className="menu-sep" aria-hidden="true" />
+          <button type="button" role="menuitemcheckbox" aria-checked={isLite()} className="menu-lite" onClick={() => saveLite(!isLite())}>
+            Lite mode <span className={isLite() ? "is-on" : undefined}>{isLite() ? "On" : "Off"}</span>
+          </button>
           <button type="button" role="menuitem" onClick={onLogout}>
             Log out
           </button>
