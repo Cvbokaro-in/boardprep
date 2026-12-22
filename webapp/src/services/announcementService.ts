@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { getSupabaseAdmin, HttpError, backendSupabaseConfigured } from "../config/supabaseAdmin";
+import { isRealDay } from "../lib/format";
 import { serverCache } from "../lib/serverCache";
 import { isUuid } from "./doubtService";
 
@@ -351,7 +352,7 @@ export async function listActiveAnnouncements(classLevel?: number | string): Pro
 function parseExpiry(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const at = new Date(raw);
-  if (Number.isNaN(at.getTime())) throw new HttpError(400, "The expiry is not a valid date.");
+  if (Number.isNaN(at.getTime()) || !isRealDay(String(raw).slice(0, 10))) throw new HttpError(400, "The expiry is not a valid date.");
   if (at.getTime() <= Date.now()) throw new HttpError(400, "The expiry is in the past. Choose a later date and time.");
   return at.toISOString();
 }

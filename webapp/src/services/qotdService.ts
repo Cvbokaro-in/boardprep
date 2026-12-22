@@ -1,6 +1,7 @@
 import "server-only";
 import { fenceStudentAnswer, UNTRUSTED_ANSWER_RULE } from "./aiSafety";
 import { getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
+import { isRealDay } from "../lib/format";
 import { serverCache } from "../lib/serverCache";
 
 export type QotdRecord = {
@@ -191,9 +192,18 @@ export async function getQotdById(id: string): Promise<QotdRecord | null> {
   );
 }
 
+/** A question goes live only on its own day, so a day that has passed is refused unless the question is already on it. */
+export function checkScheduledDay(day: string, current?: string): string {
+  if (!isRealDay(day)) throw new HttpError(400, "The scheduled date is not a real date.");
+  if (day < getTodayDateString() && day !== current) {
+    throw new HttpError(400, "The scheduled date has already passed. Choose today or a later day.");
+  }
+  return day;
+}
+
 export async function createQotd(teacherId: string | null, input: QotdInput): Promise<QotdRecord> {
+  const scheduledDate = checkScheduledDay(input.scheduled_date || getTodayDateString());
   const admin = getSupabaseAdmin();
-  const scheduledDate = input.scheduled_date || getTodayDateString();
   const options = Array.isArray(input.options) && input.options.length > 0 ? input.options.map(String) : null;
   const authorTeacherId = await resolveTeacherId(teacherId);
   const classNum = Number(input.class_level) === 12 ? 12 : 10;
@@ -222,8 +232,13 @@ export async function createQotd(teacherId: string | null, input: QotdInput): Pr
 }
 
 export async function updateQotd(id: string, input: Partial<QotdInput>): Promise<QotdRecord> {
-  const admin = getSupabaseAdmin();
   const patch: Record<string, any> = {};
+  if (input.scheduled_date !== undefined) {
+    const day = input.scheduled_date;
+    const isPast = isRealDay(day) && day < getTodayDateString();
+    patch.scheduled_date = checkScheduledDay(day, isPast ? (await getQotdById(id))?.scheduled_date : undefined);
+  }
+  const admin = getSupabaseAdmin();
   if (input.question_text !== undefined) patch.question_text = input.question_text.trim();
   if (input.options !== undefined) {
     patch.options = Array.isArray(input.options) && input.options.length > 0 ? input.options.map(String) : null;
@@ -234,7 +249,6 @@ export async function updateQotd(id: string, input: Partial<QotdInput>): Promise
   if (input.class_level !== undefined) {
     patch.class_level = Number(input.class_level) === 12 ? 12 : 10;
   }
-  if (input.scheduled_date !== undefined) patch.scheduled_date = input.scheduled_date;
   if (input.scheduled_time !== undefined) patch.scheduled_time = input.scheduled_time;
   if (input.is_active !== undefined) patch.is_active = Boolean(input.is_active);
 

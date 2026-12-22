@@ -12,11 +12,13 @@ const items: Record<AppRole, { href: string; label: string }[]> = {
   ],
   teacher: [
     { href: "/professor/dashboard", label: "Teacher dashboard" },
+    { href: "/professor/dashboard#lite-mode", label: "Lite mode" },
   ],
   admin: [
     { href: "/CVBKadmin/users", label: "Users & roles" },
     { href: "/CVBKadmin/curriculum", label: "Curriculum" },
     { href: "/CVBKadmin/storage", label: "Storage hub" },
+    { href: "/CVBKadmin#lite-mode", label: "Lite mode" },
   ],
 };
 
