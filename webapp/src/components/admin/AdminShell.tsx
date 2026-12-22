@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon, { type IconName } from "@/components/Icon";
+import LiteToggle from "@/components/LiteToggle";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
 import TextType from "@/components/reactbits/TextType/TextType";
 import { useDashboardIntro } from "@/components/useDashboardIntro";
@@ -267,6 +268,11 @@ export default function AdminShell({ children }: { children: React.ReactNode }) 
 
         {/* Active Module Content */}
         <div className="tch-content">{children}</div>
+        {isHome && (
+          <section className="card" aria-label="Appearance">
+            <LiteToggle />
+          </section>
+        )}
       </div>
     </AdminClassContext.Provider>
   );

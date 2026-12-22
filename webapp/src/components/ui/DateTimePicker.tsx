@@ -2,11 +2,12 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import Icon from "@/components/Icon";
-import { formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 /**
  * Replaces <input type="datetime-local"> for a moment still to come: the browser's own calendar cannot take the
  * app's colours. The value is the same local "YYYY-MM-DDTHH:MM" string, or "" for none. Days before today are off.
+ * With dateOnly it replaces <input type="date"> instead: a "YYYY-MM-DD" value, any day, and picking one closes it.
  */
 
 const WIDTH = 300;
@@ -20,10 +21,12 @@ export default function DateTimePicker({
   id,
   value,
   onChange,
+  dateOnly = false,
 }: {
   id: string;
   value: string;
   onChange: (value: string) => void;
+  dateOnly?: boolean;
 }) {
   const popId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -32,6 +35,9 @@ export default function DateTimePicker({
   const [month, setMonth] = useState(() => new Date());
 
   const [day, time] = value ? value.split("T") : ["", ""];
+  // A date on its own is read as UTC, which is the day before in some time zones.
+  const chosen = value ? new Date(dateOnly ? `${value}T00:00` : value) : null;
+  const prompt = dateOnly ? "Choose a date" : "Choose a date and time";
 
   const place = () => {
     const r = triggerRef.current?.getBoundingClientRect();
@@ -70,7 +76,7 @@ export default function DateTimePicker({
   return (
     <>
       <button ref={triggerRef} id={id} type="button" className="tch-input dtp-trigger" popoverTarget={popId}>
-        <span>{value ? formatDateTime(value) : "Choose a date and time"}</span>
+        <span>{chosen ? (dateOnly ? formatDate(chosen) : formatDateTime(chosen)) : prompt}</span>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
           <path d="M5 6h14v14H5zM5 10.5h14M9 3.5V7M15 3.5V7" />
         </svg>
@@ -81,13 +87,13 @@ export default function DateTimePicker({
         id={popId}
         popover="auto"
         role="dialog"
-        aria-label="Choose a date and time"
+        aria-label={prompt}
         className="dtp"
         onBeforeToggle={(e) => {
           const opening = e.newState === "open";
           setOpen(opening);
           if (!opening) return;
-          setMonth(value ? new Date(value) : new Date());
+          setMonth(chosen ?? new Date());
           place();
         }}
       >
@@ -98,7 +104,7 @@ export default function DateTimePicker({
                 type="button"
                 className="dtp-nav is-prev"
                 aria-label="Previous month"
-                disabled={dayKey(days[0]) <= today}
+                disabled={!dateOnly && dayKey(days[0]) <= today}
                 onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}
               >
                 <Icon name="chevron" size={18} />
@@ -121,11 +127,14 @@ export default function DateTimePicker({
                     type="button"
                     className="dtp-day"
                     style={i === 0 ? { gridColumnStart: d.getDay() + 1 } : undefined}
-                    disabled={key < today}
+                    disabled={!dateOnly && key < today}
                     aria-pressed={key === day}
                     aria-current={key === today ? "date" : undefined}
                     aria-label={d.toLocaleDateString("en-IN", { dateStyle: "full" })}
-                    onClick={() => onChange(`${key}T${time || "23:59"}`)}
+                    onClick={() => {
+                      onChange(dateOnly ? key : `${key}T${time || "23:59"}`);
+                      if (dateOnly) popRef.current?.hidePopover();
+                    }}
                   >
                     {d.getDate()}
                   </button>
@@ -133,20 +142,22 @@ export default function DateTimePicker({
               })}
             </div>
 
-            <div className="dtp-foot">
-              <label>
-                Time
-                <input
-                  type="time"
-                  className="tch-input"
-                  value={time}
-                  disabled={!day}
-                  onChange={(e) => e.target.value && onChange(`${day}T${e.target.value}`)}
-                />
-              </label>
-              <button type="button" className="btn btn-ghost" onClick={() => onChange("")}>Clear</button>
-              <button type="button" className="btn btn-primary" popoverTarget={popId} popoverTargetAction="hide">Done</button>
-            </div>
+            {!dateOnly && (
+              <div className="dtp-foot">
+                <label>
+                  Time
+                  <input
+                    type="time"
+                    className="tch-input"
+                    value={time}
+                    disabled={!day}
+                    onChange={(e) => e.target.value && onChange(`${day}T${e.target.value}`)}
+                  />
+                </label>
+                <button type="button" className="btn btn-ghost" onClick={() => onChange("")}>Clear</button>
+                <button type="button" className="btn btn-primary" popoverTarget={popId} popoverTargetAction="hide">Done</button>
+              </div>
+            )}
           </>
         )}
       </div>

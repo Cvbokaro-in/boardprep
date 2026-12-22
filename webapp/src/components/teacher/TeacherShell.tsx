@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/components/session";
 import Icon from "@/components/Icon";
+import LiteToggle from "@/components/LiteToggle";
 import StatValue from "@/components/StatValue";
 import { count } from "@/lib/format";
 import SplitText from "@/components/reactbits/SplitText/SplitText";
@@ -159,6 +160,11 @@ export default function TeacherShell({ children }: { children: React.ReactNode }
         )}
 
         {children}
+        {home && (
+          <section className="card" aria-label="Appearance">
+            <LiteToggle />
+          </section>
+        )}
         </div>
       </ClassChoiceProvider>
       </OverviewProvider>
