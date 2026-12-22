@@ -114,7 +114,7 @@ const contentSecurityPolicy = [
   `img-src 'self' data: blob: https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "font-src 'self' data:",
   `connect-src ${connectSources.join(" ")}`,
-  `frame-src 'self' blob: data: https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  `frame-src 'self' blob: data: https://bhargow.lovable.app https://*.supabase.co${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   "media-src 'self' blob:",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
@@ -182,6 +182,15 @@ const nextConfig: NextConfig = {
       {
         source: "/:file(.*\\.(?:webp|avif|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|otf|pdf))",
         headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      // Portfolio PDFs are shown in a popup on our own page, so they may be framed by us (and only us), and a new upload must show at once.
+      {
+        source: "/team/:file(.*\\.pdf)",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Cache-Control", value: "no-cache" },
+        ],
       },
     ];
   },
