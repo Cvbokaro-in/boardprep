@@ -102,7 +102,7 @@ export async function handleTutor(req: BackendRequest): Promise<BackendResponse>
         const attachment = rawFile ? validateAttachment(rawFile) : undefined;
         const answer = await answerQuestion(userId, { ...parsed, role: effectiveRole, attachment });
         const tag = (answer as { flag?: "off_study" | "unsafe" }).flag;
-        if (tag && verifiedRole === "student") await raiseFlag(userId, tag === "unsafe" ? "ai_unsafe" : "ai_off_study", { question: String(parsed.question ?? "").slice(0, 300) });
+        if (tag && verifiedRole === "student") void raiseFlag(userId, tag === "unsafe" ? "ai_unsafe" : "ai_off_study", { question: String(parsed.question ?? "").slice(0, 300) });
         // 1 XP per question asked, students only (the tutor's own rate limit stops spamming).
         const xp = verifiedRole === "student" ? await awardXp(userId, "tutor", `${Date.now()}`, 1, { detail: { chars: String(parsed.question ?? "").length } }) : 0;
         return ok({ ...(answer as object), xp });

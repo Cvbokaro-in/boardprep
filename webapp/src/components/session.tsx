@@ -12,7 +12,6 @@ import ResumeBar from "@/components/ResumeBar";
 import AvatarMenu from "@/components/AvatarMenu";
 import ThemeButton from "@/components/ThemeButton";
 import TopStats from "@/components/TopStats";
-import StudentBackdrop from "@/components/StudentBackdrop";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
 import PanelLoadingScreen, { hasPostLoginFlag } from "@/components/PanelLoadingScreen";
@@ -192,7 +191,6 @@ export default function AppShell({
         <div className="panel-hydration-shell" aria-busy="true" />
       ) : (
         <SessionContext.Provider value={session}>
-          <StudentBackdrop />
           <div className="app">
             <header className="topbar">
               <Link

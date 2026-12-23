@@ -41,9 +41,9 @@ export default function LiveMonitor() {
   }, []);
 
   useEffect(() => {
-    void load();
+    const first = window.setTimeout(() => void load(), 0);
     const t = window.setInterval(() => { if (document.visibilityState === "visible") void load(); }, 15_000);
-    return () => window.clearInterval(t);
+    return () => { window.clearTimeout(first); window.clearInterval(t); };
   }, [load]);
 
   async function resolve(id: number) {
