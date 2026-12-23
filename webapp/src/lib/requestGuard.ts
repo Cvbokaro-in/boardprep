@@ -15,7 +15,8 @@ import { hashKey, rateLimit, type LimitResult } from "@/lib/rateLimit";
  */
 const MINUTE = 60;
 export const POLICIES = {
-  read: { limit: 60, ipLimit: 1500, windowSec: MINUTE },
+  /** Opening the app reads about 10 things, so 1000 students at one school address need about 10,000 in a minute. */
+  read: { limit: 60, ipLimit: 12_000, windowSec: MINUTE },
   write: { limit: 60, ipLimit: 600, windowSec: MINUTE },
   ai: { limit: 15, ipLimit: 600, windowSec: MINUTE },
   /** Handing in a mock test. A timed test ends for a whole year group at the same second. */
@@ -23,9 +24,9 @@ export const POLICIES = {
   /** Small saves the app sends by itself during a test. Losing one could cost a student answers. */
   autosave: { limit: 120, ipLimit: 3000, windowSec: MINUTE },
   /** Page start-up and "am I still signed in" checks: counted per address only. */
-  session: { limit: null, ipLimit: 1500, windowSec: MINUTE },
+  session: { limit: null, ipLimit: 8000, windowSec: MINUTE },
   /** Codes and sign-in look-ups: two per person signing in, and a whole school can arrive from one address. Per-email limits are in /api/auth/otp. */
-  auth: { limit: null, ipLimit: 600, windowSec: 10 * MINUTE },
+  auth: { limit: null, ipLimit: 3000, windowSec: 10 * MINUTE },
   /** Wrong keys are also locked out after five tries (config/adminKey.ts). */
   adminLogin: { limit: null, ipLimit: 30, windowSec: 10 * MINUTE },
 } as const satisfies Record<string, { limit: number | null; ipLimit: number; windowSec: number }>;

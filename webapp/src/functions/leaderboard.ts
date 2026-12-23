@@ -6,6 +6,7 @@ import {
   HttpError,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
+import { serverCache } from "../lib/serverCache";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { STREAK_GOAL_SECONDS, istToday } from "./studyTime";
 
@@ -253,6 +254,69 @@ export async function fetchAll<T>(
   return out;
 }
 
+/*
+ * The rows every ranking is worked out from, shared by everyone for 30 seconds so a busy class does not read the database once
+ * per request. They hold student names, so they stay in memory (never the disk snapshot) and are never served once stale.
+ */
+export function loadLeaderboardRows(db: ReturnType<typeof getSupabaseAdmin>, classLevel: 10 | 12) {
+  return serverCache.getOrFetch(`leaderboard:rows:${classLevel}`, () => readRows(db, classLevel), {
+    ttlMs: 30_000,
+    staleWhileRevalidateMs: 0,
+    persistToDisk: false,
+  });
+}
+
+function readRows(db: ReturnType<typeof getSupabaseAdmin>, classLevel: 10 | 12) {
+  const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
+  return Promise.all([
+    fetchAll<StudentRow>((from, to) =>
+      db
+        .from("profiles")
+        .select("id, full_name, class_level, section")
+        .eq("role", "student")
+        .eq("is_suspended", false)
+        .eq("class_level", classLevel)
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAll<AttemptRow & { id: string }>((from, to) =>
+      db
+        .from("test_attempts")
+        .select("id, student_id, percentage, submitted_at")
+        .gte("submitted_at", sinceDays.toISOString())
+        .order("id")
+        .range(from, to)
+    ),
+    fetchAll<DailyRow & { id: string }>((from, to) =>
+      db
+        .from("daily_attempts")
+        .select("id, student_id, submitted_date")
+        .gte("submitted_date", sinceDays.toISOString().slice(0, 10))
+        .order("id")
+        .range(from, to)
+    ),
+    // study_activity may not exist yet on an older database; ranking then simply ignores it.
+    fetchAll<ActivityRow & { id: string }>((from, to) =>
+      db
+        .from("study_activity")
+        .select("id, student_id, kind, item_key, activity_date")
+        .gte("activity_date", sinceDays.toISOString().slice(0, 10))
+        .order("id")
+        .range(from, to)
+    ).catch(() => [] as (ActivityRow & { id: string })[]),
+    // study_time may not exist yet: null then means "use the older streak rule".
+    fetchAll<StudyTimeRow>((from, to) =>
+      db
+        .from("study_time")
+        .select("student_id, activity_date, seconds")
+        .gte("activity_date", sinceDays.toISOString().slice(0, 10))
+        .order("student_id")
+        .order("activity_date")
+        .range(from, to)
+    ).catch(() => null),
+  ]);
+}
+
 export async function handleLeaderboard(req: BackendRequest): Promise<BackendResponse> {
   try {
     if (req.method.toUpperCase() !== "GET") return fail(405, "Method not allowed.");
@@ -277,54 +341,7 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
       meId = user.userId;
     }
 
-    const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
-    const [students, attempts, daily, activity, focus] = await Promise.all([
-      fetchAll<StudentRow>((from, to) =>
-        db
-          .from("profiles")
-          .select("id, full_name, class_level, section")
-          .eq("role", "student")
-          .eq("is_suspended", false)
-          .eq("class_level", classLevel)
-          .order("id")
-          .range(from, to)
-      ),
-      fetchAll<AttemptRow & { id: string }>((from, to) =>
-        db
-          .from("test_attempts")
-          .select("id, student_id, percentage, submitted_at")
-          .gte("submitted_at", sinceDays.toISOString())
-          .order("id")
-          .range(from, to)
-      ),
-      fetchAll<DailyRow & { id: string }>((from, to) =>
-        db
-          .from("daily_attempts")
-          .select("id, student_id, submitted_date")
-          .gte("submitted_date", sinceDays.toISOString().slice(0, 10))
-          .order("id")
-          .range(from, to)
-      ),
-      // study_activity may not exist yet on an older database; ranking then simply ignores it.
-      fetchAll<ActivityRow & { id: string }>((from, to) =>
-        db
-          .from("study_activity")
-          .select("id, student_id, kind, item_key, activity_date")
-          .gte("activity_date", sinceDays.toISOString().slice(0, 10))
-          .order("id")
-          .range(from, to)
-      ).catch(() => [] as (ActivityRow & { id: string })[]),
-      // study_time may not exist yet: null then means "use the older streak rule".
-      fetchAll<StudyTimeRow>((from, to) =>
-        db
-          .from("study_time")
-          .select("student_id, activity_date, seconds")
-          .gte("activity_date", sinceDays.toISOString().slice(0, 10))
-          .order("student_id")
-          .order("activity_date")
-          .range(from, to)
-      ).catch(() => null),
-    ]);
+    const [students, attempts, daily, activity, focus] = await loadLeaderboardRows(db, classLevel);
     if (!section) section = (students[0]?.section ?? "A").trim().toUpperCase() || "A";
 
     return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff, focus }));
