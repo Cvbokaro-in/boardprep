@@ -4,7 +4,7 @@ import { requireAdminAccess } from "./adminUsers";
 import { asObject, fail, ok, requireId, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 export type Visit = { studentId?: string; start: string; seconds: number; screens: { screen: string; seconds: number }[] };
-export type RecentVisit = Visit & { studentId: string; name: string; classLevel: number | null };
+export type RecentVisit = Visit & { studentId: string; name: string; role: "student" | "teacher" | "admin"; classLevel: number | null };
 export type AiFlag = {
   id: string;
   name: string;
@@ -34,7 +34,7 @@ const notSetUp = () => new HttpError(503, "Run the database migration activity_a
 
 /**
  * /api/admin/activity (admins only).
- * GET ?studentId= returns that student's recent visits. GET ?recent=1 returns everyone's.
+ * GET ?studentId= returns that person's recent visits. GET ?recent=1 returns everyone's.
  * GET on its own returns the flags not yet reviewed.
  * PATCH { id } marks one flag reviewed.
  */
@@ -69,7 +69,7 @@ export async function handleAdminActivity(req: BackendRequest): Promise<BackendR
     if (req.query?.recent) {
       if (!backendSupabaseConfigured) return ok({ visits: [] });
       const db = getSupabaseAdmin();
-      // shortcut: the newest 1000 screen rows across all students; add a date filter if a day outgrows it.
+      // shortcut: the newest 1000 screen rows across everyone; add a date filter if a day outgrows it.
       const { data, error } = await db
         .from("activity_log")
         .select("student_id, visit_start, screen, seconds")
@@ -78,15 +78,16 @@ export async function handleAdminActivity(req: BackendRequest): Promise<BackendR
       if (error) throw notSetUp();
       const visits = toVisits((data ?? []).reverse());
       const ids = [...new Set(visits.map((v) => v.studentId as string))];
-      const people = new Map<string, { full_name: string | null; class_level: number | null }>();
+      const people = new Map<string, { full_name: string | null; class_level: number | null; role: RecentVisit["role"] | null }>();
       for (let i = 0; i < ids.length; i += 200) {
-        const { data: chunk } = await db.from("profiles").select("id, full_name, class_level").in("id", ids.slice(i, i + 200));
+        const { data: chunk } = await db.from("profiles").select("id, full_name, class_level, role").in("id", ids.slice(i, i + 200));
         for (const p of chunk ?? []) people.set(p.id as string, p);
       }
       return ok({
         visits: visits.map((v) => {
           const person = people.get(v.studentId as string);
-          return { ...v, name: person?.full_name || "Student", classLevel: person?.class_level ?? null };
+          const role = person?.role ?? "student";
+          return { ...v, name: person?.full_name || "Unknown", role, classLevel: role === "student" ? person?.class_level ?? null : null };
         }),
       });
     }
