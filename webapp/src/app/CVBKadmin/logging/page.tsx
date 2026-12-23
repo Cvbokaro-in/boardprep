@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { apiCall } from "@/lib/apiAuth";
 import ActivityDialog, { duration } from "@/components/admin/ActivityDialog";
 import FlagsCard from "@/components/admin/FlagsCard";
+import { useLive } from "@/components/admin/useLive";
 import type { RecentVisit } from "@/functions/adminActivity";
 
 const dateTime = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" });
@@ -27,9 +28,7 @@ export default function AdminLoggingPage() {
     []
   );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useLive(load);
 
   const shown = visits?.filter((v) => v.name.toLowerCase().includes(search.trim().toLowerCase()));
 
@@ -42,7 +41,7 @@ export default function AdminLoggingPage() {
           <div className="row-between" style={{ gap: "1rem", flexWrap: "wrap" }}>
             <h2 id="logging-visits" style={{ margin: 0 }}>Logins and activity</h2>
             <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-              <input type="search" className="tch-input adm-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" aria-label="Search by student name" style={{ width: 220 }} />
+              <input type="search" className="tch-input adm-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by name" aria-label="Search by name" style={{ width: 220 }} />
               <button type="button" className="btn btn-ghost" onClick={() => void load()}>Refresh</button>
             </div>
           </div>
@@ -52,7 +51,8 @@ export default function AdminLoggingPage() {
             <table className="tch-table">
               <thead>
                 <tr>
-                  <th scope="col">Student</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Role</th>
                   <th scope="col">Class</th>
                   <th scope="col">Login</th>
                   <th scope="col">Time spent</th>
@@ -61,12 +61,13 @@ export default function AdminLoggingPage() {
               </thead>
               <tbody>
                 {!shown?.length ? (
-                  <tr><td colSpan={5}>{error ? "Activity is unavailable." : !shown ? "Loading..." : "No activity found."}</td></tr>
+                  <tr><td colSpan={6}>{error ? "Activity is unavailable." : !shown ? "Loading..." : "No activity found."}</td></tr>
                 ) : shown.map((v) => (
                   <tr key={`${v.studentId} ${v.start}`}>
                     <td>
-                      <button type="button" className="tch-mini-link" onClick={() => setPicked(v)} title="See this student's history">{v.name}</button>
+                      <button type="button" className="tch-mini-link" onClick={() => setPicked(v)} title="See their history">{v.name}</button>
                     </td>
+                    <td style={{ textTransform: "capitalize" }}>{v.role}</td>
                     <td>{v.classLevel ?? "-"}</td>
                     <td><time dateTime={v.start}>{dateTime.format(new Date(v.start))}</time></td>
                     <td>{duration(v.seconds)}</td>
