@@ -31,5 +31,6 @@ await runSqlFiles({
     'login_audit.sql',
     'xp_log.sql',
     'study_time_by_area.sql',
+    'live_monitor.sql',
   ],
 });

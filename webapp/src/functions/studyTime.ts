@@ -1,4 +1,5 @@
 import { awardXp } from "../services/xpService";
+import { touchSession } from "../services/flagService";
 import "server-only";
 import {
   backendSupabaseConfigured,
@@ -15,6 +16,7 @@ import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from 
  * The server never trusts the number it is sent: it adds at most the time that really passed since the last report.
  */
 export const STREAK_GOAL_SECONDS = 15 * 60;
+const TIME_XP_BLOCK = 10 * 60;
 const MAX_PER_REPORT = 90;
 const FIRST_REPORT_MAX = 60;
 const DAY_CAP = 6 * 60 * 60;
@@ -93,6 +95,9 @@ export async function handleStudyTime(req: BackendRequest): Promise<BackendRespo
       if (upErr) throw new HttpError(500, "Could not save study time.");
     }
     if (add > 0) await saveAreaSeconds(db, user.userId, today, body.areas, reported, add);
+    await touchSession(user.userId);
+    // Time XP: 1 XP for every full 10 minutes of study, once each (the key is the day and the block number).
+    for (let b = Math.floor(already / TIME_XP_BLOCK) + 1; b <= Math.floor(total / TIME_XP_BLOCK); b++) await awardXp(user.userId, "time", `${today}:${b}`, 1, { seconds: TIME_XP_BLOCK });
     // Reaching the daily goal earns streak XP, once per day.
     const xp = already < STREAK_GOAL_SECONDS && total >= STREAK_GOAL_SECONDS ? await awardXp(user.userId, "streak", today, 5, { seconds: total, detail: { date: today } }) : 0;
     return ok({ todaySeconds: total, goalSeconds: STREAK_GOAL_SECONDS, xp });
