@@ -49,5 +49,7 @@ Hiding a button in the website is only for neatness. Row Level Security and the 
 | `test_attempts`, `attempt_answers` | what a student submitted |
 | `doubts` | a student's question and the teacher's answer |
 | `tutor_messages` | the AI tutor chat history |
+| `activity_log` | time each student spent on each screen, test, paper and sheet, per visit |
+| `ai_flags` | AI tutor messages flagged for the admin |
 
 Answer keys sit apart from questions so a student can never fetch them.
