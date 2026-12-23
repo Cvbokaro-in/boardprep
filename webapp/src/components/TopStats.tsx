@@ -6,6 +6,7 @@ import type { LeaderEntry } from "@/functions/leaderboard";
 import Icon from "@/components/Icon";
 import { apiCall } from "@/lib/apiAuth";
 import { getCached } from "@/lib/clientCache";
+import { studyReporter } from "@/lib/studyReport";
 import type { LeaderboardData } from "@/functions/leaderboard";
 
 /*
@@ -52,7 +53,6 @@ export default function TopStats({ trackOnly = false }: { trackOnly?: boolean })
   const newScreen = useRef(true); // nothing reported for this screen yet
   const lastInput = useRef(Date.now());
   const countedAtLoad = useRef(false);
-  const tracking = useRef(true);
   const [pop, setPop] = useState<"up" | "down" | null>(null);
   const stepRef = useRef<HTMLDivElement>(null);
 
@@ -83,19 +83,18 @@ export default function TopStats({ trackOnly = false }: { trackOnly?: boolean })
     const touch = () => {
       lastInput.current = Date.now();
     };
+    const report = studyReporter((seconds) =>
+      apiCall<{ todaySeconds: number }>("/api/activity/time", undefined, { method: "POST", body: { seconds, screen: screenRef.current } })
+    );
     const flush = async () => {
       const seconds = unsent.current;
-      if (seconds <= 0 || !tracking.current) return;
+      if (seconds <= 0) return;
       unsent.current = 0;
       newScreen.current = false;
-      try {
-        const r = await apiCall<{ todaySeconds: number }>("/api/activity/time", undefined, { method: "POST", body: { seconds, screen: screenRef.current } });
-        if (r && typeof r.todaySeconds === "number" && r.todaySeconds > todayRef.current) {
-          todayRef.current = r.todaySeconds;
-          setToday(r.todaySeconds);
-        }
-      } catch {
-        tracking.current = false; // study time is not set up on the server yet, so the older streak rule stays in charge
+      const r = await report(seconds);
+      if (r && typeof r.todaySeconds === "number" && r.todaySeconds > todayRef.current) {
+        todayRef.current = r.todaySeconds;
+        setToday(r.todaySeconds);
       }
     };
     const tick = window.setInterval(() => {
@@ -146,8 +145,8 @@ export default function TopStats({ trackOnly = false }: { trackOnly?: boolean })
   const done = today >= goal;
   const base = data?.me?.streak ?? 0;
   // The server's streak already includes today if the goal was reached before this page opened; otherwise add today as soon as it is reached.
-  const streak = base + (!countedAtLoad.current && done && tracking.current ? 1 : 0);
-  const earned = !countedAtLoad.current && done && tracking.current; // today just made the streak grow
+  const streak = base + (!countedAtLoad.current && done ? 1 : 0);
+  const earned = !countedAtLoad.current && done; // today just made the streak grow
   const [bump, setBump] = useState(false);
   useEffect(() => {
     if (!earned) return;

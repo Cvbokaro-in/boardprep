@@ -67,8 +67,8 @@ Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), whic
 | `adminLogin` | `POST /api/admin/login` | - | 30 / 10 min, plus the 15 minute lock after 5 wrong keys |
 | `ai` | AI tutor, question drafting, question-of-the-day answers | 15 / min | 600 / min |
 | `submit` | handing in a mock test | 10 / min | 1500 / min |
-| `read` / `write` | everything else | 60 / min | 12,000 / min, 600 / min |
-| `autosave` | test progress, study time | 120 / min | 3000 / min |
+| `read` / `write` | everything else | 60 / min | 12,000 / min, 3000 / min |
+| `autosave` | test progress, study time | 120 / min | 10,000 / min |
 | `session` | start-up and "still signed in" checks | - | 8000 / min |
 
 The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
