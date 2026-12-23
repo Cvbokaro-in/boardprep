@@ -7,6 +7,7 @@ import { getCached, swrFetch } from "@/lib/clientCache";
 import Icon from "@/components/Icon";
 import StatValue from "@/components/StatValue";
 import LiveMonitor from "@/components/admin/LiveMonitor";
+import FlagsCard from "@/components/admin/FlagsCard";
 
 type DashboardMetrics = {
   totalUsers: number;
@@ -114,12 +115,20 @@ export default function AdminDashboard() {
           <div>
             <h2 id="admin-dashboard-title">Platform Overview</h2>
           </div>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={() => void loadMetrics(true)}
+            disabled={loading}
+          >
+            Refresh
+          </button>
         </div>
 
         {error && <p className="notice" role="alert">{error}</p>}
 
         <div className="tch-stats">
-          <article className="card tch-stat adm-coded" style={{ ["--accent" as string]: "#2e9d5b" }}>
+          <article className="card tch-stat" style={{ ["--accent" as string]: "var(--yellow)" }}>
             <span className="tch-stat-ico"><Icon name="users" size={20} /></span>
             <span className="tch-stat-num">
               <StatValue loading={loading && !metrics}>{metrics?.totalUsers.toLocaleString("en-IN") ?? "–"}</StatValue>
@@ -128,7 +137,7 @@ export default function AdminDashboard() {
             <span className="tch-stat-sub">Students, teachers and admins</span>
           </article>
 
-          <article className="card tch-stat adm-coded" style={{ ["--accent" as string]: "#7a5af8" }}>
+          <article className="card tch-stat" style={{ ["--accent" as string]: "var(--orange)" }}>
             <span className="tch-stat-ico"><Icon name="sparkle" size={20} /></span>
             <span className="tch-stat-num">
               <StatValue loading={loading && !metrics}>{metrics?.aiQueriesToday.toLocaleString("en-IN") ?? "–"}</StatValue>
@@ -141,9 +150,9 @@ export default function AdminDashboard() {
 
           <Link
             href="/CVBKadmin/users"
-            className="card tch-stat adm-coded"
+            className="card tch-stat"
             style={{
-              ["--accent" as string]: "#2f7de1",
+              ["--accent" as string]: "var(--sage)",
               textDecoration: "none",
             }}
           >
@@ -157,9 +166,9 @@ export default function AdminDashboard() {
 
           <Link
             href="/CVBKadmin/storage"
-            className="card tch-stat adm-coded"
+            className="card tch-stat"
             style={{
-              ["--accent" as string]: "#d98a1a",
+              ["--accent" as string]: "var(--yellow)",
               textDecoration: "none",
             }}
           >
@@ -173,18 +182,19 @@ export default function AdminDashboard() {
         </div>
       </section>
 
+      <FlagsCard />
       <LiveMonitor />
 
       <section className="tch-sec" aria-labelledby="admin-dashboard-shortcuts">
         <h2 id="admin-dashboard-shortcuts">Quick links</h2>
         <div className="tch-chips">
-          <Link className="tch-chip adm-coded-chip" style={{ ["--accent" as string]: "#2e9d5b" }} href="/CVBKadmin/users">
+          <Link className="tch-chip" href="/CVBKadmin/users">
             <Icon name="users" size={17} /> Users &amp; Roles
           </Link>
-          <Link className="tch-chip adm-coded-chip" style={{ ["--accent" as string]: "#e08a1e" }} href="/CVBKadmin/announcements">
+          <Link className="tch-chip" href="/CVBKadmin/announcements">
             <Icon name="megaphone" size={17} /> Announcements
           </Link>
-          <Link className="tch-chip adm-coded-chip" style={{ ["--accent" as string]: "#7a5af8" }} href="/CVBKadmin/doubts">
+          <Link className="tch-chip" href="/CVBKadmin/doubts">
             <Icon name="doubt" size={17} /> Doubts &amp; AI Audit
           </Link>
         </div>

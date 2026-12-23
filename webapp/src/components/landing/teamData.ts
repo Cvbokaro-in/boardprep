@@ -8,10 +8,6 @@ export type TeamPerson = {
   tags: readonly string[];
   mentor?: boolean;
   bio?: string; // the member's own words; the card says "Bio coming soon." until it is added
-  founding?: boolean; // the back of the card says Founding Member
-  zoom?: number; // enlarge the portrait around the face
-  scale?: number; // card size on the rack, 1 is normal
-  portfolio?: string; // a file in /public/team/ or a website address, opened from the Portfolio button
   photo?: string; // optional portrait in /public/team/, e.g. "/team/virat.jpg"
   x?: number; // position of the tag on the group photo, in percent
   y?: number;
@@ -22,15 +18,10 @@ export const PEOPLE: readonly TeamPerson[] = [
   {
     n: 1,
     name: "Bhargow Kumar",
-    role: "Frontend & UI/UX Developer",
+    role: "Frontend & Features Developer",
     label: "Frontend",
-    tags: ["Student & teacher UI", "Core features", "Themes & motion"],
-    bio: "Set up BoardPrep from day one and built everything students and teachers see: every screen, the mock-test flow, leaderboards, Ask AI chat and both themes.",
-    photo: "/team/bhargow-portrait.webp",
-    founding: true,
-    zoom: 1.15,
-    scale: 1.2,
-    portfolio: "/team/bhargow-portfolio.pdf",
+    tags: ["Frontend", "UI", "Features"],
+    bio: "Builds responsive interfaces and core user-facing features across BoardPrep, turning everyday study workflows into clean, intuitive screens.",
     x: 26,
     y: 12,
   },
@@ -42,7 +33,6 @@ export const PEOPLE: readonly TeamPerson[] = [
     tags: ["Database", "Schema", "SQL"],
     bio: "Designs and maintains BoardPrep's database schemas, queries, and data integrity so user progress, content, and records stay fast and reliable.",
     photo: "/team/vaidik-portrait.webp",
-    portfolio: "/team/vaidik-portfolio.pdf",
     x: 40,
     y: 20,
   },
@@ -55,7 +45,6 @@ export const PEOPLE: readonly TeamPerson[] = [
     tags: ["Manager", "Guidance", "Review"],
     bio: "Guides the BoardPrep team with technical direction, thorough reviews, and steady mentorship to keep the platform focused, polished, and student-ready.",
     photo: "/team/sourav-portrait.webp",
-    portfolio: "/team/sourav-portfolio.pdf",
     x: 50,
     y: 48,
   },
@@ -67,7 +56,6 @@ export const PEOPLE: readonly TeamPerson[] = [
     tags: ["Backend", "APIs", "Bugs & Security"],
     bio: "Architects BoardPrep's server logic and APIs while hunting down bugs and hardening security so every request stays fast, stable, and safe.",
     photo: "/team/aditya-portrait.webp",
-    portfolio: "/team/aditya-portfolio.pdf",
     x: 62,
     y: 20,
   },
@@ -79,8 +67,6 @@ export const PEOPLE: readonly TeamPerson[] = [
     tags: ["UI/UX", "Feedback", "Usability"],
     bio: "Reviews BoardPrep's layouts, user flows, and visual polish, providing actionable UI/UX feedback so every screen feels intuitive for students.",
     photo: "/team/pragyan-portrait-2.webp",
-    portfolio: "/team/pragyan-portfolio.pdf",
-    scale: 1.2,
     x: 76,
     y: 12,
   },
@@ -92,7 +78,6 @@ export const PEOPLE: readonly TeamPerson[] = [
     tags: ["Performance", "UI / Motion", "Caching"],
     bio: "Optimizes site speed, caching systems, smooth motion, and cohesive dark-mode UI across BoardPrep so every dashboard feels instant on any device.",
     photo: "/team/virat-portrait.webp",
-    portfolio: "/team/virat-portfolio.pdf",
   },
 ];
 
@@ -126,7 +111,7 @@ export function WIRE_POINTS(sag: (t: number) => number) {
 }
 
 export const RESTING_TILTS = [-3.5, 2.5, -1.2, 2.8, -2.4, 3.2] as const;
-export const SCALES = PEOPLE.map(() => 1); // every badge the same size (the per-person `scale` and the mentor 1.2 are ignored)
+export const SCALES = PEOPLE.map((p) => (p.mentor ? 1.08 : 1));
 
 /* Space before each badge. Pairs whose tilts swing them together at the bottom get more, pairs that lean apart get less. */
 const GAPS = [0, 0.23, 0.08, 0.19, 0.08, 0.22];

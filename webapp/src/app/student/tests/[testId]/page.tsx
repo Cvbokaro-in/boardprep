@@ -72,5 +72,10 @@ export default function TestPage() {
       </div>
     );
   }
-  return <TestRunner test={test} />;
+  return (
+    <>
+      <span hidden data-activity={`Mock test: ${test.title}`} />
+      <TestRunner test={test} />
+    </>
+  );
 }

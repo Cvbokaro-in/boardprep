@@ -5,7 +5,6 @@ import {
   bearerToken,
   verifyStudentToken,
   backendSupabaseConfigured,
-  isDevShortcutAllowed,
 } from "../config/supabaseAdmin";
 import { ADMIN_KEY_USER, hasAdminSession } from "../config/adminKey";
 import {
@@ -98,7 +97,6 @@ export type TutorTelemetry = {
 /**
  * Teacher or Admin access verification:
  * - A valid admin-key session cookie
- * - The local 009/dev shortcut tokens
  * - A signed-in user whose profile role is 'teacher' or 'admin'
  */
 export async function requireTeacherOrAdmin(
@@ -108,19 +106,6 @@ export async function requireTeacherOrAdmin(
     return { userId: "admin", role: "admin" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (isDevShortcutAllowed() && token) {
-    if (
-      token === "admin" ||
-      token === "009" ||
-      token === "dev-admin-009" ||
-      token === "admin-key"
-    ) {
-      return { userId: "admin", role: "admin" };
-    }
-    if (token === "teacher") {
-      return { userId: "teacher", role: "teacher" };
-    }
-  }
   if (token && backendSupabaseConfigured) {
     const user = await verifyStudentToken(token);
     if (user.role === "teacher" || user.role === "admin") {

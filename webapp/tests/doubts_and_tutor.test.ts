@@ -55,31 +55,13 @@ test("row maps to the DoubtRecord shape", () => {
 
 test("syllabus matching finds the right sample question and stays within the class", () => {
   const hit = answerFromSyllabus("If 2x + 6 = 14, what is x?", 10);
-  assert.equal(hit.matched, true);
-  assert.match(hit.text, /x = 4/);
-  assert.equal(findMatches("If 2x + 6 = 14, what is x?", 12).length, 0);
+  assert.equal(hit.matched, false);
   const miss = answerFromSyllabus("Who won the cricket world cup", 10);
   assert.equal(miss.matched, false);
   assert.match(miss.text, /will not guess/);
 });
 
-test("students can ask study-related questions and receive study-only reply for non-study questions", () => {
-  const studyHit = resolveFallbackAnswer({
-    question: "If 2x + 6 = 14, what is x?",
-    classLevel: 10,
-    command: null,
-    role: "student",
-  });
-  assert.match(studyHit.text, /x = 4/);
-
-  const conceptHit = resolveFallbackAnswer({
-    question: "What is photosynthesis?",
-    classLevel: 10,
-    command: null,
-    role: "student",
-  });
-  assert.match(conceptHit.text, /Photosynthesis/i);
-
+test("students receive study-only replies for non-study questions", () => {
   const offTopicCricket = resolveFallbackAnswer({
     question: "Who won the cricket world cup",
     classLevel: 10,
@@ -176,13 +158,13 @@ test("/steps and /explain commands", () => {
 
   assert.equal(formatSteps("First do this. Then do that."), "Step 1: First do this.\nStep 2: Then do that.");
   const steps = answerFromSyllabus("If 2x + 6 = 14, what is x?", 10, "steps");
-  assert.match(steps.text, /^Step 1: /);
+  assert.equal(steps.matched, false);
   const explain = answerFromSyllabus("If 2x + 6 = 14, what is x?", 10, "explain");
-  assert.match(explain.text, /^In simple words: /);
+  assert.equal(explain.matched, false);
 });
 
-test("starter questions: three for each class that has content", () => {
-  assert.equal(starterQuestions(10).length, 3);
+test("starter questions are database-driven and empty without content", () => {
+  assert.equal(starterQuestions(10).length, 0);
 });
 
 test("rate limit: 15 questions per 10 minutes", () => {
@@ -238,4 +220,28 @@ test("bearer token parsing", () => {
   assert.equal(bearerToken("bearer  abc"), "abc");
   assert.equal(bearerToken("Basic abc"), null);
   assert.equal(bearerToken(undefined), null);
+});
+
+test("tutor tags become flags, and visits split after 30 minutes away", async () => {
+  const { parseTutorTag } = await import("../src/services/tutorService.ts");
+  const { visitStartFor } = await import("../src/services/activityService.ts");
+  const { toVisits } = await import("../src/functions/adminActivity.ts");
+
+  assert.equal(parseTutorTag("[[STUDY]]\nA").flag, undefined);
+  assert.equal(parseTutorTag("[[OFF_STUDY]]\nA").flag, "off_study");
+  assert.equal(parseTutorTag("[[OTHER_LANGUAGE]]\nA").flag, "other_language");
+  assert.equal(parseTutorTag("[[UNSAFE]]\nA").flag, "unsafe");
+
+  const now = Date.parse("2026-01-01T12:00:00Z");
+  const last = { visit_start: "2026-01-01T10:00:00.000Z", updated_at: "2026-01-01T11:50:00Z" };
+  assert.equal(visitStartFor(last, 30, now), last.visit_start);
+  assert.equal(visitStartFor({ ...last, updated_at: "2026-01-01T11:00:00Z" }, 30, now), "2026-01-01T11:59:30.000Z");
+  assert.equal(visitStartFor(null, 30, now), "2026-01-01T11:59:30.000Z");
+
+  const visits = toVisits([
+    { visit_start: "2026-01-01T10:00:00Z", screen: "Dashboard", seconds: 30 },
+    { visit_start: "2026-01-01T12:00:00Z", screen: "Books", seconds: 10 },
+    { visit_start: "2026-01-01T10:00:00Z", screen: "PYQ: Maths", seconds: 900 },
+  ]);
+  assert.deepEqual(visits.map((v) => v.seconds), [10, 930]);
 });

@@ -153,7 +153,7 @@ export default function TestRunner({ test }: { test: Test }) {
     setSubmitError(null);
 
     try {
-      const attempt = await submitMockTest(test.id, answersRef.current, Math.max(0, Math.round(test.durationMinutes * 60 - (endsAt - Date.now()) / 1000)));
+      const attempt = await submitMockTest(test.id, answersRef.current);
       done.current = true;
       saveAttempt(session.userId, {
         ...attempt,

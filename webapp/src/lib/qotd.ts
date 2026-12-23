@@ -1,4 +1,3 @@
-import { announceXp } from "@/lib/xp";
 import { ALL_SUBJECT_NAMES } from "./subjects";
 import { dailyQuestions, type DailyQuestion } from "@/data/daily";
 import { apiCall, getAccessToken } from "./apiAuth";
@@ -196,8 +195,7 @@ export async function submitQotdAnswer(
       throw new Error(errData.error || `Request failed with status ${res.status}`);
     }
 
-    const data: QotdEvaluationResult & { xp?: number } = await res.json();
-    announceXp(data.xp);
+    const data: QotdEvaluationResult = await res.json();
     return data;
   } catch (err: any) {
     clearTimeout(timer);

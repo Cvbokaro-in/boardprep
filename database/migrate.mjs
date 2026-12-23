@@ -28,9 +28,9 @@ await runSqlFiles({
     'study_activity.sql',
     'suspension.sql',
     'study_time.sql',
+    'activity_and_flags.sql',
     'login_audit.sql',
-    'xp_log.sql',
-    'study_time_by_area.sql',
     'live_monitor.sql',
+    'realtime_publication.sql',
   ],
 });

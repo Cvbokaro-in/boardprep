@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { getAccessToken } from "@/lib/apiAuth";
 
-/* Says plainly when the page is not talking to the database. The local 009 admin shortcut is not a real Supabase sign-in,
-   so there is no token to send to the server: doubts and tutor chats then stay on this device, and the tutor cannot use Gemini. */
+/* Says plainly when the page is not talking to the database. */
 export default function SyncNotice({ what }: { what: "doubts" | "tutor" }) {
   const [offline, setOffline] = useState(false);
   useEffect(() => {

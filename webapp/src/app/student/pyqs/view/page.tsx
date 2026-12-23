@@ -1,5 +1,4 @@
 "use client";
-import { announceXp } from "@/lib/xp";
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -49,7 +48,6 @@ function ViewerContent() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || "Failed to load paper");
 
-        announceXp(json.xp);
         setTitle(json.title);
         setSignedUrl(json.signedUrl);
         if (paperId && json.signedUrl) {
@@ -161,6 +159,7 @@ function ViewerContent() {
           </div>
         )}
 
+        {title && <span hidden data-activity={`PYQ: ${title}`} />}
         {!loading && signedUrl && (
           <iframe
             loading="lazy"

@@ -108,7 +108,7 @@ const sections: LegalSection[] = [
             <tr><td>Nobody else</td><td>People outside the school cannot see student information, and files in storage are private to signed-in users.</td></tr>
           </tbody>
         </table>
-        <div className="legal-note">Because teachers can read AI tutor chats and doubts, please keep them about your studies, and do not write personal or private details in them.</div>
+        <div className="legal-note">Because teachers can read AI tutor chats and doubts, please keep them about your studies, and do not write personal or private details in them. BoardPrep also records when you come online and how long you spend on each screen, test, paper and revision sheet, which administrators can see. AI tutor messages that are off topic, unsafe or not in English or Hinglish are flagged to administrators, and stay on record even if you clear the chat.</div>
       </>
     ),
   },

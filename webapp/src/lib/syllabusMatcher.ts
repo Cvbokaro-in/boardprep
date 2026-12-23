@@ -207,11 +207,11 @@ export function answerWebsiteHelp(rawQuestion: string): string | null {
     ].join("\n");
   }
 
-  // 7. Books, papers and anything only an admin can add
-  if (/\b(request|book|pyq|previous\s*year|admin)\b/.test(q)) {
+  // 7. Papers and anything only an admin can add
+  if (/\b(request|pyq|previous\s*year|admin)\b/.test(q)) {
     return [
-      "**Books, Previous-year Papers and Admin Uploads:**",
-      "1. Digital books and previous-year papers are added by the school's BoardPrep admin. Ask them directly, with the book name or the paper's year and subject.",
+      "**Previous-year Papers and Admin Uploads:**",
+      "1. Previous-year papers are added by the school's BoardPrep admin. Ask them directly, with the paper's year and subject.",
       "2. If you have admin access, you can manage curriculum, users, and files from the **Admin Panel** ([/CVBKadmin](/CVBKadmin)).",
     ].join("\n");
   }
