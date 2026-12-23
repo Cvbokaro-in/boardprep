@@ -844,17 +844,3 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* ---------- colour coding: every admin area has its own colour (menu, dashboard cards and shortcuts) ---------- */
-.tch-stat.adm-coded {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 17%, var(--surface)), color-mix(in srgb, var(--accent) 6%, var(--surface)));
-  border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
-  border-top: 4px solid var(--accent);
-}
-.tch-stat.adm-coded .tch-stat-ico { background: var(--accent) !important; color: #fff !important; box-shadow: 0 6px 14px -6px var(--accent); }
-.tch-stat.adm-coded .tch-stat-num { color: color-mix(in srgb, var(--accent) 78%, var(--ink)); }
-.tch-chip.adm-coded-chip { border-color: color-mix(in srgb, var(--accent) 38%, transparent); }
-.tch-chip.adm-coded-chip svg { color: var(--accent); }
-.tch-chip.adm-coded-chip:hover { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
-.tch-chip.adm-coded-chip[aria-current="page"] { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
-.tch-chip.adm-coded-chip[aria-current="page"] svg { color: #fff; }

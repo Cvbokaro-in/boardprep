@@ -1,5 +1,3 @@
-import { awardXp } from "../services/xpService";
-import { istToday } from "./studyTime";
 import "server-only";
 import { recordStudyActivity } from "../services/activityService";
 import { bearerToken, verifyStudentToken } from "../config/supabaseAdmin";
@@ -30,8 +28,7 @@ export async function handlePaperView(req: BackendRequest): Promise<BackendRespo
     const signed = await PyqService.getSignedPaperUrl(token, id);
     const viewer = await verifyStudentToken(token);
     await recordStudyActivity(viewer.userId, "paper", id);
-    const xp = await awardXp(viewer.userId, "paper", `${id}:${istToday()}`, 2, { detail: { paperId: id } });
-    return ok({ ...signed, xp });
+    return ok(signed);
   } catch (err) {
     return toResponse(err);
   }

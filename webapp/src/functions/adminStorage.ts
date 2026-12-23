@@ -128,66 +128,7 @@ export type BrokenDbLink = {
   storagePath: string;
 };
 
-// Local fallback PYQs when Supabase is not configured
-const fallbackPyqs: StoragePyqItem[] = [
-  {
-    id: "pyq-math-10-2024",
-    title: "CBSE Class 10 Mathematics Standard Set 1 (2024)",
-    class_level: 10,
-    classLevel: 10,
-    subject_id: "maths",
-    subjectId: "maths",
-    subject: "Mathematics",
-    year: 2024,
-    storage_bucket: PYQ_BUCKET_NAME,
-    storageBucket: PYQ_BUCKET_NAME,
-    storage_path: "10/maths/2024-standard-set1.pdf",
-    storagePath: "10/maths/2024-standard-set1.pdf",
-    pdfUrl: "/papers/10/maths/2024-standard-set1.pdf",
-    has_broken_link: false,
-    hasBrokenLink: false,
-    created_at: new Date(Date.now() - 40 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 40 * 86400_000).toISOString(),
-  },
-  {
-    id: "pyq-sci-10-2024",
-    title: "CBSE Class 10 Science Board Paper Set 2 (2024)",
-    class_level: 10,
-    classLevel: 10,
-    subject_id: "science",
-    subjectId: "science",
-    subject: "Science",
-    year: 2024,
-    storage_bucket: PYQ_BUCKET_NAME,
-    storageBucket: PYQ_BUCKET_NAME,
-    storage_path: "10/science/2024-science-set2.pdf",
-    storagePath: "10/science/2024-science-set2.pdf",
-    pdfUrl: "/papers/10/science/2024-science-set2.pdf",
-    has_broken_link: false,
-    hasBrokenLink: false,
-    created_at: new Date(Date.now() - 35 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 35 * 86400_000).toISOString(),
-  },
-  {
-    id: "pyq-math-12-2024",
-    title: "CBSE Class 12 Mathematics Board Paper Set 1 (2024)",
-    class_level: 12,
-    classLevel: 12,
-    subject_id: "maths",
-    subjectId: "maths",
-    subject: "Mathematics",
-    year: 2024,
-    storage_bucket: PYQ_BUCKET_NAME,
-    storageBucket: PYQ_BUCKET_NAME,
-    storage_path: "12/maths/2024-maths-set1.pdf",
-    storagePath: "12/maths/2024-maths-set1.pdf",
-    pdfUrl: "/papers/12/maths/2024-maths-set1.pdf",
-    has_broken_link: false,
-    hasBrokenLink: false,
-    created_at: new Date(Date.now() - 30 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 30 * 86400_000).toISOString(),
-  },
-];
+const fallbackPyqs: StoragePyqItem[] = [];
 
 const memoryUnpublishedIds = new Set<string>();
 

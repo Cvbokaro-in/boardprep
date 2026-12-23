@@ -8,7 +8,6 @@ import {
   bearerToken,
   verifyStudentToken,
   backendSupabaseConfigured,
-  isDevShortcutAllowed,
 } from "../config/supabaseAdmin";
 import { hasAdminSession } from "../config/adminKey";
 import { serverCache } from "../lib/serverCache";
@@ -62,16 +61,6 @@ export async function requireAdminAccess(
     return { userId: "admin-key", role: "admin" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (
-    token &&
-    isDevShortcutAllowed() &&
-    (token === "admin" ||
-      token === "009" ||
-      token === "dev-admin-009" ||
-      token === "admin-key")
-  ) {
-    return { userId: "admin", role: "admin" };
-  }
   if (token && backendSupabaseConfigured) {
     const user = await verifyStudentToken(token);
     if (user.role === "admin") {
@@ -104,135 +93,7 @@ function withTimeout<T>(promise: PromiseLike<T>, ms = 8000): Promise<T> {
   });
 }
 
-// Local fallback users for offline / unconfigured dev environments
-const fallbackUsers: AdminUserRecord[] = [
-  {
-    id: "11111111-1111-4111-8111-111111111101",
-    full_name: "Aarav Sharma",
-    fullName: "Aarav Sharma",
-    email: "aarav.sharma@dps.edu.in",
-    reg_no: "CBSE10-001",
-    regNo: "CBSE10-001",
-    role: "student",
-    class_level: 10,
-    classLevel: 10,
-    section: "A",
-    subject: null,
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
-    lastSignInAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-    created_at: new Date(Date.now() - 30 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 30 * 86400_000).toISOString(),
-    updated_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
-    updatedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111102",
-    full_name: "Diya Verma",
-    fullName: "Diya Verma",
-    email: "diya.verma@dps.edu.in",
-    reg_no: "CBSE10-014",
-    regNo: "CBSE10-014",
-    role: "student",
-    class_level: 10,
-    classLevel: 10,
-    section: "B",
-    subject: null,
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date(Date.now() - 5 * 3600_000).toISOString(),
-    lastSignInAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
-    created_at: new Date(Date.now() - 28 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 28 * 86400_000).toISOString(),
-    updated_at: new Date(Date.now() - 5 * 3600_000).toISOString(),
-    updatedAt: new Date(Date.now() - 5 * 3600_000).toISOString(),
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111103",
-    full_name: "Rohan Nair",
-    fullName: "Rohan Nair",
-    email: "rohan.nair@dps.edu.in",
-    reg_no: "CBSE12-008",
-    regNo: "CBSE12-008",
-    role: "student",
-    class_level: null,
-    classLevel: null,
-    section: null,
-    subject: null,
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date(Date.now() - 1 * 3600_000).toISOString(),
-    lastSignInAt: new Date(Date.now() - 1 * 3600_000).toISOString(),
-    created_at: new Date(Date.now() - 25 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 25 * 86400_000).toISOString(),
-    updated_at: new Date(Date.now() - 1 * 3600_000).toISOString(),
-    updatedAt: new Date(Date.now() - 1 * 3600_000).toISOString(),
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111104",
-    full_name: "Ananya Iyer",
-    fullName: "Ananya Iyer",
-    email: "ananya.iyer@dps.edu.in",
-    reg_no: "CBSE12-022",
-    regNo: "CBSE12-022",
-    role: "student",
-    class_level: 12,
-    classLevel: 12,
-    section: "C",
-    subject: null,
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date(Date.now() - 12 * 3600_000).toISOString(),
-    lastSignInAt: new Date(Date.now() - 12 * 3600_000).toISOString(),
-    created_at: new Date(Date.now() - 21 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 21 * 86400_000).toISOString(),
-    updated_at: new Date(Date.now() - 12 * 3600_000).toISOString(),
-    updatedAt: new Date(Date.now() - 12 * 3600_000).toISOString(),
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111105",
-    full_name: "Priya Krishnan",
-    fullName: "Priya Krishnan",
-    email: "priya.krishnan@dps.edu.in",
-    reg_no: "TCH-MATH-01",
-    regNo: "TCH-MATH-01",
-    role: "teacher",
-    class_level: 10,
-    classLevel: 10,
-    section: null,
-    subject: "Mathematics",
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date(Date.now() - 30 * 60_000).toISOString(),
-    lastSignInAt: new Date(Date.now() - 30 * 60_000).toISOString(),
-    created_at: new Date(Date.now() - 60 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 60 * 86400_000).toISOString(),
-    updated_at: new Date(Date.now() - 30 * 60_000).toISOString(),
-    updatedAt: new Date(Date.now() - 30 * 60_000).toISOString(),
-  },
-  {
-    id: "11111111-1111-4111-8111-111111111106",
-    full_name: "Dr. Rajesh Gupta",
-    fullName: "Dr. Rajesh Gupta",
-    email: "rajesh.gupta@dps.edu.in",
-    reg_no: "ADM-001",
-    regNo: "ADM-001",
-    role: "admin",
-    class_level: 12,
-    classLevel: 12,
-    section: "A",
-    subject: null,
-    is_suspended: false,
-    isSuspended: false,
-    last_sign_in_at: new Date().toISOString(),
-    lastSignInAt: new Date().toISOString(),
-    created_at: new Date(Date.now() - 90 * 86400_000).toISOString(),
-    createdAt: new Date(Date.now() - 90 * 86400_000).toISOString(),
-    updated_at: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-  },
-];
+const fallbackUsers: AdminUserRecord[] = [];
 
 const memorySuspendedIds = new Set<string>();
 

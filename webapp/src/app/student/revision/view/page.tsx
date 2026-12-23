@@ -168,6 +168,7 @@ function RevisionViewerContent() {
           </div>
         )}
 
+        {title && <span hidden data-activity={`Revision: ${title}`} />}
         {!loading && signedUrl && (
           <iframe
             loading="lazy"
