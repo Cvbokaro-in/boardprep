@@ -63,13 +63,13 @@ Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), whic
 
 | Policy | Used for | Per person and route | Per network address |
 | --- | --- | --- | --- |
-| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 600 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
+| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 3000 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
 | `adminLogin` | `POST /api/admin/login` | - | 30 / 10 min, plus the 15 minute lock after 5 wrong keys |
 | `ai` | AI tutor, question drafting, question-of-the-day answers | 15 / min | 600 / min |
 | `submit` | handing in a mock test | 10 / min | 1500 / min |
-| `read` / `write` | everything else | 60 / min | 1500 / min, 600 / min |
+| `read` / `write` | everything else | 60 / min | 12,000 / min, 600 / min |
 | `autosave` | test progress, study time | 120 / min | 3000 / min |
-| `session` | start-up and "still signed in" checks | - | 1500 / min |
+| `session` | start-up and "still signed in" checks | - | 8000 / min |
 
 The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
 falls back to the address. Counts live in the server's memory, so no keys or paid services are needed. On serverless hosting each

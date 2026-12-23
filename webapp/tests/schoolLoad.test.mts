@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { beforeEach, test } from "node:test";
+import * as leaderboard from "../src/functions/leaderboard.ts";
+import { clearMemoryLimits } from "../src/lib/rateLimit.ts";
+import { guard } from "../src/lib/requestGuard.ts";
+import { serverCache } from "../src/lib/serverCache.ts";
+
+beforeEach(() => {
+  clearMemoryLimits();
+  serverCache.clearAll();
+});
+
+/** Answers every query with no rows and counts how many were started. */
+function fakeDb() {
+  const db = { queries: 0, from };
+  function from() {
+    db.queries++;
+    const query: object = new Proxy(
+      {},
+      { get: (_, key) => (key === "then" ? (done: (v: unknown) => void) => done({ data: [], error: null }) : () => query) }
+    );
+    return query;
+  }
+  return db;
+}
+
+test("a burst of leaderboard requests reads the database once per class", async () => {
+  const db = fakeDb();
+  const load = () => leaderboard.loadLeaderboardRows(db as never, 10);
+  await Promise.all([load(), load(), load()]);
+  await load();
+  assert.equal(db.queries, 5);
+  await leaderboard.loadLeaderboardRows(db as never, 12);
+  assert.equal(db.queries, 10);
+});
+
+/** 1000 students behind one school address, all opening the app within a minute. */
+async function refusedAtSchool(policy: "read" | "session" | "auth", callsEach: number, method = "GET") {
+  const route = guard(policy, () => new Response("ok"));
+  let refused = 0;
+  for (let student = 0; student < 1000; student++) {
+    for (let call = 0; call < callsEach; call++) {
+      const headers = { "x-forwarded-for": "203.0.113.7", authorization: `Bearer student-${student}` };
+      const res = await route(new Request(`http://localhost/api/route${call}`, { method, headers }), undefined);
+      if (res.status === 429) refused++;
+    }
+  }
+  return refused;
+}
+
+test("a whole school on one network can open the app in the same minute", async () => {
+  assert.equal(await refusedAtSchool("read", 10), 0);
+  assert.equal(await refusedAtSchool("session", 6), 0);
+});
+
+test("a whole school on one network can ask for and enter sign-in codes", async () => {
+  delete process.env.RATE_LIMIT_AUTH_PER_IP;
+  assert.equal(await refusedAtSchool("auth", 2, "POST"), 0);
+});
