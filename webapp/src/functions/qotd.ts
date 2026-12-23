@@ -1,4 +1,3 @@
-import { awardXp } from "../services/xpService";
 import "server-only";
 import { clampAnswer, qotdAnswerLimiter } from "../services/aiSafety";
 import { backendSupabaseConfigured, HttpError } from "../config/supabaseAdmin";
@@ -62,9 +61,7 @@ export async function handleQotd(req: BackendRequest): Promise<BackendResponse> 
           if (!qotdId) return fail(400, "Missing Question of the Day ID (qotdId).");
 
           const evaluation = await evaluateQotdAnswer(requireId(qotdId, "question id"), studentAnswer);
-          // 3 XP for answering, 5 more if it was right. Only the first answer to a question earns XP.
-          const xp = await awardXp(askerId, "qotd", qotdId, 3 + (evaluation.isCorrect ? 5 : 0), { detail: { qotdId, correct: Boolean(evaluation.isCorrect) } });
-          return ok({ ...evaluation, xp });
+          return ok(evaluation);
         }
 
         // Teacher creating a new Question of the Day

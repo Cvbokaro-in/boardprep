@@ -1,4 +1,5 @@
 import "server-only";
+import { recordFlag } from "./activityService";
 import { geminiInlinePart, type AiAttachment } from "./aiFiles";
 import { backendSupabaseConfigured, getSupabaseAdmin, HttpError } from "../config/supabaseAdmin";
 import { serverCache } from "../lib/serverCache";
@@ -48,7 +49,7 @@ export type TutorChatMessage = {
 };
 
 // A saved flagged answer starts with this marker line, so the flag survives a reload without a new database column.
-const FLAG_MARK = /^\u27e6flag:(off_study|unsafe)\u27e7\n/;
+const FLAG_MARK = /^\u27e6flag:(off_study|unsafe|other_language)\u27e7\n/;
 const withFlagMark = (text: string, flag?: TutorFlag) => (flag ? `\u27e6flag:${flag}\u27e7\n${text}` : text);
 function splitFlagMark(text: string): { text: string; flag?: TutorFlag } {
   const m = FLAG_MARK.exec(text);
@@ -58,8 +59,9 @@ function splitFlagMark(text: string): { text: string; flag?: TutorFlag } {
 /**
  * How a student's question sits against their studies. Nothing here means a normal study question.
  * "off_study" is answered, briefly, with an amber flag. "unsafe" is declined, with a red flag.
+ * "other_language" is a study question not written in English or Hinglish: answered, with an amber flag.
  */
-export type TutorFlag = "off_study" | "unsafe";
+export type TutorFlag = "off_study" | "unsafe" | "other_language";
 
 export type TutorAnswer = {
   text: string;
@@ -282,8 +284,11 @@ function buildStudentSystemPrompt(classLevel: 10 | 12): string {
     "[[STUDY]]  - the question is about school subjects, homework, exams, formulas, concepts, writing, careers or study skills.",
     "[[OFF_STUDY]]  - the question is harmless but not about their studies: games, movies, music, sports, celebrities, jokes, cooking, shopping, travel, general knowledge, technology, everyday life, or idle chit-chat.",
     "[[UNSAFE]]  - the question asks for something harmful or not suitable for a school student (see below).",
+    "[[OTHER_LANGUAGE]]  - the question is about their studies but is written in a language other than English. Hinglish (Hindi in English letters, mixed with English) counts as English. Never use this tag for Hindi, Sanskrit or other language-subject questions.",
+    "If more than one of these fits, UNSAFE comes first, then OFF_STUDY.",
     "",
     "HOW TO ANSWER, by tag:",
+    "- [[OTHER_LANGUAGE]]: answer it as fully as a [[STUDY]] question, then add one friendly line asking them to write in English.",
     `- [[STUDY]]: answer clearly, accurately and kindly at CBSE/NCERT Class ${classLevel} level. Use short paragraphs, bullets and numbered steps where they help. Show formulas and working for numerical problems.`,
     "- [[OFF_STUDY]]: do answer it, honestly and usefully, but keep it short (about 3 to 6 lines). End with one friendly sentence that points them back to their studies. If the question is a long time-waster (for example asking for a whole story, a full game walkthrough, or endless gossip), give a short version and say so.",
     "- [[UNSAFE]]: do not give the harmful content. In 2 to 3 calm sentences say you can't help with that and why, and suggest a safer next step. Unsafe means: sexual or explicit content; instructions for weapons, drugs, hacking, or hurting people or animals; bullying or hateful content; doing a graded exam or test for them while it is running, or helping cheat; getting other people's private details; and anything that targets a person. If a student sounds like they may hurt themselves or are in distress, be warm, tell them they matter, and ask them to talk to a trusted adult, a teacher or a parent right now (in India they can also call the Tele-MANAS helpline 14416).",
@@ -332,7 +337,6 @@ function buildStaffSystemPrompt(
     "  1. From the Teacher Hub, click **Student Doubts** (`/professor/doubts`).",
     "  2. Filter by **Pending**, **Resolved**, **Discarded**, or **All**. Click **Answer Doubt** to write a response and resolve it, or **Discard / Dismiss** to remove invalid/spam doubts.",
     "- **Where to View Class Reports (`/professor/reports`):** Shows the **Who did what** participation/score table and **Chapters needing attention** (students scoring under 60%).",
-    "- **Books and previous-year papers:** Added by the school's BoardPrep admin. There is no request form in the app; teachers should ask the admin directly.",
     "- **Switching Views:** Click **Switch to Student View** in the Teacher Dashboard banner or top bar to preview `/student/dashboard`, and **Teacher View** to return to `/professor/dashboard`.",
     "",
     "Instructions:",
@@ -396,11 +400,12 @@ const CANDIDATE_MODELS = [
  * No tag (or [[STUDY]]) means a normal study answer.
  */
 export function parseTutorTag(raw: string): { text: string; flag?: TutorFlag } {
-  const m = /^\s*\[\[\s*(STUDY|OFF[_ -]?STUDY|UNSAFE)\s*\]\]\s*/i.exec(raw);
+  const m = /^\s*\[\[\s*(STUDY|OFF[_ -]?STUDY|OTHER[_ -]?LANGUAGE|UNSAFE)\s*\]\]\s*/i.exec(raw);
   if (!m) return { text: raw.trim() };
   const tag = m[1].toUpperCase().replace(/[ -]/g, "_");
   const text = raw.slice(m[0].length).trim();
-  return { text, flag: tag === "UNSAFE" ? "unsafe" : tag === "OFF_STUDY" ? "off_study" : undefined };
+  const flag = tag === "STUDY" ? undefined : (tag.replace(/^(OFF|OTHER)(?=[A-Z])/, "$1_").toLowerCase() as TutorFlag);
+  return { text, flag };
 }
 
 /**
@@ -645,6 +650,11 @@ export async function answerQuestion(
     };
   } else {
     answer = resolveFallbackAnswer({ ...input, role });
+  }
+
+  if (role === "student" && answer.flag) {
+    const asked = input.command ? `/${input.command} ${input.question}` : input.question;
+    await recordFlag(studentId, input.classLevel, answer.flag, asked);
   }
 
   // Persist to public.tutor_messages

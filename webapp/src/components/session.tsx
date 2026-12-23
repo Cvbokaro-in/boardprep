@@ -12,10 +12,10 @@ import ResumeBar from "@/components/ResumeBar";
 import AvatarMenu from "@/components/AvatarMenu";
 import ThemeButton from "@/components/ThemeButton";
 import TopStats from "@/components/TopStats";
-import StudentBackdrop from "@/components/StudentBackdrop";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
 import PanelLoadingScreen, { hasPostLoginFlag } from "@/components/PanelLoadingScreen";
+import { useRealtimeProvider } from "@/components/RealtimeSync";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -73,12 +73,6 @@ export default function AppShell({
 }) {
   const router = useRouter();
   const pathname = usePathname() ?? "";
-
-  // The light-theme look (styles/student-refresh.css) hangs on this class: student, teacher and admin pages.
-  useEffect(() => {
-    document.body.classList.toggle("student-area", pathname.startsWith("/student") || pathname.startsWith("/professor") || pathname.startsWith("/CVBKadmin"));
-    return () => document.body.classList.remove("student-area");
-  }, [pathname]);
   const isTeacherRoute = pathname.startsWith("/professor");
   const isAdminRoute = pathname.startsWith("/CVBKadmin");
   const isTeacherView = isTeacherRoute;
@@ -88,6 +82,7 @@ export default function AppShell({
   const [preloaderBlocking, setPreloaderBlocking] = useState<boolean>(() =>
     typeof window !== "undefined" ? hasPostLoginFlag() : false
   );
+  useRealtimeProvider(Boolean(session));
 
   useEffect(
     () =>
@@ -192,7 +187,6 @@ export default function AppShell({
         <div className="panel-hydration-shell" aria-busy="true" />
       ) : (
         <SessionContext.Provider value={session}>
-          <StudentBackdrop />
           <div className="app">
             <header className="topbar">
               <Link
@@ -215,6 +209,7 @@ export default function AppShell({
                   </span>
                 )}
                 <span className="hi">Hi, {session.displayName}</span>
+                {session.role === "student" && !isTeacherRoute && !isAdminRoute && <TopStats />}
                 <ThemeButton />
                 <AvatarMenu
                   name={session.displayName}
@@ -224,11 +219,6 @@ export default function AppShell({
                 />
               </div>
             </header>
-
-            {session.role === "student" && !isTeacherRoute && !isAdminRoute && (
-              // Visible on the student home only; kept mounted on every page so study time is still counted.
-              <div className={`sub-stats${pathname === "/student/dashboard" ? "" : " off"}`}><TopStats /></div>
-            )}
 
             <div className="app-body">
               <main className="main">

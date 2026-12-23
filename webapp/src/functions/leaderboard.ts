@@ -28,12 +28,6 @@ import { STREAK_GOAL_SECONDS, istToday } from "./studyTime";
  * The same points always give the same rank.
  */
 
-/* When the xp_log table exists, the count-based terms (tests, daily questions, sheets, papers) are replaced by the XP actually
- * earned in the last 30 days (mock tests, Question of the Day, revision sheets, papers, tutor questions, daily goal), with
- * a cap per kind so one habit cannot run away with the board. Average score, streak and active days stay as above. */
-const XP_CAP: Record<string, number> = { tutor: 30, revision: 40, paper: 40, streak: 150 };
-type XpRow = { student_id: string; kind: string; xp: number };
-
 export const STREAK_BONUS_PER_DAY = 2;
 export const STREAK_BONUS_CAP = 20;
 const AVG_WINDOW_DAYS = 30;
@@ -137,7 +131,7 @@ export function buildLeaderboard(
   attempts: AttemptRow[],
   daily: DailyRow[],
   activity: ActivityRow[],
-  opts: { classLevel: 10 | 12; section: string; meId: string | null; fullNames: boolean; focus?: StudyTimeRow[] | null; xp?: XpRow[] | null },
+  opts: { classLevel: 10 | 12; section: string; meId: string | null; fullNames: boolean; focus?: StudyTimeRow[] | null },
   now = Date.now()
 ): LeaderboardData {
   const avgSince = now - AVG_WINDOW_DAYS * DAY;
@@ -173,14 +167,6 @@ export function buildLeaderboard(
     focusDays.set(f.student_id, set);
   }
 
-  const xpBy = new Map<string, Map<string, number>>();
-  for (const x of opts.xp ?? []) {
-    const m = xpBy.get(x.student_id) ?? new Map<string, number>();
-    m.set(x.kind, (m.get(x.kind) ?? 0) + x.xp);
-    xpBy.set(x.student_id, m);
-  }
-  const xpOf = (id: string) => [...(xpBy.get(id) ?? new Map<string, number>()).entries()].reduce((t, [k, v]) => t + Math.min(v, XP_CAP[k] ?? Infinity), 0);
-
   const rows: Omit<LeaderEntry, "rank">[] = [];
   for (const s of level) {
     const mine = attemptsBy.get(s.id) ?? [];
@@ -189,7 +175,7 @@ export function buildLeaderboard(
     const dailyRecent = (dailyBy.get(s.id) ?? []).filter((d) => d.submitted_date.slice(0, 10) >= sinceDay);
     const activityRecent = (activityBy.get(s.id) ?? []).filter((a) => a.activity_date.slice(0, 10) >= sinceDay);
     // Someone who only answers the daily question or reads revision sheets is still showing up, so they are ranked too.
-    if (recent.length === 0 && dailyRecent.length === 0 && activityRecent.length === 0 && !xpBy.has(s.id)) continue;
+    if (recent.length === 0 && dailyRecent.length === 0 && activityRecent.length === 0) continue;
     const days = new Set<string>();
     mine.forEach((a) => days.add(istDay(Date.parse(a.submitted_at))));
     (dailyBy.get(s.id) ?? []).forEach((d) => days.add(d.submitted_date.slice(0, 10)));
@@ -202,14 +188,14 @@ export function buildLeaderboard(
     activityRecent.forEach((a) => activeDays.add(a.activity_date.slice(0, 10)));
     const revisions = new Set(activityRecent.filter((a) => a.kind === "revision").map((a) => a.item_key)).size;
     const papers = new Set(activityRecent.filter((a) => a.kind === "paper").map((a) => a.item_key)).size;
-    const base = avg * AVG_WEIGHT + streakBonus(streak) + Math.min(activeDays.size, ACTIVE_DAY_CAP);
-    const points = opts.xp
-      ? base + xpOf(s.id)
-      : base +
-        Math.min(recent.length * TEST_POINTS, TEST_CAP) +
-        Math.min(dailyRecent.length, QOTD_CAP) +
-        Math.min(revisions, REVISION_CAP) +
-        Math.min(papers, PAPER_CAP);
+    const points =
+      avg * AVG_WEIGHT +
+      streakBonus(streak) +
+      Math.min(activeDays.size, ACTIVE_DAY_CAP) +
+      Math.min(recent.length * TEST_POINTS, TEST_CAP) +
+      Math.min(dailyRecent.length, QOTD_CAP) +
+      Math.min(revisions, REVISION_CAP) +
+      Math.min(papers, PAPER_CAP);
     const isMe = s.id === opts.meId;
     rows.push({
       id: s.id,
@@ -292,7 +278,7 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
     }
 
     const sinceDays = new Date(Date.now() - STREAK_LOOKBACK_DAYS * DAY);
-    const [students, attempts, daily, activity, focus, xp] = await Promise.all([
+    const [students, attempts, daily, activity, focus] = await Promise.all([
       fetchAll<StudentRow>((from, to) =>
         db
           .from("profiles")
@@ -338,19 +324,10 @@ export async function handleLeaderboard(req: BackendRequest): Promise<BackendRes
           .order("activity_date")
           .range(from, to)
       ).catch(() => null),
-      // xp_log may not exist yet: null then means "use the older point rules".
-      fetchAll<XpRow & { id: number }>((from, to) =>
-        db
-          .from("xp_log")
-          .select("id, student_id, kind, xp")
-          .gte("created_at", new Date(Date.now() - AVG_WINDOW_DAYS * DAY).toISOString())
-          .order("id")
-          .range(from, to)
-      ).catch(() => null),
     ]);
     if (!section) section = (students[0]?.section ?? "A").trim().toUpperCase() || "A";
 
-    return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff, focus, xp }));
+    return ok(buildLeaderboard(students, attempts, daily, activity, { classLevel, section, meId, fullNames: staff, focus }));
   } catch (err) {
     return toResponse(err);
   }

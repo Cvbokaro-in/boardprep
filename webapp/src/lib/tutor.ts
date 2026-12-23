@@ -20,7 +20,7 @@ import {
  * otherwise the syllabus/website matcher), the chat is saved in `public.tutor_messages`, and the API key never reaches
  * the browser. In demo mode or offline, askTutorLocal answers from the local matcher on this device.
  */
-export type TutorFlag = "off_study" | "unsafe";
+export type TutorFlag = "off_study" | "unsafe" | "other_language";
 export type TutorReply = { text: string; matched: boolean; source?: "ai" | "syllabus"; flag?: TutorFlag };
 export type TutorHistoryMessage = { id: string; from: "me" | "tutor"; text: string; matched?: boolean; flag?: TutorFlag };
 

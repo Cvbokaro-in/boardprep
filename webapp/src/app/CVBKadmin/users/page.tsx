@@ -11,6 +11,7 @@ import Icon from "@/components/Icon";
 import Select from "@/components/ui/Select";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 import RowMenu from "@/components/admin/RowMenu";
+import ActivityDialog from "@/components/admin/ActivityDialog";
 import StatValue from "@/components/StatValue";
 
 /* Opened rarely, so its code is fetched the first time it is needed. */
@@ -92,6 +93,7 @@ export default function AdminUsersPage() {
   const [busyId, setBusyId] = useState<string>("");
   // The account being suspended or restored: the admin must write the reason before it is suspended.
   const [suspendTarget, setSuspendTarget] = useState<AdminUser | null>(null);
+  const [activityUser, setActivityUser] = useState<AdminUser | null>(null);
   const [suspendError, setSuspendError] = useState("");
   const [notice, setNotice] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -1016,6 +1018,7 @@ export default function AdminUsersPage() {
                               label={`More actions for ${u.full_name || u.email}`}
                               disabled={isBusy}
                               items={[
+                                ...(u.role === "student" ? [{ label: "View activity", onSelect: () => setActivityUser(u) }] : []),
                                 { label: "Edit details", onSelect: () => beginEditingUser(u) },
                                 { label: "Reset progress", onSelect: () => setConfirmModal({ action: "reset_progress", user: u }) },
                                 { label: "Delete user", danger: true, onSelect: () => setConfirmModal({ action: "delete_user", user: u }) },
@@ -1032,6 +1035,10 @@ export default function AdminUsersPage() {
           </table>
         </div>
       </section>
+
+      {activityUser && (
+        <ActivityDialog studentId={activityUser.id} name={activityUser.full_name || activityUser.email} onClose={() => setActivityUser(null)} />
+      )}
 
       {/* Add User Modal (Single & Bulk) */}
       {showAddModal && (
@@ -1110,7 +1117,7 @@ export default function AdminUsersPage() {
                     id="add-name"
                     type="text"
                     className="tch-input"
-                    placeholder="e.g. Diya Sharma"
+                    placeholder="Full name"
                     required
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
@@ -1233,10 +1240,10 @@ export default function AdminUsersPage() {
                     className="tch-input"
                     placeholder={
                       newRole === "teacher"
-                        ? "e.g. TCH-MATH-01 (leave blank to auto-generate)"
+                        ? "Employee ID (leave blank to auto-generate)"
                         : newRole === "admin"
-                        ? "e.g. ADM-002 (leave blank to auto-generate)"
-                        : `e.g. CBSE${newClassLevel}-001 (leave blank to auto-generate)`
+                        ? "Administrator ID (leave blank to auto-generate)"
+                        : "Registration number (leave blank to auto-generate)"
                     }
                     value={newRegNo}
                     onChange={(e) => setNewRegNo(e.target.value)}
@@ -1276,17 +1283,11 @@ export default function AdminUsersPage() {
                     type="button"
                     className="btn btn-ghost small"
                     onClick={() => {
-                      setBulkText(
-                        `Full Name, Email, Role, Class, Section/Subject, Reg No\n` +
-                        `Aarav Roy, aarav.roy@dps.edu.in, student, 10, A, CBSE10-101\n` +
-                        `Meera Sen, meera.sen@dps.edu.in, student, 12, B, CBSE12-045\n` +
-                        `Vivek Joshi, vivek.joshi@dps.edu.in, teacher, 10, Science, TCH-SCI-04\n` +
-                        `Pooja Nair, pooja.nair@dps.edu.in, student, 10, C, CBSE10-102`
-                      );
+                      setBulkText("Full Name, Email, Role, Class, Section/Subject, Reg No");
                     }}
                     style={{ fontSize: "0.8rem", textDecoration: "underline" }}
                   >
-                    Load Sample Roster
+                    Load CSV header
                   </button>
                 </div>
 
@@ -1294,7 +1295,7 @@ export default function AdminUsersPage() {
                   id="bulk-csv"
                   className="tch-input"
                   rows={6}
-                  placeholder={`Full Name, Email, Role, Class, Section/Subject, Reg No\nAarav Roy, aarav.roy@dps.edu.in, student, 10, A, CBSE10-101`}
+                  placeholder="Full Name, Email, Role, Class, Section/Subject, Reg No"
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
                   style={{

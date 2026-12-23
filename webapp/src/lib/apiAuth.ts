@@ -16,8 +16,6 @@ export async function getAccessToken(): Promise<string | null> {
     const live = await getAuthSession();
     if (live) return live.accessToken;
   }
-  // Local test accounts (001 / 002) send their role instead of a token. The server only accepts that while developing.
-  if (session && /^local-/.test(session.userId)) return session.role;
   return authIsLive ? null : session?.role ?? null;
 }
 

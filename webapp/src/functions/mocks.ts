@@ -1,4 +1,3 @@
-import { awardXp, mockXp } from "../services/xpService";
 import "server-only";
 import { submitLimiter } from "../services/aiSafety";
 import { hasAdminSession } from "../config/adminKey";
@@ -6,7 +5,6 @@ import { closeSession } from "./mockSession";
 import {
   bearerToken,
   HttpError,
-  isDevShortcutAllowed,
   supabaseIsConfigured,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
@@ -43,17 +41,6 @@ async function requireTeacherOrAdmin(req: BackendRequest): Promise<{ userId: str
     return { userId: "admin-key" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (
-    token &&
-    isDevShortcutAllowed() &&
-    (token === "admin" ||
-      token === "009" ||
-      token === "dev-admin-009" ||
-      token === "admin-key" ||
-      token === "teacher")
-  ) {
-    return { userId: token === "teacher" ? "teacher" : "admin" };
-  }
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     if (user.role !== "teacher" && user.role !== "admin") {
@@ -73,9 +60,6 @@ async function resolveStudentOrDemoUser(req: BackendRequest): Promise<{ userId: 
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     return { userId: user.userId };
-  }
-  if (!supabaseIsConfigured && isDevShortcutAllowed()) {
-    return { userId: "local-student" };
   }
   if (!supabaseIsConfigured) {
     throw new HttpError(503, "Backend database is not configured.");
@@ -181,12 +165,7 @@ export async function handleMockSubmit(
     submitLimiter.check(userId);
     const attempt = await submitMockAttempt(userId, parsed.testId, parsed.answers, customTest);
     await closeSession(userId, parsed.testId);
-    const spent = Math.max(0, Math.min(Math.floor(Number(body.timeSpentSeconds) || 0), 6 * 3600));
-    const xp = await awardXp(userId, "mock", attempt.id, mockXp(attempt.result.percentage), {
-      seconds: spent,
-      detail: { testId: parsed.testId, title: attempt.testTitle ?? null, percentage: attempt.result.percentage, correct: attempt.result.correct, total: attempt.result.total },
-    });
-    return ok({ attempt, xp }, 201);
+    return ok({ attempt }, 201);
   } catch (err) {
     return toResponse(err);
   }

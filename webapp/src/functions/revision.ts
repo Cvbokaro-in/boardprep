@@ -1,29 +1,20 @@
-import { awardXp } from "../services/xpService";
-import { istToday } from "./studyTime";
 import "server-only";
 import { recordStudyActivity } from "../services/activityService";
 import { hasAdminSession } from "../config/adminKey";
 import {
   bearerToken,
   HttpError,
-  isDevShortcutAllowed,
   supabaseIsConfigured,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
 import { asObject, fail, ok, okPrivateRead, requireSignedIn, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { RevisionService, verifyStreamQuery } from "../services/revisionService";
 
-/** Literal tokens the local 009 demo session sends as its bearer token. */
-const DEMO_TOKENS = ["admin", "009", "dev-admin-009", "admin-key"];
-
 export async function requireTeacherOrAdminForRevision(req: BackendRequest): Promise<{ userId: string }> {
   if (hasAdminSession(req.headers["cookie"])) {
     return { userId: "admin-key" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (token && isDevShortcutAllowed() && (DEMO_TOKENS.includes(token) || token === "teacher")) {
-    return { userId: token === "teacher" ? "teacher" : "admin" };
-  }
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     if (user.role !== "teacher" && user.role !== "admin") {
@@ -51,20 +42,9 @@ export async function requireRevisionViewer(req: BackendRequest): Promise<{ user
     return { userId: "signed-stream" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (
-    isDevShortcutAllowed() &&
-    token &&
-    (DEMO_TOKENS.includes(token) || token === "teacher")
-  ) {
-    return { userId: token === "teacher" ? "teacher" : "admin" };
-  }
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     return { userId: user.userId };
-  }
-  // Fully offline local mode (no Supabase) still serves the teacher's local PDFs.
-  if (!supabaseIsConfigured && isDevShortcutAllowed()) {
-    return { userId: "local" };
   }
   if (!supabaseIsConfigured) {
     throw new HttpError(503, "Backend database is not configured.");
@@ -156,10 +136,8 @@ export async function handleRevisionView(req: BackendRequest): Promise<BackendRe
       userJwtToken: token ?? undefined,
     });
 
-    const sheet = id || `${classLevel}:${subjectSlug}:${chapterSlug}`;
-    await recordStudyActivity(viewer.userId, "revision", sheet);
-    const xp = await awardXp(viewer.userId, "revision", `${sheet}:${istToday()}`, 2, { detail: { sheet, subjectSlug, chapterSlug, classLevel } });
-    return ok({ ...result, xp });
+    await recordStudyActivity(viewer.userId, "revision", id || `${classLevel}:${subjectSlug}:${chapterSlug}`);
+    return ok(result);
   } catch (err) {
     return toResponse(err);
   }
