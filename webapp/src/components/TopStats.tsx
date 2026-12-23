@@ -14,29 +14,42 @@ import type { LeaderboardData } from "@/functions/leaderboard";
  *  - the rank stepper: [up] [your rank] [down]. Up opens a list with how many people are above you and the nearest of them,
  *    down the same for below. You are in both lists. This is the only leaderboard students see.
  *
+ * For teachers and admins it is used with trackOnly: it shows nothing and only reports their time for the admin's activity view.
+ *
  * The streak grows by one for every day the student spends at least 15 minutes on the platform. This component also does the
  * counting: while the page is visible and the student is actually using it (touched or typed within the last minute), it adds up
  * the seconds and reports them to the server a little at a time. The flame turns orange once today's 15 minutes are done.
  */
 const IDLE_MS = 60_000;
-const REPORT_EVERY = 30; // seconds
+const REPORT_EVERY = 15; // seconds
+const FIRST_REPORT = 3; // a newly opened screen is reported early, so the admin's panel shows it straight away
 // A test, paper or sheet is read and thought about without touching anything, so it gets longer before counting as idle.
 const READING_IDLE_MS = 15 * 60_000;
 const SCREENS: Record<string, string> = {
   dashboard: "Dashboard", "ai-chat": "AI Tutor", pyqs: "PYQ list", "mock-tests": "Mock test list", tests: "Mock test",
   revision: "Revision", books: "Books", doubts: "Doubts", results: "Results", leaderboard: "Leaderboard",
-  profile: "Profile", announcements: "Announcements",
+  profile: "Profile", announcements: "Announcements", mock: "Mock tests", qotd: "Question of the Day", reports: "Reports",
+  students: "Students", users: "Users & Roles", curriculum: "Curriculum", storage: "Storage", logging: "Logging Panel",
+  "login-log": "Login Log", "activity-log": "Activity Log",
 };
+const STAFF_AREAS: Record<string, string> = { professor: "Teacher", CVBKadmin: "Admin" };
 /** What the student has open, for the admin's activity view. A test, paper or sheet names itself with data-activity. */
 const openItem = () => document.querySelector("[data-activity]")?.getAttribute("data-activity") ?? null;
-const screenName = () => openItem() ?? SCREENS[window.location.pathname.split("/")[2]] ?? "Other";
+const screenName = () => {
+  const item = openItem();
+  if (item) return item;
+  const [, area, page = "dashboard"] = window.location.pathname.split("/");
+  const name = SCREENS[page] ?? "Other";
+  return STAFF_AREAS[area] ? `${STAFF_AREAS[area]} · ${name}` : name;
+};
 
-export default function TopStats() {
+export default function TopStats({ trackOnly = false }: { trackOnly?: boolean }) {
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [today, setToday] = useState(0); // seconds spent today, including those not yet reported
   const todayRef = useRef(0);
   const unsent = useRef(0);
   const screenRef = useRef(""); // where the unsent seconds were spent
+  const newScreen = useRef(true); // nothing reported for this screen yet
   const lastInput = useRef(Date.now());
   const countedAtLoad = useRef(false);
   const tracking = useRef(true);
@@ -44,6 +57,7 @@ export default function TopStats() {
   const stepRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (trackOnly) return;
     let alive = true;
     const apply = (d: LeaderboardData | null) => {
       if (!alive || !d) return;
@@ -63,7 +77,7 @@ export default function TopStats() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [trackOnly]);
 
   useEffect(() => {
     const touch = () => {
@@ -73,6 +87,7 @@ export default function TopStats() {
       const seconds = unsent.current;
       if (seconds <= 0 || !tracking.current) return;
       unsent.current = 0;
+      newScreen.current = false;
       try {
         const r = await apiCall<{ todaySeconds: number }>("/api/activity/time", undefined, { method: "POST", body: { seconds, screen: screenRef.current } });
         if (r && typeof r.todaySeconds === "number" && r.todaySeconds > todayRef.current) {
@@ -89,11 +104,12 @@ export default function TopStats() {
       if (screen !== screenRef.current) {
         void flush(); // send the old screen's seconds before moving on
         screenRef.current = screen;
+        newScreen.current = true;
       }
       unsent.current += 1;
       todayRef.current += 1;
       if (todayRef.current % 5 === 0) setToday(todayRef.current);
-      if (unsent.current >= REPORT_EVERY) void flush();
+      if (unsent.current >= (newScreen.current ? FIRST_REPORT : REPORT_EVERY)) void flush();
     }, 1000);
     const hide = () => {
       if (document.visibilityState === "hidden") void flush();
@@ -123,6 +139,8 @@ export default function TopStats() {
       document.removeEventListener("keydown", esc);
     };
   }, [pop]);
+
+  if (trackOnly) return null;
 
   const goal = data?.goalSeconds ?? 900;
   const done = today >= goal;

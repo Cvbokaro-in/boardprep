@@ -1,29 +1,30 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiCall } from "@/lib/apiAuth";
+import { useLive } from "@/components/admin/useLive";
 import type { Visit } from "@/functions/adminActivity";
 
 export const duration = (s: number) => (s < 60 ? `${s} sec` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
 
-/* One student's visits: when they came online and how long they spent on each thing. */
+/* One person's visits: when they came online and how long they spent on each thing. */
 export default function ActivityDialog({ studentId, name, onClose }: { studentId: string; name: string; onClose: () => void }) {
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [error, setError] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    let alive = true;
-    apiCall<{ visits: Visit[] }>(`/api/admin/activity?studentId=${studentId}`, undefined, { ttlMs: 0, forceNetwork: true })
-      .then((data) => {
-        if (!data) throw new Error("Could not load activity. Check that the activity_and_flags.sql migration has been run.");
-        if (alive) setVisits(data.visits);
-      })
-      .catch((err) => alive && setError(err instanceof Error ? err.message : "Could not load activity."));
-    return () => {
-      alive = false;
-    };
-  }, [studentId]);
+  const load = useCallback(
+    () =>
+      void apiCall<{ visits: Visit[] }>(`/api/admin/activity?studentId=${studentId}`, undefined, { ttlMs: 0, forceNetwork: true })
+        .then((data) => {
+          if (!data) throw new Error("Could not load activity. Check that the activity_and_flags.sql migration has been run.");
+          setVisits(data.visits);
+          setError("");
+        })
+        .catch((err) => setError(err instanceof Error ? err.message : "Could not load activity.")),
+    [studentId]
+  );
+  useLive(load);
 
   useEffect(() => {
     closeRef.current?.focus();

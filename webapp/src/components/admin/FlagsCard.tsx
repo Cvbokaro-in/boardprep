@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { apiCall } from "@/lib/apiAuth";
+import { useLive } from "@/components/admin/useLive";
 import type { AiFlag } from "@/functions/adminActivity";
 
 const REASONS: Record<AiFlag["reason"], string> = { off_study: "Off study", unsafe: "Unsafe", other_language: "Other language" };
@@ -26,9 +27,7 @@ export default function FlagsCard() {
     []
   );
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useLive(load);
 
   async function review(id: string) {
     setBusy(id);
