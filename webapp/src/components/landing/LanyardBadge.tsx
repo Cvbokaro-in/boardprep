@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { motion, useMotionValue, useReducedMotionConfig, useSpring, useTransform } from "motion/react";
 import type { LanyardPhysics } from "@/components/landing/lanyardPhysics";
@@ -30,6 +31,9 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [held, setHeld] = useState(false);
+  const [folio, setFolio] = useState(false);
+  const [folioOk, setFolioOk] = useState(true);
+  const folioBtn = useRef<HTMLSpanElement>(null);
   const box = useRef<DOMRect | null>(null);
   const hit = useRef<HTMLButtonElement>(null);
   const place = useRef<HTMLDivElement>(null);
@@ -133,10 +137,22 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
     setHeld(false);
   };
 
+  const web = /^https?:/.test(person.portfolio ?? "");
+  const openFolio = () => {
+    setFolio(true);
+    setFolioOk(true);
+    if (web) return; // a website: cannot be probed from here
+    fetch(person.portfolio!, { method: "HEAD" }).then((r) => setFolioOk(r.ok), () => setFolioOk(false)); // no file yet: say so, not a 404 page
+  };
+  const hitsFolio = (x: number, y: number) => {
+    const r = folioBtn.current?.getBoundingClientRect();
+    return !!r && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+
   const face = (uid: string) =>
     photo ? (
       /* eslint-disable-next-line @next/next/no-img-element */
-      <img src={photo} alt="" draggable={false} decoding="async" onError={() => setPhotoFailed(true)} />
+      <img src={photo} alt="" style={person.zoom ? { transform: `scale(${person.zoom})`, transformOrigin: "48% 22%" } : undefined} draggable={false} decoding="async" onError={() => setPhotoFailed(true)} />
     ) : (
       <TeamOwl n={person.n} uid={uid} />
     );
@@ -167,8 +183,9 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
           aria-pressed={flipped}
           aria-label={`${person.name}, ${person.role}. Flip badge`}
           aria-describedby={bioId}
-          onClick={() => {
+          onClick={(e) => {
             if (press.current.dragged) press.current.dragged = false; // the end of a drag, not a click
+            else if (flipped && person.portfolio && hitsFolio(e.clientX, e.clientY)) openFolio(); // the invisible button covers the card, so find the Portfolio button by position
             else setFlipped((f) => !f);
           }}
           onPointerEnter={(e) => {
@@ -225,7 +242,7 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                           <div className="ly-meta">
                             <span>Profile · BoardPrep</span>
                             {person.mentor ? (
-                              <span className="ly-meta-mentor"><i />Mentor</span>
+                              <span className="ly-meta-mentor"><i />Manager</span>
                             ) : (
                               <span>#{num}</span>
                             )}
@@ -244,7 +261,7 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                         <div className="ly-face ly-back">
                           <span className="ly-foil"><motion.i style={{ x: foilBackX, y: foilY }} /></span>
                           <div className="ly-meta">
-                            <span>{person.mentor ? "Profile / Mentor" : `Profile / ${num}`}</span>
+                            <span>{person.mentor ? "Profile / Manager" : `Profile / ${num}`}</span>
                             <svg viewBox="0 0 16 16"><path d="M6 3L3 6l3 3M3 6h6.500a3.500 3.500 0 0 1 0 7H7" /></svg>
                           </div>
                           <div className="ly-back-head">
@@ -262,7 +279,8 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
                             {person.tags.map((t) => <span key={t}>{t}</span>)}
                           </div>
                           <div className="ly-back-foot">
-                            <span>BoardPrep Team</span>
+                            <span>{person.founding ? "Founding Member" : "BoardPrep Team"}</span>
+                            {person.portfolio && <span className="ly-folio" ref={folioBtn}>Portfolio</span>}
                           </div>
                         </div>
                       </motion.div>
@@ -279,6 +297,21 @@ function LanyardBadge({ person, index, highlighted, physics }: Props) {
         </motion.div>
         <span className="ly-knot" aria-hidden="true" />
       </div>
+      {folio && person.portfolio && createPortal(
+        <div className="ly-modal" role="dialog" aria-modal="true" aria-label={`${person.name} portfolio`} onClick={() => setFolio(false)}>
+          <div className="ly-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="ly-modal-bar">
+              <b>{person.name} · Portfolio</b>
+              {folioOk && (web
+                ? <a href={person.portfolio} target="_blank" rel="noopener noreferrer">Open site</a>
+                : <a href={person.portfolio} download>Download</a>)}
+              <button type="button" onClick={() => setFolio(false)} aria-label="Close">×</button>
+            </div>
+            {folioOk ? <iframe src={person.portfolio} title={`${person.name} portfolio`} /> : <p className="ly-modal-empty">Portfolio coming soon.</p>}
+          </div>
+        </div>,
+        document.body,
+      )}
     </li>
   );
 }

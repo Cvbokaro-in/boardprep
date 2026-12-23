@@ -5,7 +5,6 @@ import { closeSession } from "./mockSession";
 import {
   bearerToken,
   HttpError,
-  isDevShortcutAllowed,
   supabaseIsConfigured,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
@@ -42,17 +41,6 @@ async function requireTeacherOrAdmin(req: BackendRequest): Promise<{ userId: str
     return { userId: "admin-key" };
   }
   const token = bearerToken(req.headers["authorization"]);
-  if (
-    token &&
-    isDevShortcutAllowed() &&
-    (token === "admin" ||
-      token === "009" ||
-      token === "dev-admin-009" ||
-      token === "admin-key" ||
-      token === "teacher")
-  ) {
-    return { userId: token === "teacher" ? "teacher" : "admin" };
-  }
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     if (user.role !== "teacher" && user.role !== "admin") {
@@ -72,9 +60,6 @@ async function resolveStudentOrDemoUser(req: BackendRequest): Promise<{ userId: 
   if (token && supabaseIsConfigured) {
     const user = await verifyStudentToken(token);
     return { userId: user.userId };
-  }
-  if (!supabaseIsConfigured && isDevShortcutAllowed()) {
-    return { userId: "local-student" };
   }
   if (!supabaseIsConfigured) {
     throw new HttpError(503, "Backend database is not configured.");

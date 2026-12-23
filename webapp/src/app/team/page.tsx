@@ -11,7 +11,7 @@ export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Team | BoardPrep",
-  description: "The student-led team and mentor behind BoardPrep.",
+  description: "The student-led team and manager behind BoardPrep.",
 };
 
 const SCHOOL = "Chinmaya Vidyalaya, Bokaro Steel City";

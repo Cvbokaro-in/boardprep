@@ -175,7 +175,7 @@ body:has(.arc) .bg-doodles { display: none; }
   gap: 0.5rem;
   padding: 0.4rem 0.45rem 0.4rem 0.9rem;
   border-radius: 999px;
-  background: rgba(21, 17, 13, 0.78);
+  background: rgba(62, 30, 14, 0.8);
   border: 1px solid var(--line);
   box-shadow: 0 8px 28px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(233, 188, 141, 0.14);
   backdrop-filter: blur(14px);
@@ -184,7 +184,7 @@ body:has(.arc) .bg-doodles { display: none; }
   max-width: 100%;
 }
 .arc-nav.scrolled {
-  background: rgba(16, 12, 9, 0.92);
+  background: rgba(50, 24, 11, 0.94);
   border-color: rgba(234, 90, 21, 0.35);
   box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(233, 188, 141, 0.18);
 }
@@ -582,6 +582,7 @@ body:has(.arc) .bg-doodles { display: none; }
   overflow: hidden;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: clamp(1.2rem, 4vw, 3rem);
   padding: clamp(1.4rem, 4vw, 3rem);
   border-radius: 1.8rem;
@@ -606,7 +607,8 @@ body:has(.arc) .bg-doodles { display: none; }
   filter: drop-shadow(0 12px 30px rgba(234, 90, 21, 0.45));
 }
 .arc-school-card h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); font-weight: 700; }
-.arc-school-card p { margin: 0.8rem 0 0; color: var(--ink2); max-width: 38rem; }
+.arc-school-card > div { max-width: 38rem; } /* narrower than the box, so the crest and text sit in the middle */
+.arc-school-card p { margin: 0.8rem 0 0; color: var(--ink2); }
 
 /* ---------- closing call to action ---------- */
 .arc-end { padding-top: 1rem; padding-bottom: 5rem; }
@@ -849,12 +851,12 @@ html:has(.arc) body { background: #000000; overscroll-behavior: none; }
 
 /* ---------- floating navigation stays a dark pill, as on Arclight ---------- */
 :root[data-theme="light"] .arc-nav {
-  background: rgba(19, 19, 18, 0.92);
+  background: rgba(66, 31, 14, 0.94);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 :root[data-theme="light"] .arc-nav.scrolled {
-  background: rgba(19, 19, 18, 0.97);
+  background: rgba(54, 25, 11, 0.97);
   border-color: rgba(241, 96, 31, 0.35);
   box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }

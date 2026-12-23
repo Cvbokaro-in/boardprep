@@ -273,13 +273,13 @@ export default function HomePage() {
         <div className="arc-wrap">
           <div className="arc-school-card" data-arc>
             <Shot title="Chinmaya Vidyalaya crest" className="is-crest">
-              <Image src="/chinmaya-logo.webp" data-full="/chinmaya-logo.webp" width={280} height={480} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
+              <Image src="/chinmaya-crest.webp" data-full="/chinmaya-crest.webp" width={560} height={960} sizes="(max-width: 700px) 96px, 150px" alt="Chinmaya Vidyalaya crest" />
             </Shot>
             <div>
               <h2 id="school-h">Already in use at {SCHOOL}</h2>
               <p>
                 Class 10 and Class 12 students and teachers sign in with their school email and registration number or Employee ID.
-                It was built by CVians, for CVians, with a mentor, in a steel town.
+                It was built by CVians, for CVians, with a manager, in a steel town.
               </p>
             </div>
           </div>

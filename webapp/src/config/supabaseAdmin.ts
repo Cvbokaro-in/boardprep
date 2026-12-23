@@ -53,21 +53,6 @@ export function bearerToken(header: string | null | undefined): string | null {
 }
 
 /**
- * The 009 / demo sign-in is a local convenience and must never be enabled by a value
- * that is baked into a production build (`NEXT_PUBLIC_*`), and never merely because the
- * backend is unconfigured (that used to fail open and hand out admin to anonymous callers).
- *
- * `start.sh` / `start.bat` set `BOARDPREP_DEMO_LOGIN=1` at run time for local use. A build
- * started without it rejects `009` and `Bearer admin`, so a deployed artifact is inert.
- */
-export function isDevShortcutAllowed(): boolean {
-  return (
-    process.env.NODE_ENV !== "production" ||
-    process.env.BOARDPREP_DEMO_LOGIN === "1"
-  );
-}
-
-/**
  * Verifies a JWT from a student, teacher, or admin, and looks up their profile row.
  * Uses a short server-side cache (30 s, no stale serving) so a role change or suspension
  * takes effect quickly.
@@ -75,32 +60,6 @@ export function isDevShortcutAllowed(): boolean {
 export async function verifyStudentToken(jwt: string | null): Promise<VerifiedUser> {
   if (!jwt) throw new HttpError(401, "Sign in to use this feature.");
   if (isTestEmail(jwt)) return { userId: jwt.toLowerCase(), role: "student" };
-
-  if (isDevShortcutAllowed()) {
-    // Dev & local admin shortcut bypass
-    if (jwt === "admin" || jwt === "009" || jwt === "dev-admin-009" || jwt === "admin-key") {
-      return {
-        userId: "admin",
-        role: "admin",
-      };
-    }
-
-    // Dev & local teacher bypass
-    if (jwt === "teacher") {
-      return {
-        userId: "teacher",
-        role: "teacher",
-      };
-    }
-
-    // Dev & local student bypass
-    if (jwt === "student") {
-      return {
-        userId: "student",
-        role: "student",
-      };
-    }
-  }
 
   const cacheKey = `auth:token:${hashCacheToken(jwt)}`;
   return serverCache.getOrFetch<VerifiedUser>(

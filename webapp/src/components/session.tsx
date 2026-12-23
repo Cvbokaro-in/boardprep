@@ -15,6 +15,7 @@ import TopStats from "@/components/TopStats";
 import AnnouncementPopup from "@/components/AnnouncementPopup";
 import Logo from "@/components/Logo";
 import PanelLoadingScreen, { hasPostLoginFlag } from "@/components/PanelLoadingScreen";
+import { useRealtimeProvider } from "@/components/RealtimeSync";
 
 const AskAiDock = dynamic(() => import("@/components/AskAiDock"), { ssr: false });
 
@@ -81,6 +82,7 @@ export default function AppShell({
   const [preloaderBlocking, setPreloaderBlocking] = useState<boolean>(() =>
     typeof window !== "undefined" ? hasPostLoginFlag() : false
   );
+  useRealtimeProvider(Boolean(session));
 
   useEffect(
     () =>

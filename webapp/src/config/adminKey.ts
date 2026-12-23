@@ -6,8 +6,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  * Admin key. A long secret that only the owner knows (ADMIN_ACCESS_KEY in the server environment, never in the browser).
  * Typing it on the sign-in screen gives an admin session without any email being marked as admin.
  *
- * Why it must be long: a short code such as 009 has only 1000 possibilities and could be guessed in seconds. The key must be at
- * least 16 characters, it is compared in constant time, wrong tries are limited per address, and the session is a signed cookie that
+ * Why it must be long: the key must be at least 16 characters, it is compared in constant time, wrong tries are limited per address,
+ * and the session is a signed cookie that
  * expires after 8 hours. If ADMIN_ACCESS_KEY is missing or too short, the admin key is switched off.
  */
 export const ADMIN_COOKIE = "bp_admin";
@@ -32,9 +32,6 @@ const PROCESS_FALLBACK_SECRET = randomBytes(32).toString("hex");
 
 const digest = (s: string) => createHash("sha256").update(s).digest();
 const configuredKey = () => (process.env.ADMIN_ACCESS_KEY ?? "").trim();
-const isDevShortcutAllowed = () =>
-  process.env.NODE_ENV !== "production" || process.env.BOARDPREP_DEMO_LOGIN === "1";
-
 export const adminKeyConfigured = () => configuredKey().length >= ADMIN_KEY_MIN;
 
 export function checkAdminKey(input: unknown): boolean {
@@ -57,7 +54,7 @@ export function signAdminToken(now = Date.now()): { token: string; maxAgeSeconds
 }
 
 export function verifyAdminToken(token: string | undefined | null, now = Date.now()): boolean {
-  if ((!adminKeyConfigured() && !isDevShortcutAllowed()) || !token) return false;
+  if (!adminKeyConfigured() || !token) return false;
   const [expText, given] = token.split(".");
   const exp = Number(expText);
   if (!Number.isFinite(exp) || exp < now || !given) return false;

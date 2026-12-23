@@ -7,6 +7,7 @@ import {
 } from "../config/supabaseAdmin";
 import { AUTO_SUSPENDED_BY, autoReason, MAX_MOCK_WARNINGS } from "../config/suspension";
 import { applySuspension } from "./suspension";
+import { raiseFlag } from "../services/flagService";
 import { asObject, authenticate, fail, ok, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 /*
@@ -70,7 +71,7 @@ export function shuffleOrder(ids: string[], avoid?: string[]): string[] {
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-// Dev-only accounts (001/002/003) have no database row, so their attempts live in memory here.
+// Sessions without a database row keep their attempt state in memory here.
 const memory = new Map<string, Row>();
 const keyOf = (userId: string, testId: string) => `${userId}:${testId}`;
 
@@ -186,6 +187,8 @@ export async function recordViolation(userId: string, testId: string): Promise<S
     .eq("id", row.id!);
   if (error) throw new HttpError(503, `Could not record the warning: ${error.message}`);
   const state = toState(next, now);
+  // From the second warning on, the admin sees the student in the Flags list.
+  if (next.violations >= 2) await raiseFlag(userId, "mock_warning", { warnings: next.violations, test: await titleOf(testId) ?? null });
   if (next.violations >= MAX_MOCK_WARNINGS) {
     const reason = autoReason(await titleOf(testId));
     try {
