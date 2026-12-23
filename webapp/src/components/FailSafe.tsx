@@ -8,7 +8,6 @@ import IntroVideo from "@/components/IntroVideo";
  * a page that does not exist. Plain markup and no network calls, so it still works when things are broken.
  */
 export default function FailSafe({
-  mascot = "study",
   title,
   message,
   tips,
@@ -17,7 +16,6 @@ export default function FailSafe({
   video = false,
   children,
 }: {
-  mascot?: "study" | "idea";
   title: string;
   message: string;
   tips?: string[];
@@ -33,22 +31,13 @@ export default function FailSafe({
         <div className={`fs-art${video ? " has-video" : ""}`}>
           {video ? (
             <IntroVideo label="BoardPrep" />
-          ) : mascot === "study" ? (
-            <Image
-              src="/mascot-study-clean.webp"
-              width={640}
-              height={542}
-              sizes="(max-width: 640px) 220px, 320px"
-              loading="lazy"
-              alt=""
-            />
           ) : (
             <Image
-              src="/mascot-idea-clean.webp"
-              width={263}
-              height={520}
-              sizes="(max-width: 640px) 140px, 200px"
-              loading="lazy"
+              src="/owl-mascot.webp"
+              width={900}
+              height={584}
+              sizes="320px"
+              loading="eager"
               alt=""
             />
           )}
