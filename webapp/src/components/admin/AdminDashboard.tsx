@@ -6,6 +6,7 @@ import { getAccessToken } from "@/lib/apiAuth";
 import { getCached, swrFetch } from "@/lib/clientCache";
 import Icon from "@/components/Icon";
 import StatValue from "@/components/StatValue";
+import FlagsCard from "@/components/admin/FlagsCard";
 
 type DashboardMetrics = {
   totalUsers: number;
@@ -179,6 +180,8 @@ export default function AdminDashboard() {
           </Link>
         </div>
       </section>
+
+      <FlagsCard />
 
       <section className="tch-sec" aria-labelledby="admin-dashboard-shortcuts">
         <h2 id="admin-dashboard-shortcuts">Quick links</h2>

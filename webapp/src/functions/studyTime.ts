@@ -6,6 +6,7 @@ import {
   HttpError,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
+import { recordScreenTime } from "../services/activityService";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
 
 /*
@@ -37,7 +38,8 @@ export async function handleStudyTime(req: BackendRequest): Promise<BackendRespo
     if (user.role !== "student" || !UUID.test(user.userId) || !backendSupabaseConfigured) {
       return ok({ todaySeconds: 0, goalSeconds: STREAK_GOAL_SECONDS });
     }
-    const reported = Number((req.body as { seconds?: unknown } | undefined)?.seconds);
+    const { seconds, screen } = (req.body ?? {}) as { seconds?: unknown; screen?: unknown };
+    const reported = Number(seconds);
     if (!Number.isFinite(reported) || reported <= 0) return fail(400, "Send the seconds you spent.");
 
     const db = getSupabaseAdmin();
@@ -59,6 +61,7 @@ export async function handleStudyTime(req: BackendRequest): Promise<BackendRespo
         .from("study_time")
         .upsert({ student_id: user.userId, activity_date: today, seconds: total, updated_at: new Date().toISOString() }, { onConflict: "student_id,activity_date" });
       if (upErr) throw new HttpError(500, "Could not save study time.");
+      await recordScreenTime(user.userId, screen, add);
     }
     return ok({ todaySeconds: total, goalSeconds: STREAK_GOAL_SECONDS });
   } catch (err) {

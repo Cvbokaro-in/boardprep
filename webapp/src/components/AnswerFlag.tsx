@@ -8,7 +8,7 @@ export default function AnswerFlag({ flag }: { flag?: TutorFlag }) {
   return (
     <div className={`ai-flag ${unsafe ? "unsafe" : "off"}`} role="note">
       <Icon name={unsafe ? "danger" : "flame"} size={14} />
-      <span>{unsafe ? "Flagged: not okay to answer" : "Outside your studies: answered briefly"}</span>
+      <span>{unsafe ? "Flagged: not okay to answer" : flag === "other_language" ? "Please ask in English or Hinglish" : "Outside your studies: answered briefly"}</span>
     </div>
   );
 }

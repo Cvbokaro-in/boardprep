@@ -20,12 +20,23 @@ import type { LeaderboardData } from "@/functions/leaderboard";
  */
 const IDLE_MS = 60_000;
 const REPORT_EVERY = 30; // seconds
+// A test, paper or sheet is read and thought about without touching anything, so it gets longer before counting as idle.
+const READING_IDLE_MS = 15 * 60_000;
+const SCREENS: Record<string, string> = {
+  dashboard: "Dashboard", "ai-chat": "AI Tutor", pyqs: "PYQ list", "mock-tests": "Mock test list", tests: "Mock test",
+  revision: "Revision", books: "Books", doubts: "Doubts", results: "Results", leaderboard: "Leaderboard",
+  profile: "Profile", announcements: "Announcements",
+};
+/** What the student has open, for the admin's activity view. A test, paper or sheet names itself with data-activity. */
+const openItem = () => document.querySelector("[data-activity]")?.getAttribute("data-activity") ?? null;
+const screenName = () => openItem() ?? SCREENS[window.location.pathname.split("/")[2]] ?? "Other";
 
 export default function TopStats() {
   const [data, setData] = useState<LeaderboardData | null>(null);
   const [today, setToday] = useState(0); // seconds spent today, including those not yet reported
   const todayRef = useRef(0);
   const unsent = useRef(0);
+  const screenRef = useRef(""); // where the unsent seconds were spent
   const lastInput = useRef(Date.now());
   const countedAtLoad = useRef(false);
   const tracking = useRef(true);
@@ -63,7 +74,7 @@ export default function TopStats() {
       if (seconds <= 0 || !tracking.current) return;
       unsent.current = 0;
       try {
-        const r = await apiCall<{ todaySeconds: number }>("/api/activity/time", undefined, { method: "POST", body: { seconds } });
+        const r = await apiCall<{ todaySeconds: number }>("/api/activity/time", undefined, { method: "POST", body: { seconds, screen: screenRef.current } });
         if (r && typeof r.todaySeconds === "number" && r.todaySeconds > todayRef.current) {
           todayRef.current = r.todaySeconds;
           setToday(r.todaySeconds);
@@ -73,7 +84,12 @@ export default function TopStats() {
       }
     };
     const tick = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || Date.now() - lastInput.current > IDLE_MS) return;
+      if (document.visibilityState !== "visible" || Date.now() - lastInput.current > (openItem() ? READING_IDLE_MS : IDLE_MS)) return;
+      const screen = screenName();
+      if (screen !== screenRef.current) {
+        void flush(); // send the old screen's seconds before moving on
+        screenRef.current = screen;
+      }
       unsent.current += 1;
       todayRef.current += 1;
       if (todayRef.current % 5 === 0) setToday(todayRef.current);

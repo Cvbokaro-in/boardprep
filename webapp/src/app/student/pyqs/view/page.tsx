@@ -159,6 +159,7 @@ function ViewerContent() {
           </div>
         )}
 
+        {title && <span hidden data-activity={`PYQ: ${title}`} />}
         {!loading && signedUrl && (
           <iframe
             loading="lazy"
