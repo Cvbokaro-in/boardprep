@@ -7,6 +7,7 @@ export const OFFLINE_TIPS = [
   "Check that Wi-Fi or mobile data is on.",
   "Move closer to your router, or switch networks.",
   "Your answers and progress are saved in this browser.",
+  "We run BoardPrep on our own server, so if this keeps happening the problem may be on our side. We fix it within a few hours, and your data is already saved.",
 ];
 
 /*

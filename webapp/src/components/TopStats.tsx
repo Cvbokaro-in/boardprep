@@ -129,6 +129,14 @@ export default function TopStats() {
   const base = data?.me?.streak ?? 0;
   // The server's streak already includes today if the goal was reached before this page opened; otherwise add today as soon as it is reached.
   const streak = base + (!countedAtLoad.current && done && tracking.current ? 1 : 0);
+  const earned = !countedAtLoad.current && done && tracking.current; // today just made the streak grow
+  const [bump, setBump] = useState(false);
+  useEffect(() => {
+    if (!earned) return;
+    const on = window.setTimeout(() => setBump(true), 0);
+    const off = window.setTimeout(() => setBump(false), 3200);
+    return () => { window.clearTimeout(on); window.clearTimeout(off); };
+  }, [earned]);
   const board = data?.classBoard ?? [];
   const classSize = data?.classSize ?? 0;
   const found = board.findIndex((e) => e.isMe);
@@ -159,8 +167,9 @@ export default function TopStats() {
 
   return (
     <div className="top-stats" aria-label="Your streak and rank">
-      <span className={`tb-streak${done ? " done" : ""}`} title={tip} aria-label={tip} role="img">
+      <span className={`tb-streak${done ? " done" : ""}${bump ? " bump" : ""}`} title={tip} aria-label={tip} role="img">
         <Icon name="flame" size={17} />
+        {bump && <span className="tb-plus" aria-hidden="true">+1 🔥</span>}
         <span className="tb-streak-txt">
           <span className="tb-streak-num">
             <b><GsapNumber to={streak} duration={1.2} /></b>
