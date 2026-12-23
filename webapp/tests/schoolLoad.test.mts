@@ -35,7 +35,7 @@ test("a burst of leaderboard requests reads the database once per class", async 
 });
 
 /** 1000 students behind one school address, all opening the app within a minute. */
-async function refusedAtSchool(policy: "read" | "session" | "auth", callsEach: number, method = "GET") {
+async function refusedAtSchool(policy: "read" | "session" | "auth" | "autosave" | "write", callsEach: number, method = "GET") {
   const route = guard(policy, () => new Response("ok"));
   let refused = 0;
   for (let student = 0; student < 1000; student++) {
@@ -56,4 +56,29 @@ test("a whole school on one network can open the app in the same minute", async 
 test("a whole school on one network can ask for and enter sign-in codes", async () => {
   delete process.env.RATE_LIMIT_AUTH_PER_IP;
   assert.equal(await refusedAtSchool("auth", 2, "POST"), 0);
+});
+
+test("a whole school on one network can save in the same minute", async () => {
+  // Study time is reported every 15 seconds and again on a new screen; signing in saves twice.
+  assert.equal(await refusedAtSchool("autosave", 8, "POST"), 0);
+  assert.equal(await refusedAtSchool("write", 2, "POST"), 0);
+});
+
+test("study time from a refused report is sent with the next one, up to what the server takes", async () => {
+  const { studyReporter } = await import("../src/lib/studyReport.ts");
+  const sent: number[] = [];
+  let refuse = true;
+  const report = studyReporter(async (seconds) => {
+    sent.push(seconds);
+    if (refuse) throw new Error("429");
+    return "saved";
+  });
+  assert.equal(await report(15), null);
+  refuse = false;
+  assert.equal(await report(15), "saved");
+  await report(15);
+  refuse = true;
+  await report(80);
+  await report(80);
+  assert.deepEqual(sent, [15, 30, 15, 80, 90]);
 });
