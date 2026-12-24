@@ -7,7 +7,7 @@ Quick Tunnels have a temporary URL and are for testing, not production.
 
 ## Windows setup
 
-1. Start Docker Desktop.
+1. Start Docker Desktop. 
 2. Run `setup.bat`. It installs the root, app, and database packages. Note:
    `setup.bat` already calls `db-setup.bat`; if `DATABASE_URL` is set, that
    first database setup uses that URL. To avoid running migrations against a
