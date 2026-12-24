@@ -22,7 +22,7 @@ export const POLICIES = {
   ai: { limit: 15, ipLimit: 600, windowSec: MINUTE },
   /** Handing in a mock test. A timed test ends for a whole year group at the same second. */
   submit: { limit: 10, ipLimit: 1500, windowSec: MINUTE },
-  /** Small saves the app sends by itself (test sessions, study time every 15 s). 1000 active students send 4000 to 8000 a minute. */
+  /** Small saves the app sends by itself (test sessions, study time every minute and on each new screen). Sized for 1000 busy students at one address. */
   autosave: { limit: 120, ipLimit: 10_000, windowSec: MINUTE },
   /** Page start-up and "am I still signed in" checks: counted per address only. */
   session: { limit: null, ipLimit: 8000, windowSec: MINUTE },

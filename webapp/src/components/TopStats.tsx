@@ -22,7 +22,7 @@ import type { LeaderboardData } from "@/functions/leaderboard";
  * the seconds and reports them to the server a little at a time. The flame turns orange once today's 15 minutes are done.
  */
 const IDLE_MS = 60_000;
-const REPORT_EVERY = 15; // seconds
+const REPORT_EVERY = 60; // seconds; under the 2 minutes after which the admin panel shows someone as gone
 const FIRST_REPORT = 3; // a newly opened screen is reported early, so the admin's panel shows it straight away
 // A test, paper or sheet is read and thought about without touching anything, so it gets longer before counting as idle.
 const READING_IDLE_MS = 15 * 60_000;
