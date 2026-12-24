@@ -6,6 +6,7 @@ import {
   HttpError,
   verifyStudentToken,
 } from "../config/supabaseAdmin";
+import { serverCache } from "../lib/serverCache";
 import { ok, fail, toResponse, type BackendRequest, type BackendResponse } from "./http";
 import { STREAK_GOAL_SECONDS, istToday } from "./studyTime";
 
