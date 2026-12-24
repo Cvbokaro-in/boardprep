@@ -6,8 +6,6 @@ const SRC = new URL("../src/", import.meta.url);
 export async function resolve(specifier, context, next) {
   // Next.js provides this marker; it only exists to stop browser code from importing server files.
   if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
-  // Next.js resolves this without the extension; plain Node does not.
-  if (specifier === "next/server") return next("next/server.js", context);
   const base = specifier.startsWith("@/")
     ? new URL(specifier.slice(2), SRC)
     : specifier.startsWith(".") && context.parentURL
