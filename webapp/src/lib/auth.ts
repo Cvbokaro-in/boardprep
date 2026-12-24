@@ -608,26 +608,20 @@ export async function refreshSession(): Promise<AppSession | null> {
     return null;
   }
   const { user, accessToken: token } = auth.value;
-  // Suspension is asked at most once a minute.
+  // Signed in for more than 3 days (or no sign-in cookie on this device): ask for the code again.
+  if ((await rememberStillValid(user.id)) === false) {
+    signOut();
+    return null;
+  }
+  // Suspended while signed in? Sign out now and show the reason on the sign-in screen. Asked at most once a minute.
   let lastCheck = 0;
   try {
     lastCheck = Number(sessionStorage.getItem(SUSPENDED_CHECK_KEY) ?? 0);
   } catch {
     /* ask again */
   }
-  const askSuspension = Date.now() - lastCheck > 60_000;
-  // The two checks do not depend on each other, so ask both at once: one round trip less before a new tab opens.
-  const [remembered, info] = await Promise.all([
-    rememberStillValid(user.id),
-    askSuspension ? fetchSuspension({ token }) : null,
-  ]);
-  // Signed in for more than 3 days (or no sign-in cookie on this device): ask for the code again.
-  if (remembered === false) {
-    signOut();
-    return null;
-  }
-  // Suspended while signed in? Sign out now and show the reason on the sign-in screen.
-  if (askSuspension) {
+  if (Date.now() - lastCheck > 60_000) {
+    const info = await fetchSuspension({ token });
     try {
       sessionStorage.setItem(SUSPENDED_CHECK_KEY, String(Date.now()));
     } catch {

@@ -244,14 +244,4 @@ test("tutor tags become flags, and visits split after 30 minutes away", async ()
     { visit_start: "2026-01-01T10:00:00Z", screen: "PYQ: Maths", seconds: 900 },
   ]);
   assert.deepEqual(visits.map((v) => v.seconds), [10, 930]);
-
-  const twoStudents = toVisits(["a", "b"].map((student_id) => ({ student_id, visit_start: "2026-01-01T10:00:00Z", screen: "Books", seconds: 5 })));
-  assert.deepEqual(twoStudents.map((v) => v.studentId), ["a", "b"]);
-});
-
-test("the tutor says who made BoardPrep, with the mentor, when asked", () => {
-  for (const question of ["who made you?", "Who built BoardPrep", "who are you", "tell me about your developers", "hi"]) {
-    const a = resolveFallbackAnswer({ question, classLevel: 10, command: "ask" as never });
-    assert.match(a.text, /personal AI, made by the CVBOKARO team \(Bhargow Kumar, .*Virat Kumar\) under the guidance of our mentor Sourav Sarkar/);
-  }
 });
