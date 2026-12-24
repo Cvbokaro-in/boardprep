@@ -1,5 +1,5 @@
 /* Sends study time to the server. Seconds from a report that was refused are kept and go with the next one. */
-const MOST_PER_REPORT = 90; // the server accepts no more in one report (functions/studyTime.ts)
+const MOST_PER_REPORT = 180; // the server accepts no more in one report (functions/studyTime.ts)
 
 export function studyReporter<T>(send: (seconds: number) => Promise<T>) {
   let held = 0;

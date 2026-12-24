@@ -59,13 +59,14 @@ test("a whole school on one network can ask for and enter sign-in codes", async 
 });
 
 test("a whole school on one network can save in the same minute", async () => {
-  // Study time is reported every 15 seconds and again on a new screen; signing in saves twice.
+  // Study time is reported every minute and again on each new screen; signing in saves twice.
   assert.equal(await refusedAtSchool("autosave", 8, "POST"), 0);
   assert.equal(await refusedAtSchool("write", 2, "POST"), 0);
 });
 
-test("study time from a refused report is sent with the next one, up to what the server takes", async () => {
+test("a refused one-minute report reaches the server in full with the next one", async () => {
   const { studyReporter } = await import("../src/lib/studyReport.ts");
+  const { acceptedSeconds } = await import("../src/functions/studyTime.ts");
   const sent: number[] = [];
   let refuse = true;
   const report = studyReporter(async (seconds) => {
@@ -73,12 +74,13 @@ test("study time from a refused report is sent with the next one, up to what the
     if (refuse) throw new Error("429");
     return "saved";
   });
-  assert.equal(await report(15), null);
+  assert.equal(await report(60), null);
   refuse = false;
-  assert.equal(await report(15), "saved");
-  await report(15);
+  assert.equal(await report(60), "saved");
+  await report(60);
   refuse = true;
-  await report(80);
-  await report(80);
-  assert.deepEqual(sent, [15, 30, 15, 80, 90]);
+  for (let i = 0; i < 4; i++) await report(60);
+  assert.deepEqual(sent, [60, 120, 60, 60, 120, 180, 180]);
+  assert.equal(acceptedSeconds(180, 180, 0), 180);
+  assert.equal(acceptedSeconds(180, 60, 0), 65, "never more than the time that passed");
 });
