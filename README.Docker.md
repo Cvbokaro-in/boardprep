@@ -88,6 +88,10 @@ managed separately; stop it with `npx supabase stop`.
 For a regular image build, run `docker build -t myapp .`. If your cloud uses a
 different CPU architecture than your development machine, specify a platform,
 for example `docker build --platform=linux/amd64 -t myapp .`.
+The Supabase URL and anon key can be passed as `NEXT_PUBLIC_SUPABASE_URL` and
+`NEXT_PUBLIC_SUPABASE_ANON_KEY` build arguments when building the image. Pass
+`SUPABASE_SERVICE_ROLE_KEY` only as a runtime environment variable; do not bake
+it into the image.
 
 Consult Docker's [getting started](https://docs.docker.com/go/get-started-sharing/)
 docs for more detail.
