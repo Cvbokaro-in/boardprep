@@ -80,7 +80,8 @@ first `npx supabase start`:
    `SERVICE_ROLE_KEY` in `.env` and rebuild the app. The old ones stop working.
 
 `NEXT_PUBLIC_SUPABASE_ANON_KEY` is sent to every browser. Never put
-`SERVICE_ROLE_KEY` or a secret key there.
+`SERVICE_ROLE_KEY` or a secret key there: the app refuses to build or start if
+you do.
 
 ## A public address for the database
 
