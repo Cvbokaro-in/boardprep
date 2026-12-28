@@ -111,8 +111,6 @@ if [ -z "${RAILWAY_ENVIRONMENT:-}" ] && [ -z "${RAILWAY_PROJECT_ID:-}" ] && [ "$
     export BOARDPREP_DEMO_LOGIN=1
     DEMO_BY_SCRIPT=1
   fi
-  # Plain http on this computer: do not force https (Safari would break the page layout).
-  export BOARDPREP_LOCAL_HTTP="${BOARDPREP_LOCAL_HTTP:-1}"
   echo "[BoardPrep] Demo login (009) is ENABLED for this local run."
 fi
 

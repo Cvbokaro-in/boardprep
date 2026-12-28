@@ -63,15 +63,16 @@ Every API route is wrapped in `guard()` (`webapp/src/lib/requestGuard.ts`), whic
 
 | Policy | Used for | Per person and route | Per network address |
 | --- | --- | --- | --- |
-| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 3000 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
+| `auth` | `/api/auth/otp` | 5 requests and 5 tries per email / 10 min | 600 / 10 min (`RATE_LIMIT_AUTH_PER_IP`) |
 | `adminLogin` | `POST /api/admin/login` | - | 30 / 10 min, plus the 15 minute lock after 5 wrong keys |
 | `ai` | AI tutor, question drafting, question-of-the-day answers | 15 / min | 600 / min |
 | `submit` | handing in a mock test | 10 / min | 1500 / min |
-| `read` / `write` | everything else | 60 / min | 12,000 / min, 3000 / min |
-| `autosave` | test progress, study time | 120 / min | 10,000 / min |
-| `session` | start-up and "still signed in" checks | - | 8000 / min |
+| `read` / `write` | everything else | 60 / min | 1500 / min, 600 / min |
+| `autosave` | test progress, study time | 120 / min | 3000 / min |
+| `session` | start-up and "still signed in" checks | - | 1500 / min |
 
-The address limits are high on purpose: everyone on the school's Wi-Fi shares one address. Without a sign-in, the per-person limit
+The address limits are high on purpose: up to 5000 people on the school's Wi-Fi share one address. They rely on the proxy or tunnel
+in front of the server adding the real address to `X-Forwarded-For`; without one, a caller can invent an address for each request. Without a sign-in, the per-person limit
 falls back to the address. Counts live in the server's memory, so no keys or paid services are needed. On serverless hosting each
 running copy of the server counts separately.
 
@@ -91,6 +92,8 @@ cookies on the next visit and then removed.
 
 - Every route checks the caller inside its handler, next to the query: `authenticate`, `requireSignedIn`, `requireTeacherOrAdmin` or
   `requireAdminAccess`. Students' queries are always filtered by their own id.
+- A verified token is remembered for 2 minutes. Suspending or editing someone in the app forgets it at once; a change made
+  directly in the database, or a sign-out elsewhere, takes up to 2 minutes to apply.
 - Every answer is `private, no-store`. Only static files are cached publicly.
 - Files that use secrets start with `import "server-only"`, so a build fails if browser code ever imports them.
 
